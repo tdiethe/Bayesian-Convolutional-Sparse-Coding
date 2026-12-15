@@ -1,0 +1,103 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] crow-4way (200 examples)
+  encoded 54/200 pieces  (2s)
+  encoded 108/200 pieces  (3s)
+  encoded 162/200 pieces  (4s)
+  encoded 200/200 pieces  (5s)
+    {"accuracy": 0.48, "n": 200, "chance": 0.25}
+[bcsc] giant-otter-4way (200 examples)
+  encoded 213/363 pieces  (1s)
+  encoded 321/363 pieces  (2s)
+  encoded 361/363 pieces  (4s)
+  encoded 363/363 pieces  (4s)
+    {"accuracy": 0.47, "n": 200, "chance": 0.25}
+[bcsc] zebra-4way (40 examples)
+  encoded 40/40 pieces  (1s)
+    {"accuracy": 0.475, "n": 40, "chance": 0.25}
+[bcsc] unseen-species-4way (200 examples)
+  encoded 132/1237 pieces  (7s)
+  encoded 249/1237 pieces  (18s)
+  encoded 373/1237 pieces  (44s)
+  encoded 498/1237 pieces  (77s)
+  encoded 623/1237 pieces  (111s)
+  encoded 743/1237 pieces  (142s)
+  encoded 868/1237 pieces  (175s)
+  encoded 993/1237 pieces  (207s)
+  encoded 1118/1237 pieces  (241s)
+  encoded 1237/1237 pieces  (270s)
+    {"accuracy": 0.565, "n": 200, "chance": 0.25}
+[bcsc] gibbon-fewshot-detection-balanced (200 examples)
+  encoded 40/310 pieces  (1s)
+  encoded 80/310 pieces  (3s)
+  encoded 120/310 pieces  (4s)
+  encoded 160/310 pieces  (6s)
+  encoded 200/310 pieces  (7s)
+  encoded 240/310 pieces  (9s)
+  encoded 280/310 pieces  (10s)
+  encoded 310/310 pieces  (11s)
+    {"n": 200, "always_none": {"f1": 0.545, "exact_set_accuracy": 0.545}, "top1": {"f1": 0.14, "exact_set_accuracy": 0.14}, "cv_threshold": {"f1": 0.54, "exact_set_accuracy": 0.54}}
+[bcsc] dcase-fewshot-detection-balanced (200 examples)
+  encoded 81/321 pieces  (1s)
+  encoded 162/321 pieces  (3s)
+  encoded 243/321 pieces  (4s)
+  encoded 321/321 pieces  (5s)
+    {"n": 200, "always_none": {"f1": 0.45, "exact_set_accuracy": 0.45}, "top1": {"f1": 0.335, "exact_set_accuracy": 0.31}, "cv_threshold": {"f1": 0.42916666666666664, "exact_set_accuracy": 0.4}}
+[bcsc] mammal-presence (448 examples)
+  encoded 73/676 pieces  (3s)
+  encoded 139/676 pieces  (7s)
+  encoded 210/676 pieces  (12s)
+  encoded 274/676 pieces  (18s)
+  encoded 343/676 pieces  (26s)
+  encoded 408/676 pieces  (38s)
+  encoded 474/676 pieces  (54s)
+  encoded 544/676 pieces  (72s)
+  encoded 609/676 pieces  (88s)
+  encoded 676/676 pieces  (105s)
+    {"accuracy": 0.7209821428571429, "auc": 0.8023955676020408, "n": 448}
+[bcsc] insect-presence (636 examples)
+  encoded 104/1003 pieces  (4s)
+  encoded 202/1003 pieces  (11s)
+  encoded 301/1003 pieces  (18s)
+  encoded 408/1003 pieces  (28s)
+  encoded 503/1003 pieces  (41s)
+  encoded 605/1003 pieces  (66s)
+  encoded 705/1003 pieces  (90s)
+  encoded 805/1003 pieces  (116s)
+  encoded 905/1003 pieces  (140s)
+  encoded 1003/1003 pieces  (163s)
+    {"accuracy": 0.7955974842767296, "auc": 0.8651259839405087, "n": 636}
+    encoding: {"audio_hours": 18.654619444444446, "encode_seconds": 565.2870247364044, "realtime_factor": 118.80094016188573}
+[logmel] crow-4way (200 examples)
+    {"accuracy": 0.44, "n": 200, "chance": 0.25}
+[logmel] giant-otter-4way (200 examples)
+    {"accuracy": 0.47, "n": 200, "chance": 0.25}
+[logmel] zebra-4way (40 examples)
+    {"accuracy": 0.55, "n": 40, "chance": 0.25}
+[logmel] unseen-species-4way (200 examples)
+    {"accuracy": 0.52, "n": 200, "chance": 0.25}
+[logmel] gibbon-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.545, "exact_set_accuracy": 0.545}, "top1": {"f1": 0.145, "exact_set_accuracy": 0.145}, "cv_threshold": {"f1": 0.54, "exact_set_accuracy": 0.54}}
+[logmel] dcase-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.45, "exact_set_accuracy": 0.45}, "top1": {"f1": 0.31499999999999995, "exact_set_accuracy": 0.29}, "cv_threshold": {"f1": 0.435, "exact_set_accuracy": 0.435}}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7544642857142857, "auc": 0.8010004783163266, "n": 448}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7688679245283019, "auc": 0.871108737787271, "n": 636}
+[both] crow-4way (200 examples)
+    {"accuracy": 0.49, "n": 200, "chance": 0.25}
+[both] giant-otter-4way (200 examples)
+    {"accuracy": 0.52, "n": 200, "chance": 0.25}
+[both] zebra-4way (40 examples)
+    {"accuracy": 0.525, "n": 40, "chance": 0.25}
+[both] unseen-species-4way (200 examples)
+    {"accuracy": 0.55, "n": 200, "chance": 0.25}
+[both] gibbon-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.545, "exact_set_accuracy": 0.545}, "top1": {"f1": 0.125, "exact_set_accuracy": 0.125}, "cv_threshold": {"f1": 0.54, "exact_set_accuracy": 0.54}}
+[both] dcase-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.45, "exact_set_accuracy": 0.45}, "top1": {"f1": 0.3233333333333333, "exact_set_accuracy": 0.295}, "cv_threshold": {"f1": 0.475, "exact_set_accuracy": 0.465}}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7075892857142857, "auc": 0.7954599808673469, "n": 448}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8144654088050315, "auc": 0.886436454254183, "n": 636}
+    encoding: {"audio_hours": 0.0, "encode_seconds": 0.00016689300537109375, "realtime_factor": 0.0}
+wrote results/beans_next_k64_l32.json
