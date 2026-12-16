@@ -119,6 +119,46 @@ the highest-energy of 8 candidate patches. After the fix, neither size ends trai
 For K = 64 the fix alone moved the posterior features' 4-way mean from 0.463 to 0.501, mostly via zebra
 (n = 40), and insect AUC from 0.877 to 0.882. The pre-fix K = 64 run is `results/beans_next_k64_l32_median.json`.
 
+### Temporal pooling
+
+Global pooling discards *when* atoms fire. `bcsc/features.py` adds three blocks of temporal statistics of
+the posterior code, which can be combined with the global block (`--methods bcsc:global+cooc`, etc.):
+
+* **multiscale** (128 features): std and max over 0.5 s windows (hop 0.25 s) of each atom's log windowed energy.
+  This captures burstiness versus steady use.
+* **modulation** (384): normalised autocorrelation of each atom's activation probability at lags of 20–640 ms.
+  This captures call repetition rates.
+* **cooc** (4096): log co-activation of atom pairs within ±160 ms, plus the after-minus-before asymmetry.
+  This captures atom sequences.
+
+Each block is weighted by `sqrt(D / (n_blocks · d_block))` after standardisation, so every block contributes
+equally to cosine similarity and to the probe's L2 penalty regardless of its size. Same K = 64 dictionary and protocol
+as the main table. The presence numbers here come from a rerun with block weighting, so they differ in the third
+decimal from the main table.
+
+| Features | 4-way mean | 4-way mean (excl. zebra) | gibbon F1 | dcase F1 | mammal acc / AUC | insect acc / AUC |
+|---|---:|---:|---:|---:|---:|---:|
+| log-mel stats | 0.512 | 0.475 | 0.530 | 0.425 | 0.748 / 0.801 | 0.799 / 0.881 |
+| BCSC global | 0.501 | 0.510 | 0.540 | 0.480 | 0.770 / 0.822 | 0.802 / 0.885 |
+| + multiscale | 0.471 | 0.487 | 0.535 | 0.473 | 0.761 / 0.818 | 0.789 / 0.877 |
+| + modulation | 0.501 | 0.518 | 0.535 | **0.492** | 0.748 / 0.800 | 0.766 / 0.861 |
+| + cooc | 0.459 | 0.487 | **0.545** | 0.420 | **0.783 / 0.833** | 0.807 / 0.883 |
+| + all three | 0.463 | 0.492 | 0.530 | 0.465 | 0.761 / 0.818 | 0.778 / 0.874 |
+| BCSC global + log-mel | **0.526** | **0.535** | **0.545** | 0.460 | 0.741 / 0.825 | **0.810 / 0.900** |
+| all blocks + log-mel | 0.502 | 0.528 | 0.540 | 0.448 | 0.752 / 0.827 | **0.810 / 0.900** |
+
+**Temporal pooling does not help.** None of the blocks beats global pooling by more than the noise floor (±0.035 on
+the 4-way tasks, about ±0.02 on presence). Multiscale and co-occurrence statistics *hurt* label-free matching,
+mostly on zebra (0.375 with cooc). There the query and references are only ~0.25 s calls, so 160 ms co-occurrence
+counts are dominated by noise. Modulation is neutral on matching and gives the best dcase score (0.492), but costs
+0.02 insect AUC. Co-occurrence gives the best mammal probe (+0.011 AUC), within noise. The combination with log-mel
+remains the best overall, and adding the temporal blocks to it does not improve it.
+
+The likely reason is that the 0.32 s atoms already encode most of the within-call temporal structure that
+distinguishes these species. Longer-range statistics are estimated from few events per clip,
+so they mostly add variance. Global pooling remains the default. Raw numbers: `results/beans_next_k64_temporal.json`
+and `results/eval_k64_temporal.log`.
+
 ### Front-end comparison
 
 The first run used a rectified front end (median subtraction, then `max(·, 0)`). That leaves half of all
@@ -210,6 +250,12 @@ PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background media
 PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --model models/bcsc_k64_l32_median_v2.npz --out results/beans_next_k64_l32_median_v2.json
 ```
 
+Temporal pooling sweep:
+
+```bash
+PYTHONPATH=. python -m benchmarks.beans_next.evaluate --methods bcsc logmel both bcsc:global+multiscale bcsc:global+modulation bcsc:global+cooc bcsc:global+multiscale+modulation+cooc both:global+multiscale+modulation+cooc --out results/beans_next_k64_temporal.json
+```
+
 ```bash
 PYTHONPATH=. python -m benchmarks.efficiency
 ```
@@ -223,7 +269,7 @@ default; set `HF_TOKEN` if Hugging Face throttles them.
 bcsc/model.py        BayesianCSC: priors, E-steps (greedy CAVI / CG-ARD), ELBOs, online dictionary learning
 bcsc/_kernels.py     numba kernels: windowed greedy CAVI and the sequential CAVI reference
 bcsc/frontend.py     waveform -> log-mel; background removal (median / median_rect / none)
-bcsc/features.py     chunked batch encoding, posterior pooling, log-mel baseline features
+bcsc/features.py     chunked batch encoding, global and temporal posterior pooling, log-mel baseline features
 benchmarks/          BEANS-Next download/featurisation, training, evaluation, efficiency benchmark
 tests/               operator/adjoint checks, ELBO monotonicity, noise & sparsity recovery, atom recovery
 models/, results/    trained dictionaries (unrectified and rectified front ends), training logs, evaluation outputs
@@ -236,8 +282,7 @@ models/, results/    trained dictionaries (unrectified and rectified front ends)
   Across 5 seeds the worst-recovered atom scored 0.72–0.87. Split/merge moves or atom re-seeding from residuals would help.
 * **Front end.** The unrectified front end helps, but log-power background is still skewed (a heavier
   negative tail, hence the −3 floor). PCEN or a heavy-tailed (Student-t) likelihood are the next things to try.
-* **Bigger dictionaries alone don't pay** at this data size (see above). More training data (tens of hours),
-  **temporal pooling** (code statistics over sub-windows, atom co-occurrence) and lower-dimensional pooled
-  features for the probes are the more promising levers.
+* **Neither bigger dictionaries nor temporal pooling pay** at this data size (see above). More training data
+  (tens of hours), longer or multi-scale atoms, and a learned (e.g. second-layer CSC) pooling are the remaining levers.
 * Long recordings are encoded in independent 30 s chunks to bound FFT memory. Atoms straddling a chunk
   boundary are not represented.

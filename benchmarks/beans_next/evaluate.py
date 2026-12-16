@@ -12,7 +12,13 @@
 
 Every protocol is run with the CSC posterior features and with a non-learned baseline (per-band
 mean/std/max of the same log-mel input), so the table isolates what the sparse code adds.
-Features are standardised per task over all its clips (label-free).
+
+A method is ``source[:blocks]``: source is ``bcsc``, ``logmel`` or ``both``, and blocks (``+``-joined,
+default ``global``) choose the posterior pooling: ``global`` (per-atom energy/activation rates),
+``multiscale``, ``modulation``, ``cooc`` (see bcsc.features).  Features are standardised per task over
+all its clips (label-free) and each block is weighted proportionally to 1/sqrt(dim), so no block
+dominates by size.
+Posterior codes are cached on disk per model, so changing the pooling does not re-run inference.
 """
 
 from __future__ import annotations
@@ -25,12 +31,10 @@ from pathlib import Path
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import roc_auc_score
 
-from bcsc.features import Standardizer, encode, logmel_stats, logmel_windows, pool, windows
+from bcsc.features import POOL_BLOCKS, Standardizer, encode, logmel_stats, temporal_pool
 from bcsc.model import BayesianCSC
-import benchmarks.beans_next.data as bdata
 import benchmarks.beans_next.data as bdata
 from benchmarks.beans_next.data import DEFAULT_ROOT, load_logmel, load_metadata
 
@@ -56,47 +60,87 @@ def set_f1(true: frozenset, pred: frozenset) -> float:
 
 
 class Featurizer:
-    """Clip-level and windowed features for one method ('bcsc' or 'logmel')."""
+    """Clip-level and windowed features for one method spec ``source[:block+block...]``."""
 
-    def __init__(self, method: str, model: BayesianCSC | None, root: Path, codes: dict | None = None):
-        self.method, self.model, self.root = method, model, root
+    def __init__(self, method: str, model: BayesianCSC | None, root: Path, codes: dict | None = None,
+                 cache_dir: Path | None = None):
+        src, _, blocks = method.partition(":")
+        assert src in ("bcsc", "logmel", "both"), method
+        self.src, self.model, self.root = src, model, root
+        self.blocks = tuple(blocks.split("+")) if blocks else ("global",)
+        assert all(b in POOL_BLOCKS for b in self.blocks), self.blocks
         self.codes: dict[str, dict] = {} if codes is None else codes  # shareable posterior cache
+        self.cache_dir = cache_dir
         self.encode_seconds = 0.0
         self.audio_seconds = 0.0
+        self._weights = None
+
+    def _cache(self, p: str) -> Path | None:
+        return None if self.cache_dir is None else self.cache_dir / (Path(p).stem + ".npz")
 
     def prepare(self, paths: list[str]) -> None:
-        if self.method == "logmel":
+        if self.src == "logmel":
             return
-        todo = [p for p in dict.fromkeys(paths) if p not in self.codes]
+        todo = []
+        for p in dict.fromkeys(paths):
+            if p in self.codes:
+                continue
+            f = self._cache(p)
+            if f is not None and f.exists():
+                z = np.load(f)
+                c = dict(Ez2=z["Ez2"].astype(np.float32), pip=z["pip"].astype(np.float32))
+                if np.isfinite(c["Ez2"]).all():
+                    self.codes[p] = c
+                    continue
+            todo.append(p)
+        if not todo:
+            return
         specs = [load_logmel(p, self.root) for p in todo]
         t0 = time.time()
-        for p, c in zip(todo, encode(self.model, specs)):
-            self.codes[p] = c
+        codes = encode(self.model, specs)
         self.encode_seconds += time.time() - t0
         self.audio_seconds += sum(s.shape[1] for s in specs) / 100.0
+        for p, c in zip(todo, codes):
+            self.codes[p] = c
+            f = self._cache(p)
+            if f is not None:
+                f.parent.mkdir(parents=True, exist_ok=True)
+                np.savez_compressed(f, Ez2=c["Ez2"].astype(np.float32), pip=c["pip"].astype(np.float16))
+
+    def _parts(self, p: str, t0: int = 0, n: int | None = None) -> list[np.ndarray]:
+        parts = []
+        if self.src in ("bcsc", "both"):
+            L = self.model.L
+            parts += temporal_pool(self.codes[p], self.blocks, t0, None if n is None else t0 + max(n - L + 1, 1))
+        if self.src in ("logmel", "both"):
+            parts.append(logmel_stats(load_logmel(p, self.root), t0, None if n is None else t0 + n))
+        if self._weights is None:
+            # equal total weight per block, normalised so a single block has weight 1 (keeps the
+            # probe's L2 penalty on the same scale whatever the number of blocks)
+            D, nb = sum(len(q) for q in parts), len(parts)
+            self._weights = np.concatenate([np.full(len(q), np.sqrt(D / (nb * len(q))), np.float32) for q in parts])
+        return parts
+
+    @property
+    def weights(self) -> np.ndarray:
+        return self._weights
 
     def clip(self, p: str) -> np.ndarray:
-        parts = []
-        if self.method in ("bcsc", "both"):
-            parts.append(pool(self.codes[p]))
-        if self.method in ("logmel", "both"):
-            parts.append(logmel_stats(load_logmel(p, self.root)))
-        return np.concatenate(parts)
+        return np.concatenate(self._parts(p))
 
     def windows(self, p: str, n_frames: int) -> np.ndarray:
-        hop = max(1, n_frames // 2)  # same window starts for both feature types
-        parts = []
-        if self.method in ("bcsc", "both"):
-            parts.append(windows(self.codes[p], max(n_frames - self.model.L + 1, 1), hop))
-        if self.method in ("logmel", "both"):
-            parts.append(logmel_windows(load_logmel(p, self.root), max(n_frames, 1), hop))
-        return np.concatenate(parts, axis=1)
+        """Features of sliding windows of the query matching a reference of ``n_frames`` frames."""
+        T = load_logmel(p, self.root).shape[1]
+        n = max(n_frames, 1)
+        starts = range(0, max(T - n, 0) + 1, max(1, n // 2))
+        return np.stack([np.concatenate(self._parts(p, s, n)) for s in starts])
 
 
 def eval_matching(df, fz: Featurizer) -> dict:
     fz.prepare([p for ps in df.audio_paths for p in ps])
     allp = list(dict.fromkeys(p for ps in df.audio_paths for p in ps))
-    st = Standardizer().fit(np.stack([fz.clip(p) for p in allp]))
+    st0 = Standardizer().fit(np.stack([fz.clip(p) for p in allp]))
+    st = lambda F: st0(F) * fz.weights
     correct = []
     for ps, ans in zip(df.audio_paths, df.answer):
         F = _unit(st(np.stack([fz.clip(p) for p in ps])))
@@ -108,7 +152,8 @@ def eval_matching(df, fz: Featurizer) -> dict:
 def eval_detection(df, fz: Featurizer, seed: int = 0) -> dict:
     fz.prepare([p for ps in df.audio_paths for p in ps])
     allp = list(dict.fromkeys(p for ps in df.audio_paths for p in ps))
-    st = Standardizer().fit(np.stack([fz.clip(p) for p in allp]))
+    st0 = Standardizer().fit(np.stack([fz.clip(p) for p in allp]))
+    st = lambda F: st0(F) * fz.weights
     scores, truths = [], []
     for ps, ans in zip(df.audio_paths, df.answer):
         refs = _unit(st(np.stack([fz.clip(p) for p in ps[:-1]])))
@@ -149,11 +194,11 @@ def eval_presence(df, fz: Featurizer, seed: int = 0) -> dict:
     paths = [ps[0] for ps in df.audio_paths]
     fz.prepare(paths)
     X = np.stack([fz.clip(p) for p in paths])
+    X = Standardizer().fit(X)(X) * fz.weights  # label-free, as for the other protocols
     y = (df.answer.str.lower().str.startswith("yes")).to_numpy().astype(int)
-    clf = make_pipeline(StandardScaler(), LogisticRegression(alpha=10.0, max_iter=2000))
+    clf = LogisticRegression(alpha=10.0, max_iter=5000)
     proba = cross_val_predict(clf, X, y, cv=StratifiedKFold(5, shuffle=True, random_state=seed),
                               method="predict_proba")[:, 1]
-    from sklearn.metrics import roc_auc_score
     return {"accuracy": float(np.mean((proba > 0.5) == y)), "auc": float(roc_auc_score(y, proba)), "n": len(y)}
 
 
@@ -163,7 +208,9 @@ def main() -> None:
     ap.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     ap.add_argument("--tasks", nargs="*", default=MATCH_TASKS + DETECT_TASKS + PRESENCE_TASKS)
     ap.add_argument("--methods", nargs="*", default=["bcsc", "logmel", "both"],
-                    help="bcsc: posterior features; logmel: baseline; both: concatenation")
+                    help="source[:blocks]; source in bcsc/logmel/both, blocks +-joined from "
+                         + ",".join(POOL_BLOCKS))
+    ap.add_argument("--no-code-cache", action="store_true", help="do not cache posterior codes on disk")
     ap.add_argument("--out", type=Path, default=Path("results/beans_next.json"))
     ap.add_argument("--background", default=bdata.BACKGROUND, choices=["median", "median_rect", "none"],
                     help="front-end background removal applied to the cached raw log-mels")
@@ -171,13 +218,14 @@ def main() -> None:
     bdata.BACKGROUND = args.background
 
     df = load_metadata(args.root)
-    model = BayesianCSC.load(args.model) if set(args.methods) - {"logmel"} else None
+    model = BayesianCSC.load(args.model) if any(not m.startswith("logmel") for m in args.methods) else None
+    cache_dir = None if args.no_code_cache or model is None else args.root / "codes" / f"{args.model.stem}_{args.background}"
     results: dict = {"background": args.background, "tasks": {}}
     if model is not None:
         results.update(model=str(args.model), K=model.K, L=model.L, prior=model.prior)
     shared_codes: dict = {}
     for method in args.methods:
-        fz = Featurizer(method, model if method != "logmel" else None, args.root, shared_codes)
+        fz = Featurizer(method, model, args.root, shared_codes, cache_dir)
         for t in args.tasks:
             sub = df[df.task == t]
             print(f"[{method}] {t} ({len(sub)} examples)", flush=True)
@@ -185,7 +233,7 @@ def main() -> None:
             r = fn(sub, fz)
             results["tasks"].setdefault(t, {})[method] = r
             print("   ", json.dumps(r), flush=True)
-        if method != "logmel" and fz.audio_seconds > 0:
+        if fz.audio_seconds > 0:
             results["encode_speed"] = {
                 "audio_hours": fz.audio_seconds / 3600, "encode_seconds": fz.encode_seconds,
                 "realtime_factor": fz.audio_seconds / max(fz.encode_seconds, 1e-9)}
