@@ -11,6 +11,10 @@ Parallelism and work avoidance:
   in parallel: a single long recording parallelises as well as a batch of short ones.
 * A window is revisited only if its own c changed since its last visit (dirty flags); after the
   first sweep almost all windows are clean.
+* Multi-scale atoms (lengths L_k <= L, zero-padded to L): windows keep length L, which bounds every
+  pairwise interaction, but each atom is scanned only at its own valid positions (n_valid is (B, K)),
+  and the patch of c_{k'} after an update of atom k only covers the lags [jlo, jhi) where the two
+  supports can overlap (Omega is exactly zero elsewhere), so short atoms cost proportionally less.
 * For a coefficient that is switched off (gamma = 0) the gain is softplus(A - log(1 - pi)), monotone in
   u^2, so a precomputed threshold on u^2 rejects nearly all of them without any exp/log.
 """
@@ -45,10 +49,10 @@ def _gain(u, g, mm, dn, bb, v, logv_term, El1p, Ea, Ela, Elp):
 
 
 @njit(cache=True)
-def _visit(b, w, cpad, Ez, gam, m, T, bb, v, dn, Ea, Ela, Elp, El1p, logv, u2min, Om, L, max_rep, tol):
+def _visit(b, w, cpad, Ez, gam, m, n_valid, bb, v, dn, Ea, Ela, Elp, El1p, logv, u2min, Om, jlo, jhi, L,
+           max_rep, tol):
     K = Ez.shape[1]
     t_lo = w * L
-    t_hi = min(t_lo + L, T)
     n = 0
     for rep in range(max_rep):
         best = tol
@@ -57,7 +61,7 @@ def _visit(b, w, cpad, Ez, gam, m, T, bb, v, dn, Ea, Ela, Elp, El1p, logv, u2min
         bg = 0.0
         bm = 0.0
         for k in range(K):
-            for t in range(t_lo, t_hi):
+            for t in range(t_lo, min(t_lo + L, n_valid[b, k])):
                 g = gam[b, k, t]
                 u = cpad[b, k, t + L - 1] + dn[k] * Ez[b, k, t]
                 if g == 0.0 and u * u <= u2min[b, k]:
@@ -73,19 +77,23 @@ def _visit(b, w, cpad, Ez, gam, m, T, bb, v, dn, Ea, Ela, Elp, El1p, logv, u2min
         m[b, bk, bt] = bm
         Ez[b, bk, bt] = bg * bm
         for k2 in range(K):  # c_{k'}[t + tau] -= delta * Omega[k, k', tau]
-            for j in range(2 * L - 1):
+            for j in range(jlo[bk, k2], jhi[bk, k2]):
                 cpad[b, k2, bt + j] -= delta * Om[bk, k2, j]
         n += 1
     return n
 
 
 @njit(cache=True, parallel=True)
-def greedy_cavi(cpad, Ez, gam, m, n_valid, bb, v, dn, Ea, Ela, Elp, El1p, Om, L, n_sweeps, max_rep, tol):
+def greedy_cavi(cpad, Ez, gam, m, n_valid, bb, v, dn, Ea, Ela, Elp, El1p, Om, jlo, jhi, L, n_sweeps, max_rep,
+                tol):
     """In-place sweeps.  cpad: (B,K,Tp+2L-2) correlations with L-1 margins; Ez, gam, m: (B,K,Tp);
-    n_valid: (B,) number of valid code positions; bb: (B,) tempered E[beta]; v: (B,K) slab variances;
-    dn, Ea, Ela, Elp, El1p: (K,); Om: (K,K,2L-1).  Returns the total number of updates."""
+    n_valid: (B,K) number of valid code positions per atom; bb: (B,) tempered E[beta]; v: (B,K) slab
+    variances; dn, Ea, Ela, Elp, El1p: (K,); Om: (K,K,2L-1); jlo, jhi: (K,K) non-zero lag range of Om.
+    Returns the total number of updates."""
     B, K, Tp = Ez.shape
-    nW = (n_valid + L - 1) // L
+    nW = np.empty(B, np.int64)
+    for b in range(B):
+        nW[b] = (n_valid[b].max() + L - 1) // L
     Wmax = max(int(nW.max()), 1)
     logv = np.empty((B, K))
     u2min = np.empty((B, K))
@@ -107,8 +115,8 @@ def greedy_cavi(cpad, Ez, gam, m, n_valid, bb, v, dn, Ea, Ela, Elp, El1p, Om, L,
                 if w >= nW[b] or dirty[b, w + 1] == 0:
                     continue
                 dirty[b, w + 1] = 0
-                n = _visit(b, w, cpad, Ez, gam, m, n_valid[b], bb, v, dn, Ea, Ela, Elp, El1p, logv, u2min,
-                           Om, L, max_rep, tol)
+                n = _visit(b, w, cpad, Ez, gam, m, n_valid, bb, v, dn, Ea, Ela, Elp, El1p, logv, u2min,
+                           Om, jlo, jhi, L, max_rep, tol)
                 if n > 0:
                     changed[b * Wmax + w] = n
                     dirty[b, w] = 1  # neighbours' (and own) correlations changed
@@ -122,16 +130,19 @@ def greedy_cavi(cpad, Ez, gam, m, n_valid, bb, v, dn, Ea, Ela, Elp, El1p, Om, L,
 
 
 @njit(cache=True, parallel=True)
-def full_cavi(cpad, Ez, gam, m, n_valid, bb, v, dn, Ea, Ela, Elp, El1p, Om, L, n_sweeps, max_rep, tol):
+def full_cavi(cpad, Ez, gam, m, n_valid, bb, v, dn, Ea, Ela, Elp, El1p, Om, jlo, jhi, L, n_sweeps, max_rep,
+              tol):
     """Reference: textbook mean-field CAVI, sequentially updating *every* coefficient each sweep
     (parallel over signals only).  Same fixed points as ``greedy_cavi``; used for benchmarking."""
     B, K, Tp = Ez.shape
     total = 0
     for sweep in range(n_sweeps):
         for b in prange(B):
-            T = n_valid[b]
+            T = n_valid[b].max()
             for t in range(T):
                 for k in range(K):
+                    if t >= n_valid[b, k]:
+                        continue
                     logv = Elp[k] + 0.5 * (Ela[k] + np.log(v[b, k]))
                     u = cpad[b, k, t + L - 1] + dn[k] * Ez[b, k, t]
                     gain, gnew, mstar = _gain(u, gam[b, k, t], m[b, k, t], dn[k], bb[b], v[b, k], logv,
@@ -142,7 +153,7 @@ def full_cavi(cpad, Ez, gam, m, n_valid, bb, v, dn, Ea, Ela, Elp, El1p, Om, L, n
                     Ez[b, k, t] = gnew * mstar
                     if delta != 0.0:
                         for k2 in range(K):
-                            for j in range(2 * L - 1):
+                            for j in range(jlo[k, k2], jhi[k, k2]):
                                 cpad[b, k2, t + j] -= delta * Om[k, k2, j]
         total += 1
     return total

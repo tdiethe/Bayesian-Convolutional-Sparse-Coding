@@ -91,3 +91,93 @@ def test_dictionary_learning_recovers_atoms():
     m.fit(sigs, crop=300, batch_size=16, n_batches=80, verbose=False)
     match = atom_match(m.D, D)
     assert match.mean() > 0.9 and match.min() > 0.85, match
+
+
+# ------------------------------------------------------------------ multi-scale (mixed-length) atoms
+def make_mixed_data(lens=(6, 6, 16, 16), n=60, C=8, N=300, active=6, noise=0.05, seed=1):
+    rng = np.random.default_rng(seed)
+    K, L = len(lens), max(lens)
+    D = np.zeros((K, C, L), np.float32)
+    for k, lk in enumerate(lens):
+        D[k, :, :lk] = rng.standard_normal((C, lk))
+    D /= np.linalg.norm(D.reshape(K, -1), axis=1)[:, None, None]
+    sigs = []
+    for _ in range(n):
+        x = np.zeros((C, N), np.float32)
+        for _ in range(active):
+            k = rng.integers(K)
+            t = rng.integers(N - lens[k] + 1)
+            x[:, t : t + lens[k]] += rng.choice([-1, 1]) * rng.uniform(1, 3) * D[k, :, : lens[k]]
+        sigs.append(x + noise * rng.standard_normal(x.shape).astype(np.float32))
+    return sigs, D
+
+
+def mixed_model(lens, C, prior="spike_slab", seed=0):
+    rng = np.random.default_rng(seed)
+    m = BayesianCSC(n_atoms=len(lens), atom_len=list(lens), prior=prior)
+    m.init_dictionary([rng.standard_normal((C, 80)).astype(np.float32)])
+    return m
+
+
+def test_mixed_length_operators_support_and_valid_positions():
+    rng = np.random.default_rng(0)
+    lens = [3, 5, 8]
+    m = mixed_model(lens, C=2)
+    assert m.L == 8 and np.all(m.D[~np.broadcast_to(m.support[:, None, :], m.D.shape)] == 0)
+    N = 20
+    X, lengths = _batch([np.zeros((2, N), np.float32)])
+    P = X.shape[-1]
+    valid = m._valid(lengths, P)
+    assert list(valid.sum(axis=(0, 2))) == [N - l + 1 for l in lens]
+    mu = (rng.standard_normal((1, 3, P)) * valid).astype(np.float32)
+    rec = m.reconstruct(mu)[0]
+    direct = np.zeros((2, P))
+    for k, lk in enumerate(lens):
+        for c in range(2):
+            direct[c, :N] += np.convolve(mu[0, k, : N - lk + 1], m.D[k, c, :lk])
+    np.testing.assert_allclose(rec, direct, atol=1e-4)  # exact linear model, no wrap-around
+    Dhat, G = m._fft_ops(P)
+    x = rng.standard_normal((1, 2, P)).astype(np.float32)
+    x[:, :, N:] = 0
+    lhs, rhs = (rec * x[0]).sum(), (mu * m._Dt(x, Dhat, P) * valid).sum()
+    assert abs(lhs - rhs) < 1e-4 * abs(lhs)  # adjoint on the valid positions
+    # masked cross-Gram matches D^T D of a spike of every atom, including the exact zeros
+    Om = m.atom_xcorr()
+    L = m.L
+    lo, hi = m._lag_bounds()
+    for k in range(3):
+        e = np.zeros((1, 3, P), np.float32)
+        e[0, k, 10] = 1.0
+        resp = m._DtD(e, G, P)[0]
+        np.testing.assert_allclose(resp[:, 10 - (L - 1) : 10 + L], Om[k], atol=1e-5)
+        for k2 in range(3):
+            j = np.arange(2 * L - 1)
+            assert np.all(Om[k, k2][(j < lo[k, k2]) | (j >= hi[k, k2])] == 0)
+
+
+def test_mixed_length_inference_monotone_and_engines_agree():
+    lens = (6, 6, 16, 16)
+    sigs, D = make_mixed_data(lens, n=4)
+    m = mixed_model(lens, C=8)
+    m.D = D
+    post = m.infer(sigs, compute_elbo=True, n_rounds=8, learn_hyper=True)
+    e = np.array(post.elbo)
+    assert np.all(np.diff(e) >= -1e-5 * np.abs(e[:-1])), np.diff(e)
+    assert np.abs(np.log(post.beta / 400.0)).max() < np.log(1.15), post.beta
+    assert 15 <= (post.pip > 0.5).sum() <= 40, (post.pip > 0.5).sum()
+    assert not (post.pip * ~post.valid).any()  # no code outside each atom's valid range
+    full = m.infer(sigs, compute_elbo=True, n_rounds=8, engine="full")
+    assert abs(full.elbo[-1] - post.elbo[-1]) < 0.02 * abs(post.elbo[-1])
+
+
+def test_mixed_length_dictionary_learning_recovers_atoms():
+    # two 6-frame and two 16-frame true atoms, learned with three 9-frame and three 20-frame atoms.
+    # Non-convex like the single-length case: over 4 seeds 11 of 16 true atoms are recovered at >= 0.97
+    # and the worst at 0.61-0.84 (a 20-frame-only dictionary on the same data: 12 of 16, worst 0.58-1.0).
+    lens = (6, 6, 16, 16)
+    sigs, D = make_mixed_data(lens, seed=6)
+    m = BayesianCSC(n_atoms=6, atom_len=[9, 9, 9, 20, 20, 20], seed=2)
+    m.fit(sigs, crop=300, batch_size=16, n_batches=80, verbose=False)
+    assert np.all(m.D[~np.broadcast_to(m.support[:, None, :], m.D.shape)] == 0)  # support kept by the M-step
+    match = atom_match(m.D, D)
+    assert (match > 0.95).sum() >= 3 and match.min() > 0.8, match
