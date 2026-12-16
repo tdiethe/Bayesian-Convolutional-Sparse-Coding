@@ -82,21 +82,42 @@ clips (label-free).
 `t3-structural-captioning` (soundscapes). These are tasks we do not evaluate. Any example sharing a source
 recording with an evaluated task is removed. No labels are used.
 
-### Results (K = 64 atoms, L = 32 frames = 0.32 s, spike-and-slab, unrectified front end)
+### Results (L = 32 frames = 0.32 s, spike-and-slab, unrectified front end)
 
-| Task | n | Metric | Chance / trivial | Log-mel stats | BCSC posterior | **BCSC + log-mel** |
-|---|---:|---|---:|---:|---:|---:|
-| crow-4way | 200 | acc | 0.25 | 0.435 | 0.455 | **0.500** |
-| giant-otter-4way | 200 | acc | 0.25 | 0.460 | 0.510 | **0.570** |
-| zebra-4way | 40 | acc | 0.25 | **0.625** | 0.350 | 0.550 |
-| unseen-species-4way | 200 | acc | 0.25 | 0.530 | 0.535 | **0.585** |
-| *mean of 4-way* | | | 0.25 | 0.513 | 0.463 | **0.551** |
-| gibbon-fewshot-detection | 200 | set-F1 (CV thr.) | 0.545 (always `None`) | 0.530 | 0.540 | 0.540 |
-| dcase-fewshot-detection | 200 | set-F1 (CV thr.) | 0.450 (always `None`) | 0.425 | **0.470** | 0.457 |
-| mammal-presence | 448 | acc / AUC (5-fold probe) | 0.50 | 0.743 / 0.801 | **0.763 / 0.820** | 0.743 / 0.817 |
-| insect-presence | 636 | acc / AUC (5-fold probe) | 0.50 | 0.799 / 0.881 | 0.783 / 0.877 | **0.813 / 0.899** |
+| Task | n | Metric | Chance / trivial | Log-mel stats | BCSC K=64 | BCSC K=128 | K=64 + log-mel | K=128 + log-mel |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| crow-4way | 200 | acc | 0.25 | 0.435 | 0.485 | **0.530** | 0.490 | 0.520 |
+| giant-otter-4way | 200 | acc | 0.25 | 0.460 | 0.485 | 0.510 | 0.530 | **0.570** |
+| zebra-4way | 40 | acc | 0.25 | **0.625** | 0.475 | 0.450 | 0.500 | 0.525 |
+| unseen-species-4way | 200 | acc | 0.25 | 0.530 | 0.560 | 0.550 | **0.585** | 0.580 |
+| *mean of 4-way* | | | 0.25 | 0.513 | 0.501 | 0.510 | 0.526 | **0.549** |
+| gibbon-fewshot-detection | 200 | set-F1 (CV thr.) | **0.545** (always `None`) | 0.530 | 0.540 | 0.530 | **0.545** | 0.540 |
+| dcase-fewshot-detection | 200 | set-F1 (CV thr.) | 0.450 (always `None`) | 0.425 | 0.480 | 0.475 | 0.460 | **0.518** |
+| mammal-presence | 448 | acc / AUC (5-fold probe) | 0.50 | 0.743 / 0.801 | **0.772** / 0.822 | 0.754 / 0.806 | 0.741 / **0.825** | 0.759 / 0.814 |
+| insect-presence | 636 | acc / AUC (5-fold probe) | 0.50 | 0.799 / 0.881 | 0.802 / 0.882 | 0.764 / 0.853 | **0.807 / 0.897** | 0.803 / 0.883 |
+| *encoding speed* | | × real time, 4 CPUs | | | 112 | 57 | | |
 
-Raw numbers: `results/beans_next_k64_l32_median.json`, log `results/eval_k64_l32_median.log`.
+Raw numbers: `results/beans_next_k64_l32_median_v2.json` (K=64), `results/beans_next_k128_l32_median.json`
+(K=128) and `results/beans_next_k64_l32_median.json` (log-mel baseline), with matching `results/eval_*.log`.
+
+### Dictionary size
+
+K = 128 doubles the encoding cost (57× vs 112× real time) and the training time (18.5 vs 8 min), and its
+gains are small and inconsistent. On 4-way matching it is up about 0.02 alone and 0.02 combined with
+log-mel, within noise. On presence it is *worse* alone (insect AUC 0.853 vs 0.882); 384 features for
+448–636 examples may be overfitting the probe, or the extra atoms split events into less stable statistics.
+Its one notable result is dcase detection combined with log-mel: 0.518 vs 0.45 for always answering `None`,
+about two standard errors and the only detection result clearly above the trivial answer. K = 64 remains the
+better default on cost and consistency.
+
+### Fixing atom re-seeding
+
+The first K = 128 run ended with 28 of its 128 atoms dead. Atoms with no usage were re-seeded from data
+patches but kept their learned inclusion rate π_k ≈ 0, so the E-step never switched them on and they died
+again. Re-seeded atoms now inherit the usage statistics of a typical (median) atom, and are seeded from
+the highest-energy of 8 candidate patches. After the fix, neither size ends training with dead atoms.
+For K = 64 the fix alone moved the posterior features' 4-way mean from 0.463 to 0.501, mostly via zebra
+(n = 40), and insect AUC from 0.877 to 0.882. The pre-fix K = 64 run is `results/beans_next_k64_l32_median.json`.
 
 ### Front-end comparison
 
@@ -123,9 +144,11 @@ How to read this honestly:
 * The unrectified front end helps consistently but modestly: the posterior features gain on presence AUC
   and dcase detection, and BCSC + log-mel is best or tied on 6 of 9 rows. On 4-way matching the posterior
   features alone are flat (excluding zebra) and drop sharply on zebra.
-* On their own, unsupervised 64-atom posterior features are roughly on par with hand-crafted log-mel
+* On their own, unsupervised posterior features are roughly on par with hand-crafted log-mel
   statistics. The consistent win is the combination, so the code carries complementary information.
-* Neither representation solves few-shot detection: thresholded similarity does not beat always answering `None`.
+* The front-end comparison above predates the re-seeding fix; both of its runs used the old re-seeding.
+* Few-shot detection is essentially unsolved: thresholded similarity matches or trails always answering
+  `None`, with the single exception of K = 128 + log-mel on dcase (0.518 vs 0.45).
 * These numbers are **not comparable** to the audio-language-model results in the BEANS-Next paper. ALMs
   answer zero-shot from the prompt, while here the matching is label-free but the presence and detection
   protocols use labels via cross-validation.
@@ -140,7 +163,7 @@ from bcsc.frontend import LogMel, load_audio, remove_background
 
 y, sr = load_audio("clip.wav")
 S = remove_background(LogMel()(y, sr))    # (64, frames) log-mel, per-band median removed
-model = BayesianCSC.load("models/bcsc_k64_l32_median.npz")
+model = BayesianCSC.load("models/bcsc_k64_l32_median_v2.npz")
 post = model.infer([S])                   # Posterior: mu=E[z], s=Var[z], pip=γ, beta=E[β]
 ```
 
@@ -174,11 +197,17 @@ PYTHONPATH=. python -m benchmarks.beans_next.data t3-structural-captioning --max
 Train (~8 min on 4 cores), evaluate (~25 min), and benchmark the E-step:
 
 ```bash
-PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --out models/bcsc_k64_l32_median.npz
+PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --out models/bcsc_k64_l32_median_v2.npz
+```
+
+The K = 128 dictionary (~19 min):
+
+```bash
+PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --atoms 128 --batches 400 --out models/bcsc_k128_l32_median.npz
 ```
 
 ```bash
-PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --model models/bcsc_k64_l32_median.npz --out results/beans_next_k64_l32_median.json
+PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --model models/bcsc_k64_l32_median_v2.npz --out results/beans_next_k64_l32_median_v2.json
 ```
 
 ```bash
@@ -207,9 +236,8 @@ models/, results/    trained dictionaries (unrectified and rectified front ends)
   Across 5 seeds the worst-recovered atom scored 0.72–0.87. Split/merge moves or atom re-seeding from residuals would help.
 * **Front end.** The unrectified front end helps, but log-power background is still skewed (a heavier
   negative tail, hence the −3 floor). PCEN or a heavy-tailed (Student-t) likelihood are the next things to try.
-* **Unused atoms.** Under the unrectified front end, 6 of the 64 atoms (2 previously) end every batch
-  unused and are re-seeded, so the effective dictionary is about 58 atoms.
-* **Bigger dictionaries and more data** (K = 128–256, tens of hours) and **temporal pooling** (e.g. code
-  statistics over sub-windows, or atom co-occurrence) are the obvious levers for the representation.
+* **Bigger dictionaries alone don't pay** at this data size (see above). More training data (tens of hours),
+  **temporal pooling** (code statistics over sub-windows, atom co-occurrence) and lower-dimensional pooled
+  features for the probes are the more promising levers.
 * Long recordings are encoded in independent 30 s chunks to bound FFT memory. Atoms straddling a chunk
   boundary are not represented.

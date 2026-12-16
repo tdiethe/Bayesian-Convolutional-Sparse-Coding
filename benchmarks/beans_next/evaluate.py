@@ -159,7 +159,7 @@ def eval_presence(df, fz: Featurizer, seed: int = 0) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--model", type=Path, default=Path("models/bcsc_k64_l32_median.npz"))
+    ap.add_argument("--model", type=Path, default=Path("models/bcsc_k64_l32_median_v2.npz"))
     ap.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     ap.add_argument("--tasks", nargs="*", default=MATCH_TASKS + DETECT_TASKS + PRESENCE_TASKS)
     ap.add_argument("--methods", nargs="*", default=["bcsc", "logmel", "both"],

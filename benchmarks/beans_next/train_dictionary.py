@@ -20,7 +20,7 @@ from benchmarks.beans_next.data import DEFAULT_ROOT, load_logmel
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--clips", type=Path, default=DEFAULT_ROOT / "pretrain_clips.txt")
-    ap.add_argument("--out", type=Path, default=Path("models/bcsc_k64_l32_median.npz"))
+    ap.add_argument("--out", type=Path, default=Path("models/bcsc_k64_l32_median_v2.npz"))
     ap.add_argument("--atoms", type=int, default=64)
     ap.add_argument("--atom-len", type=int, default=32)
     ap.add_argument("--prior", default="spike_slab", choices=["spike_slab", "ard"])

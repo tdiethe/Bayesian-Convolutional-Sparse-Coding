@@ -415,9 +415,17 @@ class BayesianCSC:
             dead = norms < 1e-6 * max(norms.max(), 1e-12)
             for k in np.flatnonzero(dead):  # re-seed unused atoms from the data
                 x = batch[self.rng.integers(len(batch))]
-                t = self.rng.integers(0, x.shape[1] - self.L + 1)
-                a = x[:, t : t + self.L]
+                cand = [x[:, t : t + self.L] for t in self.rng.integers(0, x.shape[1] - self.L + 1, 8)]
+                a = max(cand, key=lambda p: (p**2).sum())
                 self.D[k] = a / max(np.linalg.norm(a), 1e-12)
+            if dead.any() and self._hyp is not None:
+                # A dead atom has learned pi_k ~ 0, so a fresh patch would never be switched on and would
+                # die again.  Give re-seeded atoms the usage statistics of a typical (median) atom.
+                alive = ~dead
+                if alive.any():
+                    self._hyp[0, dead] = np.median(self._hyp[0, alive])
+                    self._hyp[1, dead] = np.median(self._hyp[1, alive])
+                    self._update_slab_hyper(*self._hyp)
             if verbose and (i % 10 == 0 or i == n_batches - 1):
                 active = (post.pip > 0.5).sum() / max(post.valid.sum() * self.K, 1)
                 snr = 10 * np.log10(np.mean([(x**2).mean() for x in batch]) * np.mean(post.beta))
