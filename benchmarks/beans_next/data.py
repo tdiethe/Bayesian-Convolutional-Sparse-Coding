@@ -92,6 +92,8 @@ def main() -> None:
     ap.add_argument("--exclude-tasks", nargs="*", default=[],
                     help="drop examples sharing a source recording with any of these tasks")
     ap.add_argument("--save-list", type=Path, default=None, help="append the selected clip paths to this file")
+    ap.add_argument("--skip-list", type=Path, default=None,
+                    help="drop examples with any clip already listed in this file (to grow a corpus as a superset)")
     args = ap.parse_args()
     df = load_metadata(args.root)
     excluded = source_ids(df[df.task.isin(args.exclude_tasks)])
@@ -99,6 +101,9 @@ def main() -> None:
         sub = df[df.task == t]
         if excluded:
             sub = sub[~sub.apply(lambda r: bool(_row_sources(r) & excluded), axis=1)]
+        if args.skip_list and args.skip_list.exists():
+            skip = set(args.skip_list.read_text().split())
+            sub = sub[~sub.audio_paths.map(lambda ps: any(p in skip for p in ps))]
         if args.max_examples and len(sub) > args.max_examples:
             sub = sub.sample(args.max_examples, random_state=0)
         paths = task_paths(sub, [t])
