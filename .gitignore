@@ -99,3 +99,7 @@ ENV/
 
 # mypy
 .mypy_cache/
+
+# local data / scratch
+beans_next_data/
+*.prof
