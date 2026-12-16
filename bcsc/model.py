@@ -39,6 +39,13 @@ length P >= N_b the circular convolution is then *exactly* the linear model: no 
   This is greedy (Gauss-Southwell) CAVI: each step costs O(B K T), the ELBO increases monotonically,
   and the work concentrates on the few coefficients that matter, which is what sparsity buys.
 
+Multi-scale atoms: ``atom_len`` may be a sequence of per-atom lengths L_k <= L = max_k L_k.  Every atom
+is stored zero-padded to L (support [0, L_k)), and codes of atom k live at its own valid positions
+t \in [0, N_b - L_k].  A code there touches only observed frames, so the zero-padded FFT model stays
+exact.  The greedy E-step keeps windows of length L (L bounds every pairwise interaction) but patches
+c only over the lags where two atoms can overlap, and the dictionary M-step solves only for the
+sum_k L_k supported coefficients, so the support constraint is exact.
+
 Dictionary update (both priors): the expected normal equations reduce to K x K cross-correlations of
 E[z] at lags |tau| < L plus the posterior variances on the diagonal, computed by FFT, accumulated over
 minibatches with a forgetting factor (online VB-EM) and solved with one (KL x KL) Cholesky and C
@@ -66,7 +73,7 @@ class Posterior:
     s: np.ndarray  # Var[z]
     pip: np.ndarray  # posterior inclusion probability (spike-slab) / well-determinedness 1-alpha*s (ARD)
     beta: np.ndarray  # E[beta]  (B,)
-    valid: np.ndarray  # (B, 1, P) bool, code support
+    valid: np.ndarray  # (B, K, P) bool, code support (per atom: t <= N_b - L_k)
     lengths: np.ndarray  # (B,) observed lengths N_b
     elbo: list[float] = field(default_factory=list)
 
@@ -103,7 +110,7 @@ class BayesianCSC:
     def __init__(
         self,
         n_atoms: int = 64,
-        atom_len: int = 32,
+        atom_len=32,
         prior: str = "spike_slab",
         a0: float = 1e-6,
         b0: float = 1e-6,
@@ -116,7 +123,9 @@ class BayesianCSC:
         seed: int = 0,
     ):
         assert prior in ("spike_slab", "ard")
-        self.K, self.L, self.prior = n_atoms, atom_len, prior
+        Lk = np.broadcast_to(np.asarray(atom_len, np.int64), (n_atoms,)).copy()
+        assert Lk.min() >= 1
+        self.K, self.L, self.Lk, self.prior = n_atoms, int(Lk.max()), Lk, prior
         self.a0, self.b0, self.c0, self.d0, self.e0, self.f0 = a0, b0, c0, d0, e0, f0
         self.cg_steps = cg_steps
         self.dict_ridge = dict_ridge
@@ -127,6 +136,29 @@ class BayesianCSC:
         self.qa = self.qb = self.qe = self.qf = None
         self._A = self._Bstat = self._hyp = None  # running sufficient statistics
         self.temperature = 1.0  # likelihood tempering used by the spike-slab E-step during annealed fitting
+
+    # ------------------------------------------------------------------ atom supports
+    @property
+    def min_len(self) -> int:
+        return int(self.Lk.min())
+
+    @property
+    def support(self) -> np.ndarray:
+        """(K, L) bool: atom k is supported on frames [0, L_k)."""
+        return np.arange(self.L)[None, :] < self.Lk[:, None]
+
+    def n_valid(self, lengths) -> np.ndarray:
+        """(B, K) number of valid code positions of each atom in signals of the given lengths."""
+        return np.maximum(np.asarray(lengths)[:, None] - self.Lk[None, :] + 1, 0).astype(np.int64)
+
+    def _valid(self, lengths, P) -> np.ndarray:
+        return np.arange(P)[None, None, :] < self.n_valid(lengths)[:, :, None]  # (B,K,P)
+
+    def _lag_bounds(self):
+        """Omega[k, k', j] can be non-zero only for j in [L - L_k', L - 1 + L_k)."""
+        lo = np.broadcast_to(self.L - self.Lk[None, :], (self.K, self.K))
+        hi = np.broadcast_to(self.L - 1 + self.Lk[:, None], (self.K, self.K))
+        return np.ascontiguousarray(lo, np.int64), np.ascontiguousarray(hi, np.int64)
 
     # ------------------------------------------------------------------ FFT-domain operators
     def _fft_ops(self, P: int):
@@ -163,7 +195,12 @@ class BayesianCSC:
         Dhat, G = self._fft_ops(P)
         R = sfft.irfft(G, n=P, axis=0)  # R[tau, k, k'] = sum_n d_k'[n] d_k[n + tau]
         lags = np.arange(-(self.L - 1), self.L)
-        return np.ascontiguousarray(R[lags % P].transpose(1, 2, 0)).astype(np.float32)
+        Om = np.ascontiguousarray(R[lags % P].transpose(1, 2, 0)).astype(np.float32)
+        if (self.Lk < self.L).any():  # exact zeros where two atoms cannot overlap (removes FFT round-off)
+            lo, hi = self._lag_bounds()
+            j = np.arange(2 * self.L - 1)
+            Om *= (j[None, None, :] >= lo[:, :, None]) & (j[None, None, :] < hi[:, :, None])
+        return Om
 
     # ------------------------------------------------------------------ hyperparameter expectations
     def _hyper_expectations(self):
@@ -199,8 +236,9 @@ class BayesianCSC:
         Dhat, _ = self._fft_ops(P)
         Om = self.atom_xcorr().astype(np.float64)  # (K,K,2L-1)
         dn = (self.D.astype(np.float64) ** 2).sum(axis=(1, 2))
-        n_valid = np.maximum(lengths - L + 1, 0).astype(np.int64)
-        valid = np.arange(P)[None, None, :] < n_valid[:, None, None]
+        n_valid = self.n_valid(lengths)  # (B,K)
+        valid = np.arange(P)[None, None, :] < n_valid[:, :, None]
+        jlo, jhi = self._lag_bounds()
         n_obs = (lengths * C).astype(np.float64)
 
         gam = np.zeros((B, K, P))
@@ -223,7 +261,8 @@ class BayesianCSC:
             bb = self.temperature * beta  # tempered likelihood (annealing); 1 = exact VB
             v = 1.0 / (bb[:, None] * dn[None, :] + Ea[None, :])  # optimal slab variances (B,K)
             residual_stats(v)
-            sweep_fn(cpad, Ez, gam, m, n_valid, bb, v, dn, Ea, Ela, Elp, El1p, Om, L, n_sweeps, max_rep, tol)
+            sweep_fn(cpad, Ez, gam, m, n_valid, bb, v, dn, Ea, Ela, Elp, El1p, Om, jlo, jhi, L, n_sweeps, max_rep,
+                     tol)
             # ---- exact CAVI updates of q(beta) and (optionally) the global q(alpha), q(pi)
             Eerr = residual_stats(v)
             beta = (self.c0 + 0.5 * n_obs) / (self.d0 + 0.5 * Eerr)
@@ -241,7 +280,8 @@ class BayesianCSC:
 
     def _ss_stats(self, gam, m, v, valid):
         g = gam * valid
-        return (g.sum(axis=(0, 2)), (g * (m**2 + v)).sum(axis=(0, 2)), (valid.sum() * np.ones(self.K)))
+        nv = np.broadcast_to(valid, g.shape).sum(axis=(0, 2)).astype(np.float64)
+        return (g.sum(axis=(0, 2)), (g * (m**2 + v)).sum(axis=(0, 2)), nv)
 
     def _update_slab_hyper(self, sum_g, sum_g_w2, n_pos):
         self.qa = self.a0 + 0.5 * sum_g
@@ -269,7 +309,7 @@ class BayesianCSC:
         B, C, P = X.shape
         Dhat, G = self._fft_ops(P)
         dnorm = (self.D**2).sum(axis=(1, 2))[None, :, None].astype(np.float32)
-        valid = np.arange(P)[None, None, :] <= (lengths - self.L)[:, None, None]
+        valid = self._valid(lengths, P)
         n_obs = (lengths * C).astype(np.float64)
         DtX = self._Dt(X, Dhat, P) * valid
         mu = np.zeros((B, self.K, P), np.float32)
@@ -330,12 +370,13 @@ class BayesianCSC:
         # R[tau]_{kk'} = sum_b beta_b sum_n mu_k[n] mu_k'[n+tau]
         R = sfft.irfft(Zh.conj() @ Zh.transpose(0, 2, 1), n=P, axis=0, workers=-1)  # (P,K,K)
         Rl = R[np.arange(-(L - 1), L) % P]
-        idx = np.arange(L)
-        A = Rl[idx[:, None] - idx[None, :] + L - 1].transpose(2, 0, 3, 1).reshape(K * L, K * L)
-        A[np.diag_indices(K * L)] += np.repeat((post.s * post.beta[:, None, None]).sum(axis=(0, 2)), L)
+        # only the supported (k, l), l < L_k, are unknowns: A[(k,l),(k',l')] = R[l - l']_{kk'}
+        ks, ls = np.nonzero(self.support)
+        A = Rl[ls[:, None] - ls[None, :] + L - 1, ks[:, None], ks[None, :]]
+        A[np.diag_indices(len(ks))] += (post.s * post.beta[:, None, None]).sum(axis=(0, 2))[ks]
         # b[(k,l), c] = sum_b beta_b sum_m mu_k[m] x_c[m + l]
         Cxz = sfft.irfft(Zh.conj() @ Xh.transpose(0, 2, 1), n=P, axis=0, workers=-1)[:L]  # (L,K,C)
-        Bst = Cxz.transpose(1, 0, 2).reshape(K * L, C)
+        Bst = Cxz[ls, ks]
         if self._A is None:
             self._A, self._Bstat = A, Bst
         else:
@@ -347,8 +388,10 @@ class BayesianCSC:
         if not scale > 0:  # no active coefficients yet: keep the current dictionary
             return np.ones(self.K)
         A = self._A + self.dict_ridge * scale * np.eye(len(self._A))
-        sol = cho_solve(cho_factor(A), self._Bstat)  # (K*L, C)
-        D = sol.reshape(self.K, self.L, self.C).transpose(0, 2, 1)
+        sol = cho_solve(cho_factor(A), self._Bstat)  # (sum_k L_k, C)
+        D = np.zeros((self.K, self.L, self.C))
+        D[np.nonzero(self.support)] = sol
+        D = D.transpose(0, 2, 1)
         norms = np.sqrt((D**2).sum(axis=(1, 2), keepdims=True))
         self.D = (D / np.maximum(norms, 1e-12)).astype(np.float32)
         return norms[:, 0, 0]
@@ -358,19 +401,27 @@ class BayesianCSC:
         self.C = signals[0].shape[0]
         atoms = []
         while len(atoms) < self.K:
-            x = signals[self.rng.integers(len(signals))]
-            if x.shape[1] < self.L:
-                continue
-            cand = [x[:, t : t + self.L] for t in self.rng.integers(0, x.shape[1] - self.L + 1, 8)]
-            patch = max(cand, key=lambda a: (a**2).sum())
-            if (patch**2).sum() > 1e-6:
+            k = len(atoms)
+            patch = self._seed_patch(signals[self.rng.integers(len(signals))], k)
+            if patch is not None and (patch**2).sum() > 1e-6:
                 atoms.append(patch)
         D = np.stack(atoms).astype(np.float32)
         self.D = D / np.sqrt((D**2).sum(axis=(1, 2), keepdims=True))
-        # slab: amplitude ~ norm of a typical high-energy patch; inclusion rate ~ one atom per L frames
-        amp2 = float(np.median([(a**2).sum() for a in atoms]))
-        self.qa, self.qb = np.ones(self.K), np.full(self.K, amp2)
-        self.qe, self.qf = np.ones(self.K), np.full(self.K, float(self.K * self.L))
+        # slab: amplitude ~ norm of a typical high-energy patch; inclusion rate ~ one atom per K L_k frames
+        amp2 = np.array([(a**2).sum() for a in atoms])
+        amp2 = np.array([np.median(amp2[self.Lk == l]) for l in self.Lk])  # per length class
+        self.qa, self.qb = np.ones(self.K), amp2
+        self.qe, self.qf = np.ones(self.K), (self.K * self.Lk).astype(np.float64)
+
+    def _seed_patch(self, x: np.ndarray, k: int, n_cand: int = 8):
+        """Highest-energy of ``n_cand`` random length-L_k patches of x, zero-padded to L (None if too short)."""
+        lk = int(self.Lk[k])
+        if x.shape[1] < lk:
+            return None
+        cand = [x[:, t : t + lk] for t in self.rng.integers(0, x.shape[1] - lk + 1, n_cand)]
+        out = np.zeros((x.shape[0], self.L), np.float32)
+        out[:, :lk] = max(cand, key=lambda a: (a**2).sum())
+        return out
 
     def fit(
         self,
@@ -408,18 +459,26 @@ class BayesianCSC:
             if self.prior == "spike_slab":
                 # sum_i gamma_i, sum_i gamma_i E[w_i^2] (= E[z_i^2]), number of positions
                 st = np.stack([(post.pip * post.valid).sum(axis=(0, 2)), post.energy.sum(axis=(0, 2)),
-                               np.full(self.K, float(post.valid.sum()))])
+                               np.broadcast_to(post.valid, post.pip.shape).sum(axis=(0, 2)).astype(float)])
                 self._hyp = st if self._hyp is None else forget * self._hyp + st
                 self._update_slab_hyper(*self._hyp)
             norms = self._solve_dictionary()
             dead = norms < 1e-6 * max(norms.max(), 1e-12)
             for k in np.flatnonzero(dead):  # re-seed unused atoms from the data
-                x = batch[self.rng.integers(len(batch))]
-                t = self.rng.integers(0, x.shape[1] - self.L + 1)
-                a = x[:, t : t + self.L]
+                a = None
+                while a is None:
+                    a = self._seed_patch(batch[self.rng.integers(len(batch))], k)
                 self.D[k] = a / max(np.linalg.norm(a), 1e-12)
+            if dead.any() and self._hyp is not None:
+                # A dead atom has learned pi_k ~ 0, so a fresh patch would never be switched on and would
+                # die again.  Give re-seeded atoms the usage statistics of a typical (median) atom.
+                alive = ~dead
+                if alive.any():
+                    self._hyp[0, dead] = np.median(self._hyp[0, alive])
+                    self._hyp[1, dead] = np.median(self._hyp[1, alive])
+                    self._update_slab_hyper(*self._hyp)
             if verbose and (i % 10 == 0 or i == n_batches - 1):
-                active = (post.pip > 0.5).sum() / max(post.valid.sum() * self.K, 1)
+                active = (post.pip > 0.5).sum() / max(post.valid.sum(), 1)
                 snr = 10 * np.log10(np.mean([(x**2).mean() for x in batch]) * np.mean(post.beta))
                 print(f"  batch {i:4d}  tau {self.temperature:.3f}  E[beta]-SNR {snr:5.1f} dB  "
                       f"active {active:.4f}  dead {int(dead.sum())}", flush=True)
@@ -427,7 +486,7 @@ class BayesianCSC:
         return self
 
     def save(self, path) -> None:
-        np.savez(path, D=self.D, K=self.K, L=self.L, prior=self.prior,
+        np.savez(path, D=self.D, K=self.K, L=self.L, Lk=self.Lk, prior=self.prior,
                  hyper=np.array([self.a0, self.b0, self.c0, self.d0, self.e0, self.f0]),
                  qa=self.qa, qb=self.qb, qe=self.qe, qf=self.qf, cg_steps=self.cg_steps)
 
@@ -435,7 +494,8 @@ class BayesianCSC:
     def load(cls, path) -> "BayesianCSC":
         z = np.load(path, allow_pickle=False)
         a0, b0, c0, d0, e0, f0 = z["hyper"]
-        m = cls(int(z["K"]), int(z["L"]), str(z["prior"]), a0, b0, c0, d0, e0, f0, int(z["cg_steps"]))
+        Lk = z["Lk"] if "Lk" in z.files else int(z["L"])
+        m = cls(int(z["K"]), Lk, str(z["prior"]), a0, b0, c0, d0, e0, f0, int(z["cg_steps"]))
         m.D, m.C = z["D"], z["D"].shape[1]
         m.qa, m.qb, m.qe, m.qf = z["qa"], z["qb"], z["qe"], z["qf"]
         return m

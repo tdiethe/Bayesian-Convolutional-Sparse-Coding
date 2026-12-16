@@ -17,19 +17,21 @@ def encode(model: BayesianCSC, specs: list[np.ndarray], max_frames: int = 16000,
     operators cost O(K C P) memory, so this bounds memory for hour-long recordings); atoms
     straddling a chunk boundary are not represented.  Returns per clip: ``Ez2`` (K, T) posterior
     energy E[z^2], ``pip`` (K, T) inclusion probabilities, ``beta`` (noise precision, frame-weighted
-    over chunks) and ``n`` (frames), with T = n - L + 1.
+    over chunks) and ``n`` (frames), with T = n - L_min + 1 (shortest atom; for longer atoms the last
+    L_k - L_min positions are invalid and hold zeros).
     """
-    L = model.L
+    L = model.min_len
+    Lmax = model.L  # clips shorter than the longest atom are zero-padded so every atom fits
     pieces = []  # (clip index, start frame, spectrogram piece)
     for i, s in enumerate(specs):
-        if s.shape[1] < L + 1:
-            s = np.pad(s, ((0, 0), (0, L + 1 - s.shape[1])))
+        if s.shape[1] < Lmax + 1:
+            s = np.pad(s, ((0, 0), (0, Lmax + 1 - s.shape[1])))
         for t0 in range(0, s.shape[1], chunk):
             piece = s[:, t0 : t0 + chunk]
-            if piece.shape[1] >= L or t0 == 0:
+            if piece.shape[1] >= Lmax or t0 == 0:
                 pieces.append((i, t0, piece))
     order = np.argsort([p[2].shape[1] for p in pieces], kind="stable")
-    n = [max(s.shape[1], L + 1) for s in specs]
+    n = [max(s.shape[1], Lmax + 1) for s in specs]
     out = [dict(Ez2=np.zeros((model.K, n[i] - L + 1), np.float32), pip=np.zeros((model.K, n[i] - L + 1), np.float32),
                 beta=0.0, n=n[i]) for i in range(len(specs))]
     i, t0 = 0, time.time()
@@ -90,3 +92,66 @@ class Standardizer:
 
     def __call__(self, F: np.ndarray) -> np.ndarray:
         return (F - self.mu) / self.sd
+
+
+# ---------------------------------------------------------------------------------------------
+# Temporal pooling: how atoms are arranged in time, not just how much each one fires.
+
+POOL_BLOCKS = ("global", "multiscale", "modulation", "cooc")
+MOD_LAGS = (2, 4, 8, 16, 32, 64)  # code frames (10 ms): 20 ms ... 640 ms
+
+
+def _slice(code: dict, t0: int, t1: int | None) -> dict:
+    return dict(code, Ez2=code["Ez2"][:, t0:t1], pip=code["pip"][:, t0:t1])
+
+
+def _multiscale(E: np.ndarray, win: int = 50) -> np.ndarray:
+    """Per atom: std and max over 0.5 s windows (hop 0.25 s) of log windowed energy rate."""
+    K, T = E.shape
+    if T <= win:
+        r = np.log(1e-3 + E.sum(axis=1, keepdims=True) / max(T, 1))
+    else:
+        cs = np.concatenate([np.zeros((K, 1)), np.cumsum(E, axis=1, dtype=np.float64)], axis=1)
+        st = np.arange(0, T - win + 1, win // 2)
+        r = np.log(1e-3 + (cs[:, st + win] - cs[:, st]) / win)
+    return np.concatenate([r.std(axis=1), r.max(axis=1)])
+
+
+def _modulation(P: np.ndarray) -> np.ndarray:
+    """Per atom: normalised autocorrelation of the activation sequence at MOD_LAGS (rhythm)."""
+    K, T = P.shape
+    out = np.zeros((K, len(MOD_LAGS)))
+    if T < 2:
+        return out.ravel()
+    n = 1 << int(np.ceil(np.log2(2 * T)))
+    F = np.fft.rfft(P, n=n, axis=1)
+    ac = np.fft.irfft(F * F.conj(), n=n, axis=1)
+    norm = ac[:, :1] + 1e-6
+    for j, lag in enumerate(MOD_LAGS):
+        if lag < T:
+            out[:, j] = ac[:, lag] / norm[:, 0]
+    return out.ravel()
+
+
+def _cooc(P: np.ndarray, half: int = 16) -> np.ndarray:
+    """Atom co-activation within +-half frames (160 ms): log symmetric rate (upper triangle incl.
+    diagonal) and ordering asymmetry (a before b minus b before a, strict upper triangle)."""
+    K, T = P.shape
+    cs = np.concatenate([np.zeros((K, 1)), np.cumsum(P, axis=1, dtype=np.float64)], axis=1)
+    t = np.arange(T)
+    fwd = cs[:, np.minimum(t + half + 1, T)] - cs[:, t + 1]  # activations in (t, t+half]
+    bwd = cs[:, t] - cs[:, np.maximum(t - half, 0)]           # activations in [t-half, t)
+    after = P @ fwd.T / max(T, 1) * 100.0   # after[a, b]: rate of b following a
+    before = P @ bwd.T / max(T, 1) * 100.0
+    sym = after + before
+    iu, iu1 = np.triu_indices(K), np.triu_indices(K, 1)
+    return np.concatenate([np.log(1e-3 + sym[iu]), (after - before)[iu1]])
+
+
+def temporal_pool(code: dict, blocks=POOL_BLOCKS, t0: int = 0, t1: int | None = None) -> list[np.ndarray]:
+    """List of feature blocks for frames [t0, t1) (one array per requested block)."""
+    c = _slice(code, t0, t1)
+    E, P = c["Ez2"].astype(np.float32), c["pip"].astype(np.float32)
+    fns = {"global": lambda: pool(c), "multiscale": lambda: _multiscale(E),
+           "modulation": lambda: _modulation(P), "cooc": lambda: _cooc(P)}
+    return [np.asarray(fns[b](), np.float32) for b in blocks]

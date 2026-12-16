@@ -20,9 +20,11 @@ from benchmarks.beans_next.data import DEFAULT_ROOT, load_logmel
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--clips", type=Path, default=DEFAULT_ROOT / "pretrain_clips.txt")
-    ap.add_argument("--out", type=Path, default=Path("models/bcsc_k64_l32_median.npz"))
+    ap.add_argument("--out", type=Path, default=Path("models/bcsc_k64_l32_median_v2.npz"))
     ap.add_argument("--atoms", type=int, default=64)
     ap.add_argument("--atom-len", type=int, default=32)
+    ap.add_argument("--atom-lens", type=int, nargs="*", default=None,
+                    help="multi-scale dictionary: split the atoms evenly over these lengths (frames)")
     ap.add_argument("--prior", default="spike_slab", choices=["spike_slab", "ard"])
     ap.add_argument("--batches", type=int, default=300)
     ap.add_argument("--batch-size", type=int, default=32)
@@ -36,7 +38,12 @@ def main() -> None:
     paths = [p for p in args.clips.read_text().split() if p]
     specs = [load_logmel(p) for p in paths]
     print(f"{len(specs)} clips, {sum(s.shape[1] for s in specs) / 100 / 3600:.2f} h of audio")
-    model = BayesianCSC(args.atoms, args.atom_len, prior=args.prior, seed=args.seed)
+    lens = args.atom_len
+    if args.atom_lens:
+        assert args.atoms % len(args.atom_lens) == 0, "--atoms must be divisible by the number of lengths"
+        lens = np.repeat(args.atom_lens, args.atoms // len(args.atom_lens))
+        print(f"multi-scale atoms: {args.atoms // len(args.atom_lens)} each of lengths {args.atom_lens}")
+    model = BayesianCSC(args.atoms, lens, prior=args.prior, seed=args.seed)
     t0 = time.time()
     model.fit(specs, crop=args.crop, batch_size=args.batch_size, n_batches=args.batches)
     print(f"trained in {time.time() - t0:.0f}s")

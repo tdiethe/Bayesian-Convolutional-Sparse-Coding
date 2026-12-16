@@ -1,0 +1,511 @@
+{
+ "background": "median",
+ "tasks": {
+  "crow-4way": {
+   "bcsc": {
+    "accuracy": 0.485,
+    "n": 200,
+    "chance": 0.25
+   },
+   "logmel": {
+    "accuracy": 0.435,
+    "n": 200,
+    "chance": 0.25
+   },
+   "both": {
+    "accuracy": 0.49,
+    "n": 200,
+    "chance": 0.25
+   },
+   "bcsc:global+multiscale": {
+    "accuracy": 0.445,
+    "n": 200,
+    "chance": 0.25
+   },
+   "bcsc:global+modulation": {
+    "accuracy": 0.485,
+    "n": 200,
+    "chance": 0.25
+   },
+   "bcsc:global+cooc": {
+    "accuracy": 0.46,
+    "n": 200,
+    "chance": 0.25
+   },
+   "bcsc:global+multiscale+modulation+cooc": {
+    "accuracy": 0.45,
+    "n": 200,
+    "chance": 0.25
+   },
+   "both:global+multiscale+modulation+cooc": {
+    "accuracy": 0.505,
+    "n": 200,
+    "chance": 0.25
+   }
+  },
+  "giant-otter-4way": {
+   "bcsc": {
+    "accuracy": 0.485,
+    "n": 200,
+    "chance": 0.25
+   },
+   "logmel": {
+    "accuracy": 0.46,
+    "n": 200,
+    "chance": 0.25
+   },
+   "both": {
+    "accuracy": 0.53,
+    "n": 200,
+    "chance": 0.25
+   },
+   "bcsc:global+multiscale": {
+    "accuracy": 0.47,
+    "n": 200,
+    "chance": 0.25
+   },
+   "bcsc:global+modulation": {
+    "accuracy": 0.495,
+    "n": 200,
+    "chance": 0.25
+   },
+   "bcsc:global+cooc": {
+    "accuracy": 0.455,
+    "n": 200,
+    "chance": 0.25
+   },
+   "bcsc:global+multiscale+modulation+cooc": {
+    "accuracy": 0.485,
+    "n": 200,
+    "chance": 0.25
+   },
+   "both:global+multiscale+modulation+cooc": {
+    "accuracy": 0.51,
+    "n": 200,
+    "chance": 0.25
+   }
+  },
+  "zebra-4way": {
+   "bcsc": {
+    "accuracy": 0.475,
+    "n": 40,
+    "chance": 0.25
+   },
+   "logmel": {
+    "accuracy": 0.625,
+    "n": 40,
+    "chance": 0.25
+   },
+   "both": {
+    "accuracy": 0.5,
+    "n": 40,
+    "chance": 0.25
+   },
+   "bcsc:global+multiscale": {
+    "accuracy": 0.425,
+    "n": 40,
+    "chance": 0.25
+   },
+   "bcsc:global+modulation": {
+    "accuracy": 0.45,
+    "n": 40,
+    "chance": 0.25
+   },
+   "bcsc:global+cooc": {
+    "accuracy": 0.375,
+    "n": 40,
+    "chance": 0.25
+   },
+   "bcsc:global+multiscale+modulation+cooc": {
+    "accuracy": 0.375,
+    "n": 40,
+    "chance": 0.25
+   },
+   "both:global+multiscale+modulation+cooc": {
+    "accuracy": 0.425,
+    "n": 40,
+    "chance": 0.25
+   }
+  },
+  "unseen-species-4way": {
+   "bcsc": {
+    "accuracy": 0.56,
+    "n": 200,
+    "chance": 0.25
+   },
+   "logmel": {
+    "accuracy": 0.53,
+    "n": 200,
+    "chance": 0.25
+   },
+   "both": {
+    "accuracy": 0.585,
+    "n": 200,
+    "chance": 0.25
+   },
+   "bcsc:global+multiscale": {
+    "accuracy": 0.545,
+    "n": 200,
+    "chance": 0.25
+   },
+   "bcsc:global+modulation": {
+    "accuracy": 0.575,
+    "n": 200,
+    "chance": 0.25
+   },
+   "bcsc:global+cooc": {
+    "accuracy": 0.545,
+    "n": 200,
+    "chance": 0.25
+   },
+   "bcsc:global+multiscale+modulation+cooc": {
+    "accuracy": 0.54,
+    "n": 200,
+    "chance": 0.25
+   },
+   "both:global+multiscale+modulation+cooc": {
+    "accuracy": 0.57,
+    "n": 200,
+    "chance": 0.25
+   }
+  },
+  "gibbon-fewshot-detection-balanced": {
+   "bcsc": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.545,
+     "exact_set_accuracy": 0.545
+    },
+    "top1": {
+     "f1": 0.135,
+     "exact_set_accuracy": 0.135
+    },
+    "cv_threshold": {
+     "f1": 0.54,
+     "exact_set_accuracy": 0.54
+    }
+   },
+   "logmel": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.545,
+     "exact_set_accuracy": 0.545
+    },
+    "top1": {
+     "f1": 0.15,
+     "exact_set_accuracy": 0.15
+    },
+    "cv_threshold": {
+     "f1": 0.53,
+     "exact_set_accuracy": 0.53
+    }
+   },
+   "both": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.545,
+     "exact_set_accuracy": 0.545
+    },
+    "top1": {
+     "f1": 0.14,
+     "exact_set_accuracy": 0.14
+    },
+    "cv_threshold": {
+     "f1": 0.545,
+     "exact_set_accuracy": 0.545
+    }
+   },
+   "bcsc:global+multiscale": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.545,
+     "exact_set_accuracy": 0.545
+    },
+    "top1": {
+     "f1": 0.13,
+     "exact_set_accuracy": 0.13
+    },
+    "cv_threshold": {
+     "f1": 0.535,
+     "exact_set_accuracy": 0.535
+    }
+   },
+   "bcsc:global+modulation": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.545,
+     "exact_set_accuracy": 0.545
+    },
+    "top1": {
+     "f1": 0.1,
+     "exact_set_accuracy": 0.1
+    },
+    "cv_threshold": {
+     "f1": 0.535,
+     "exact_set_accuracy": 0.535
+    }
+   },
+   "bcsc:global+cooc": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.545,
+     "exact_set_accuracy": 0.545
+    },
+    "top1": {
+     "f1": 0.15,
+     "exact_set_accuracy": 0.15
+    },
+    "cv_threshold": {
+     "f1": 0.545,
+     "exact_set_accuracy": 0.545
+    }
+   },
+   "bcsc:global+multiscale+modulation+cooc": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.545,
+     "exact_set_accuracy": 0.545
+    },
+    "top1": {
+     "f1": 0.145,
+     "exact_set_accuracy": 0.145
+    },
+    "cv_threshold": {
+     "f1": 0.53,
+     "exact_set_accuracy": 0.53
+    }
+   },
+   "both:global+multiscale+modulation+cooc": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.545,
+     "exact_set_accuracy": 0.545
+    },
+    "top1": {
+     "f1": 0.14,
+     "exact_set_accuracy": 0.14
+    },
+    "cv_threshold": {
+     "f1": 0.54,
+     "exact_set_accuracy": 0.54
+    }
+   }
+  },
+  "dcase-fewshot-detection-balanced": {
+   "bcsc": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.45,
+     "exact_set_accuracy": 0.45
+    },
+    "top1": {
+     "f1": 0.30166666666666664,
+     "exact_set_accuracy": 0.28
+    },
+    "cv_threshold": {
+     "f1": 0.48,
+     "exact_set_accuracy": 0.46
+    }
+   },
+   "logmel": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.45,
+     "exact_set_accuracy": 0.45
+    },
+    "top1": {
+     "f1": 0.30999999999999994,
+     "exact_set_accuracy": 0.285
+    },
+    "cv_threshold": {
+     "f1": 0.425,
+     "exact_set_accuracy": 0.425
+    }
+   },
+   "both": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.45,
+     "exact_set_accuracy": 0.45
+    },
+    "top1": {
+     "f1": 0.30499999999999994,
+     "exact_set_accuracy": 0.28
+    },
+    "cv_threshold": {
+     "f1": 0.46,
+     "exact_set_accuracy": 0.45
+    }
+   },
+   "bcsc:global+multiscale": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.45,
+     "exact_set_accuracy": 0.45
+    },
+    "top1": {
+     "f1": 0.30166666666666664,
+     "exact_set_accuracy": 0.28
+    },
+    "cv_threshold": {
+     "f1": 0.4733333333333334,
+     "exact_set_accuracy": 0.45
+    }
+   },
+   "bcsc:global+modulation": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.45,
+     "exact_set_accuracy": 0.45
+    },
+    "top1": {
+     "f1": 0.3,
+     "exact_set_accuracy": 0.275
+    },
+    "cv_threshold": {
+     "f1": 0.4916666666666667,
+     "exact_set_accuracy": 0.465
+    }
+   },
+   "bcsc:global+cooc": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.45,
+     "exact_set_accuracy": 0.45
+    },
+    "top1": {
+     "f1": 0.30499999999999994,
+     "exact_set_accuracy": 0.28
+    },
+    "cv_threshold": {
+     "f1": 0.42,
+     "exact_set_accuracy": 0.4
+    }
+   },
+   "bcsc:global+multiscale+modulation+cooc": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.45,
+     "exact_set_accuracy": 0.45
+    },
+    "top1": {
+     "f1": 0.285,
+     "exact_set_accuracy": 0.26
+    },
+    "cv_threshold": {
+     "f1": 0.465,
+     "exact_set_accuracy": 0.455
+    }
+   },
+   "both:global+multiscale+modulation+cooc": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.45,
+     "exact_set_accuracy": 0.45
+    },
+    "top1": {
+     "f1": 0.2833333333333333,
+     "exact_set_accuracy": 0.255
+    },
+    "cv_threshold": {
+     "f1": 0.4483333333333333,
+     "exact_set_accuracy": 0.435
+    }
+   }
+  },
+  "mammal-presence": {
+   "bcsc": {
+    "accuracy": 0.7700892857142857,
+    "auc": 0.8217673788265305,
+    "n": 448
+   },
+   "logmel": {
+    "accuracy": 0.7477678571428571,
+    "auc": 0.8010602678571428,
+    "n": 448
+   },
+   "both": {
+    "accuracy": 0.7410714285714286,
+    "auc": 0.8247967155612245,
+    "n": 448
+   },
+   "bcsc:global+multiscale": {
+    "accuracy": 0.7611607142857143,
+    "auc": 0.8177016900510203,
+    "n": 448
+   },
+   "bcsc:global+modulation": {
+    "accuracy": 0.7477678571428571,
+    "auc": 0.8003627232142857,
+    "n": 448
+   },
+   "bcsc:global+cooc": {
+    "accuracy": 0.7834821428571429,
+    "auc": 0.8332469706632653,
+    "n": 448
+   },
+   "bcsc:global+multiscale+modulation+cooc": {
+    "accuracy": 0.7611607142857143,
+    "auc": 0.8179807079081634,
+    "n": 448
+   },
+   "both:global+multiscale+modulation+cooc": {
+    "accuracy": 0.7522321428571429,
+    "auc": 0.8271882971938775,
+    "n": 448
+   }
+  },
+  "insect-presence": {
+   "bcsc": {
+    "accuracy": 0.8018867924528302,
+    "auc": 0.8848937937581584,
+    "n": 636
+   },
+   "logmel": {
+    "accuracy": 0.7987421383647799,
+    "auc": 0.8813140302994343,
+    "n": 636
+   },
+   "both": {
+    "accuracy": 0.809748427672956,
+    "auc": 0.8995391796210593,
+    "n": 636
+   },
+   "bcsc:global+multiscale": {
+    "accuracy": 0.789308176100629,
+    "auc": 0.8770222696886989,
+    "n": 636
+   },
+   "bcsc:global+modulation": {
+    "accuracy": 0.7657232704402516,
+    "auc": 0.8605870020964359,
+    "n": 636
+   },
+   "bcsc:global+cooc": {
+    "accuracy": 0.8066037735849056,
+    "auc": 0.8831434674261303,
+    "n": 636
+   },
+   "bcsc:global+multiscale+modulation+cooc": {
+    "accuracy": 0.7783018867924528,
+    "auc": 0.8744610577113247,
+    "n": 636
+   },
+   "both:global+multiscale+modulation+cooc": {
+    "accuracy": 0.809748427672956,
+    "auc": 0.9003599541157392,
+    "n": 636
+   }
+  }
+ },
+ "model": "models/bcsc_k64_l32_median_v2.npz",
+ "K": 64,
+ "L": 32,
+ "prior": "spike_slab",
+ "encode_speed": {
+  "audio_hours": 18.654619444444446,
+  "encode_seconds": 691.4332964420319,
+  "realtime_factor": 97.12669370360624
+ },
+ "note": "presence tasks rerun with block weights normalised to 1 for a single block (see eval_k64_temporal_presence.log)"
+}
