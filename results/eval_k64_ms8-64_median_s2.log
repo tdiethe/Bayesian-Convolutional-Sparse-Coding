@@ -1,0 +1,86 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] crow-4way (200 examples)
+  encoded 54/200 pieces  (2s)
+  encoded 108/200 pieces  (4s)
+  encoded 162/200 pieces  (6s)
+  encoded 200/200 pieces  (8s)
+    {"accuracy": 0.46, "n": 200, "chance": 0.25}
+[bcsc] giant-otter-4way (200 examples)
+  encoded 213/363 pieces  (2s)
+  encoded 321/363 pieces  (3s)
+  encoded 361/363 pieces  (5s)
+  encoded 363/363 pieces  (5s)
+    {"accuracy": 0.505, "n": 200, "chance": 0.25}
+[bcsc] zebra-4way (40 examples)
+  encoded 40/40 pieces  (1s)
+    {"accuracy": 0.525, "n": 40, "chance": 0.25}
+[bcsc] unseen-species-4way (200 examples)
+  encoded 128/1232 pieces  (10s)
+  encoded 253/1232 pieces  (29s)
+  encoded 374/1232 pieces  (69s)
+  encoded 494/1232 pieces  (111s)
+  encoded 619/1232 pieces  (152s)
+  encoded 744/1232 pieces  (195s)
+  encoded 864/1232 pieces  (238s)
+  encoded 989/1232 pieces  (283s)
+  encoded 1109/1232 pieces  (326s)
+  encoded 1232/1232 pieces  (369s)
+    {"accuracy": 0.575, "n": 200, "chance": 0.25}
+[bcsc] gibbon-fewshot-detection-balanced (200 examples)
+  encoded 40/310 pieces  (2s)
+  encoded 80/310 pieces  (3s)
+  encoded 120/310 pieces  (5s)
+  encoded 160/310 pieces  (7s)
+  encoded 200/310 pieces  (8s)
+  encoded 240/310 pieces  (10s)
+  encoded 280/310 pieces  (11s)
+  encoded 310/310 pieces  (13s)
+    {"n": 200, "always_none": {"f1": 0.545, "exact_set_accuracy": 0.545}, "top1": {"f1": 0.105, "exact_set_accuracy": 0.105}, "cv_threshold": {"f1": 0.54, "exact_set_accuracy": 0.54}}
+[bcsc] dcase-fewshot-detection-balanced (200 examples)
+  encoded 81/321 pieces  (2s)
+  encoded 162/321 pieces  (3s)
+  encoded 243/321 pieces  (5s)
+  encoded 321/321 pieces  (6s)
+    {"n": 200, "always_none": {"f1": 0.45, "exact_set_accuracy": 0.45}, "top1": {"f1": 0.30833333333333335, "exact_set_accuracy": 0.29}, "cv_threshold": {"f1": 0.5166666666666666, "exact_set_accuracy": 0.495}}
+[bcsc] mammal-presence (448 examples)
+  encoded 71/674 pieces  (4s)
+  encoded 137/674 pieces  (9s)
+  encoded 208/674 pieces  (16s)
+  encoded 272/674 pieces  (25s)
+  encoded 341/674 pieces  (38s)
+  encoded 406/674 pieces  (53s)
+  encoded 472/674 pieces  (76s)
+  encoded 542/674 pieces  (100s)
+  encoded 607/674 pieces  (123s)
+  encoded 674/674 pieces  (147s)
+    {"accuracy": 0.7633928571428571, "auc": 0.8225247130102041, "n": 448}
+[bcsc] insect-presence (636 examples)
+  encoded 101/998 pieces  (6s)
+  encoded 215/998 pieces  (18s)
+  encoded 309/998 pieces  (28s)
+  encoded 404/998 pieces  (41s)
+  encoded 499/998 pieces  (60s)
+  encoded 601/998 pieces  (94s)
+  encoded 701/998 pieces  (132s)
+  encoded 801/998 pieces  (166s)
+  encoded 901/998 pieces  (199s)
+  encoded 998/998 pieces  (232s)
+    {"accuracy": 0.7751572327044025, "auc": 0.8626241050591352, "n": 636}
+    encoding: {"audio_hours": 18.654619444444446, "encode_seconds": 781.9657464027405, "realtime_factor": 85.88180532067952}
+[both] crow-4way (200 examples)
+    {"accuracy": 0.495, "n": 200, "chance": 0.25}
+[both] giant-otter-4way (200 examples)
+    {"accuracy": 0.55, "n": 200, "chance": 0.25}
+[both] zebra-4way (40 examples)
+    {"accuracy": 0.575, "n": 40, "chance": 0.25}
+[both] unseen-species-4way (200 examples)
+    {"accuracy": 0.59, "n": 200, "chance": 0.25}
+[both] gibbon-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.545, "exact_set_accuracy": 0.545}, "top1": {"f1": 0.145, "exact_set_accuracy": 0.145}, "cv_threshold": {"f1": 0.54, "exact_set_accuracy": 0.54}}
+[both] dcase-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.45, "exact_set_accuracy": 0.45}, "top1": {"f1": 0.3, "exact_set_accuracy": 0.285}, "cv_threshold": {"f1": 0.5116666666666666, "exact_set_accuracy": 0.495}}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7477678571428571, "auc": 0.8273477359693877, "n": 448}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8113207547169812, "auc": 0.8957814168743324, "n": 636}
+wrote results/beans_next_k64_ms8-64_median_s2.json
