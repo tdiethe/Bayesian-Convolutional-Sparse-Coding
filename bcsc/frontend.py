@@ -1,10 +1,18 @@
-"""Audio front end: waveform -> background-subtracted log-mel spectrogram.
+"""Audio front end: waveform -> log-mel spectrogram -> background removal.
 
 Sparse coding is applied to the spectrogram rather than the raw waveform: a spectro-temporal
 atom spanning 64 mel bands x ~0.3 s replaces hundreds of waveform atoms (one per phase/pitch),
 so the model is orders of magnitude cheaper and the codes are shift-invariant in time only.
-Per-band median subtraction followed by rectification removes the stationary background, so
-the input is genuinely sparse (silence -> 0), which is the regime sparse coding assumes.
+
+Background removal is a separate step (``remove_background``) so a raw log-mel cache can serve
+every variant:
+
+* ``"median"`` (default): subtract the per-band median and clip the lower tail at ``-floor``.
+  Background fluctuates symmetrically around 0, which suits the Gaussian noise model; calls stand
+  out as positive excursions; zero padding means "background level".
+* ``"median_rect"``: subtract the per-band median and rectify (the original front end).  Half of
+  all background bins stay positive, so the noise is biased and one-sided.
+* ``"none"``: raw natural-log power.
 """
 
 from __future__ import annotations
@@ -46,7 +54,8 @@ class LogMel:
     n_mels: int = 64
     fmin: float = 50.0
     fmax: float = 12000.0
-    background: str = "median"  # "median" (subtract per-band median, rectify) or "none"
+    background: str = "none"  # see remove_background; raw log-mel by default (cache-friendly)
+    floor: float = 3.0
 
     @cached_property
     def fb(self) -> np.ndarray:
@@ -61,6 +70,16 @@ class LogMel:
         frames = np.lib.stride_tricks.sliding_window_view(y, self.n_fft)[:: self.hop]
         spec = np.abs(np.fft.rfft(frames * np.hanning(self.n_fft).astype(np.float32), axis=1)) ** 2
         S = np.log(self.fb @ spec.T + 1e-10)  # (n_mels, frames), natural-log power
-        if self.background == "median":
-            S = np.maximum(S - np.median(S, axis=1, keepdims=True), 0.0)
+        return remove_background(S, self.background, self.floor)
+
+
+def remove_background(S: np.ndarray, mode: str = "median", floor: float = 3.0) -> np.ndarray:
+    """Per-band background removal of a natural-log mel spectrogram (see module docstring)."""
+    if mode == "none":
         return S.astype(np.float32)
+    S = S - np.median(S, axis=1, keepdims=True)
+    if mode == "median":
+        return np.maximum(S, -floor).astype(np.float32)
+    if mode == "median_rect":
+        return np.maximum(S, 0.0).astype(np.float32)
+    raise ValueError(f"unknown background mode {mode!r}")

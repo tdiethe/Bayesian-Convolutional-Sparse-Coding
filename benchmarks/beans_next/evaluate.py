@@ -30,6 +30,8 @@ from sklearn.preprocessing import StandardScaler
 
 from bcsc.features import Standardizer, encode, logmel_stats, logmel_windows, pool, windows
 from bcsc.model import BayesianCSC
+import benchmarks.beans_next.data as bdata
+import benchmarks.beans_next.data as bdata
 from benchmarks.beans_next.data import DEFAULT_ROOT, load_logmel, load_metadata
 
 MATCH_TASKS = ["crow-4way", "giant-otter-4way", "zebra-4way", "unseen-species-4way"]
@@ -157,17 +159,20 @@ def eval_presence(df, fz: Featurizer, seed: int = 0) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--model", type=Path, default=Path("models/bcsc_k64_l32.npz"))
+    ap.add_argument("--model", type=Path, default=Path("models/bcsc_k64_l32_median.npz"))
     ap.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     ap.add_argument("--tasks", nargs="*", default=MATCH_TASKS + DETECT_TASKS + PRESENCE_TASKS)
     ap.add_argument("--methods", nargs="*", default=["bcsc", "logmel", "both"],
                     help="bcsc: posterior features; logmel: baseline; both: concatenation")
     ap.add_argument("--out", type=Path, default=Path("results/beans_next.json"))
+    ap.add_argument("--background", default=bdata.BACKGROUND, choices=["median", "median_rect", "none"],
+                    help="front-end background removal applied to the cached raw log-mels")
     args = ap.parse_args()
+    bdata.BACKGROUND = args.background
 
     df = load_metadata(args.root)
     model = BayesianCSC.load(args.model) if set(args.methods) - {"logmel"} else None
-    results: dict = {"tasks": {}}
+    results: dict = {"background": args.background, "tasks": {}}
     if model is not None:
         results.update(model=str(args.model), K=model.K, L=model.L, prior=model.prior)
     shared_codes: dict = {}

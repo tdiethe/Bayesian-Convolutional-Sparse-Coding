@@ -2,7 +2,8 @@
 
 BEANS-Next is ~188 GB of audio across 45 tasks, so we never mirror it: we download the
 metadata parquet once, then fetch only the clips of the tasks being evaluated, convert each
-clip to a log-mel spectrogram and cache that (a few hundred KB instead of a few MB per clip).
+clip to a *raw* log-mel spectrogram and cache that (a few hundred KB instead of a few MB per
+clip).  Background removal is applied when loading, so one cache serves every front end.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from bcsc.frontend import LogMel, load_audio
+from bcsc.frontend import LogMel, load_audio, remove_background
 
 REPO_ID = "EarthSpeciesProject/BEANS-Next"
 DEFAULT_ROOT = Path(os.environ.get("BEANS_NEXT_ROOT", Path.home() / "beans_next_data"))
@@ -39,7 +40,7 @@ def task_paths(df: pd.DataFrame, tasks: list[str]) -> list[str]:
 
 
 def _cache_file(root: Path, rel: str) -> Path:
-    return root / "logmel" / (Path(rel).stem + ".npy")
+    return root / "logmel_raw" / (Path(rel).stem + ".npy")
 
 
 def fetch_and_featurize(
@@ -53,7 +54,7 @@ def fetch_and_featurize(
     from huggingface_hub import hf_hub_download
 
     frontend = frontend or LogMel()
-    (root / "logmel").mkdir(parents=True, exist_ok=True)
+    (root / "logmel_raw").mkdir(parents=True, exist_ok=True)
     todo = [p for p in paths if not _cache_file(root, p).exists()]
 
     def work(rel: str) -> None:
@@ -72,9 +73,14 @@ def fetch_and_featurize(
                 print(f"  featurized {i}/{len(todo)}", flush=True)
 
 
-def load_logmel(rel: str, root: Path = DEFAULT_ROOT) -> np.ndarray:
-    """(n_mels, frames) float32 log-mel spectrogram of a cached clip."""
-    return np.load(_cache_file(root, rel)).astype(np.float32)
+# front end applied by load_logmel; set from the command line of the training/evaluation scripts
+BACKGROUND = os.environ.get("BCSC_BACKGROUND", "median")
+
+
+def load_logmel(rel: str, root: Path = DEFAULT_ROOT, background: str | None = None) -> np.ndarray:
+    """(n_mels, frames) float32 log-mel spectrogram of a cached clip, background removed."""
+    S = np.load(_cache_file(root, rel)).astype(np.float32)
+    return remove_background(S, background or BACKGROUND)
 
 
 def main() -> None:

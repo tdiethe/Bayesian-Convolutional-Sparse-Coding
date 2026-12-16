@@ -32,7 +32,7 @@ def main() -> None:
     paths = [p for p in args.clips.read_text().split() if p]
     batch = []
     for i in rng.permutation(len(paths)):
-        s = load_logmel(paths[i])
+        s = load_logmel(paths[i], background="median_rect")  # the model in results/efficiency.json
         if s.shape[1] >= args.crop:
             t = rng.integers(0, s.shape[1] - args.crop + 1)
             batch.append(s[:, t : t + args.crop])
