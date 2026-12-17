@@ -1,0 +1,184 @@
+{
+ "background": "median",
+ "tasks": {
+  "gibbon-fewshot-detection-balanced": {
+   "bcsc": {
+    "n": 200,
+    "always_none": {
+     "macro_f1": 0.0,
+     "f1": 0.545,
+     "exact_set_accuracy": 0.545
+    },
+    "always_all": {
+     "macro_f1": 0.2274823356417284,
+     "f1": 0.2075,
+     "exact_set_accuracy": 0.0
+    },
+    "top1": {
+     "macro_f1": 0.16643145912512108,
+     "f1": 0.135,
+     "exact_set_accuracy": 0.135
+    },
+    "cv_threshold": {
+     "macro_f1": 0.008333333333333333,
+     "f1": 0.54,
+     "exact_set_accuracy": 0.54
+    },
+    "cv_threshold_macro": {
+     "macro_f1": 0.23666862765314392,
+     "f1": 0.22666666666666666,
+     "exact_set_accuracy": 0.03
+    }
+   },
+   "logmel": {
+    "n": 200,
+    "always_none": {
+     "macro_f1": 0.0,
+     "f1": 0.545,
+     "exact_set_accuracy": 0.545
+    },
+    "always_all": {
+     "macro_f1": 0.2274823356417284,
+     "f1": 0.2075,
+     "exact_set_accuracy": 0.0
+    },
+    "top1": {
+     "macro_f1": 0.16695352839931152,
+     "f1": 0.15,
+     "exact_set_accuracy": 0.15
+    },
+    "cv_threshold": {
+     "macro_f1": 0.0,
+     "f1": 0.53,
+     "exact_set_accuracy": 0.53
+    },
+    "cv_threshold_macro": {
+     "macro_f1": 0.25227976043394873,
+     "f1": 0.23366666666666663,
+     "exact_set_accuracy": 0.025
+    }
+   },
+   "both": {
+    "n": 200,
+    "always_none": {
+     "macro_f1": 0.0,
+     "f1": 0.545,
+     "exact_set_accuracy": 0.545
+    },
+    "always_all": {
+     "macro_f1": 0.2274823356417284,
+     "f1": 0.2075,
+     "exact_set_accuracy": 0.0
+    },
+    "top1": {
+     "macro_f1": 0.17405228758169936,
+     "f1": 0.14,
+     "exact_set_accuracy": 0.14
+    },
+    "cv_threshold": {
+     "macro_f1": 0.008333333333333333,
+     "f1": 0.545,
+     "exact_set_accuracy": 0.545
+    },
+    "cv_threshold_macro": {
+     "macro_f1": 0.24122168931521448,
+     "f1": 0.21850000000000003,
+     "exact_set_accuracy": 0.03
+    }
+   }
+  },
+  "dcase-fewshot-detection-balanced": {
+   "bcsc": {
+    "n": 200,
+    "always_none": {
+     "macro_f1": 0.0,
+     "f1": 0.45,
+     "exact_set_accuracy": 0.45
+    },
+    "always_all": {
+     "macro_f1": 0.2689877403410519,
+     "f1": 0.22085714285714286,
+     "exact_set_accuracy": 0.0
+    },
+    "top1": {
+     "macro_f1": 0.4021838099302888,
+     "f1": 0.30166666666666664,
+     "exact_set_accuracy": 0.28
+    },
+    "cv_threshold": {
+     "macro_f1": 0.2599978544375828,
+     "f1": 0.48,
+     "exact_set_accuracy": 0.46
+    },
+    "cv_threshold_macro": {
+     "macro_f1": 0.39784574352727287,
+     "f1": 0.37383333333333335,
+     "exact_set_accuracy": 0.205
+    }
+   },
+   "logmel": {
+    "n": 200,
+    "always_none": {
+     "macro_f1": 0.0,
+     "f1": 0.45,
+     "exact_set_accuracy": 0.45
+    },
+    "always_all": {
+     "macro_f1": 0.2689877403410519,
+     "f1": 0.22085714285714286,
+     "exact_set_accuracy": 0.0
+    },
+    "top1": {
+     "macro_f1": 0.4191635961926122,
+     "f1": 0.30999999999999994,
+     "exact_set_accuracy": 0.285
+    },
+    "cv_threshold": {
+     "macro_f1": 0.0,
+     "f1": 0.425,
+     "exact_set_accuracy": 0.425
+    },
+    "cv_threshold_macro": {
+     "macro_f1": 0.3553916177908113,
+     "f1": 0.34133333333333327,
+     "exact_set_accuracy": 0.22
+    }
+   },
+   "both": {
+    "n": 200,
+    "always_none": {
+     "macro_f1": 0.0,
+     "f1": 0.45,
+     "exact_set_accuracy": 0.45
+    },
+    "always_all": {
+     "macro_f1": 0.2689877403410519,
+     "f1": 0.22085714285714286,
+     "exact_set_accuracy": 0.0
+    },
+    "top1": {
+     "macro_f1": 0.40795350438053835,
+     "f1": 0.30499999999999994,
+     "exact_set_accuracy": 0.28
+    },
+    "cv_threshold": {
+     "macro_f1": 0.1688618435880099,
+     "f1": 0.46,
+     "exact_set_accuracy": 0.45
+    },
+    "cv_threshold_macro": {
+     "macro_f1": 0.40747948844059056,
+     "f1": 0.3753333333333333,
+     "exact_set_accuracy": 0.2
+    }
+   }
+  }
+ },
+ "model": "models/bcsc_k64_l32_median_v2.npz",
+ "K": 64,
+ "L": 32,
+ "prior": "spike_slab",
+ "atom_lens": [
+  32
+ ]
+}

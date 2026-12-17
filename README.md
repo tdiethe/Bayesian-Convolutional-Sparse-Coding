@@ -68,7 +68,9 @@ answers. An unsupervised representation can answer three kinds of task directly,
   reference whose pooled posterior features are most cosine-similar to the query. Scored as accuracy, like the benchmark.
 * **Tier 4 few-shot detection** (gibbon / dcase): a reference is "present" if its similarity to the
   best-matching window of the query exceeds a threshold. The threshold is chosen by 5-fold CV over
-  examples (this uses labels). Scored with the benchmark's per-example set-F1, where `None` vs `None` = 1.
+  examples (this uses labels). The tables in the sections below use a per-example set-F1 (`None` vs `None` = 1).
+  **That is not the benchmark's metric.** BEANS-Next scores detection with label-wise macro-F1. All dictionaries
+  are rescored that way in "Comparison with published results" below.
 * **Tier 2 presence** (mammal / insect): logistic-regression probe on clip features, with 5-fold stratified CV (uses labels).
 
 Clip features from the posterior, per atom: log mean `E[z²]`, expected activations per second (Σγ), and
@@ -412,6 +414,80 @@ Raw numbers: `results/beans_next_k64_ms8-64_median_40h_b300{,_seed1,_seed2}.json
 `results/beans_next_k64_l32_median_40h_b300_seed2.json` and `results/heldout_fit_ms40h.json`, with matching
 `results/eval_*.log`, `models/train_*.log` and `results/heldout_fit_ms40h.log`.
 
+### Comparison with published results
+
+The BEANS-Next paper ([arXiv 2610.10663](https://arxiv.org/abs/2610.10663), Tables 4 and 6) evaluates audio-language
+models (ALMs) zero-shot from a text prompt. NatureLM-audio T2 and T4 are NatureLM-audio fine-tuned on that
+paper's Tier 2 and Tier 4 training data.
+
+**Detection rescored with the benchmark metric.** BEANS-Next scores gibbon and dcase with *label-wise macro-F1*:
+for each reference letter (A–C for gibbon, A–D for dcase), F1 is computed over all examples, then averaged over
+letters. `None` is the empty set, not a class, so always answering `None` scores 0. `label_macro_f1` in
+`benchmarks/beans_next/evaluate.py` follows the benchmark's `multilabel_detection` scorer. "CV threshold" now
+chooses the threshold by macro-F1 on the training folds. Results for all 19 dictionaries are in
+`results/detection_macro_f1/`, summarised by `python -m benchmarks.beans_next.detection_table`.
+
+| Method | gibbon macro-F1 | dcase macro-F1 |
+|---|---:|---:|
+| always `None` | 0.000 | 0.000 |
+| always all references | 0.227 | 0.269 |
+| AF-Next (ALM, zero-shot) | 0.007 | 0.119 |
+| Qwen3-Omni (ALM, zero-shot) | 0.175 | 0.327 |
+| NatureLM-audio v1.1 (ALM, zero-shot) | 0.176 | 0.048 |
+| NatureLM-audio T4 (fine-tuned on Tier 4) | 0.243 | **0.452** |
+| log-mel stats, CV threshold | **0.252** | 0.355 |
+| BCSC L=32, 8.3 h, CV threshold (3 seeds) | 0.235 ± 0.008 | 0.408 ± 0.026 |
+| BCSC multi-scale, 39.6 h, CV threshold (3 seeds) | 0.237 ± 0.003 | 0.427 ± 0.020 |
+| BCSC multi-scale, 39.6 h + log-mel, CV threshold (3 seeds) | 0.238 ± 0.003 | 0.439 ± 0.015 |
+| BCSC L=32, 8.3 h, top-1 reference (3 seeds, no labels) | 0.137 ± 0.025 | 0.418 ± 0.022 |
+
+* **Gibbon detection is not solved by anything.** Every threshold method lands at the "say every reference is
+  present" score (0.227), and the CV thresholds do almost exactly that (exact-set accuracy 0.03). The best
+  published number, NatureLM-audio T4 at 0.243, is also at that level.
+* **dcase detection works.** Similarity to the references reaches 0.41–0.44, well above the trivial 0.269 and
+  above every zero-shot ALM (best 0.327). It is within one or two standard errors of the fine-tuned
+  NatureLM-audio T4 (0.452). Even the label-free top-1 rule scores 0.418. Mixed-length atoms help a little here
+  (0.425–0.439 vs 0.408–0.414 for L = 32), consistently over seeds but within about one standard deviation.
+
+**4-way matching** (accuracy; our matching is label-free, like the ALMs'):
+
+| Method | crow | giant otter | unseen species |
+|---|---:|---:|---:|
+| chance | 0.25 | 0.25 | 0.25 |
+| AF-Next | 0.225 | 0.255 | 0.230 |
+| Qwen3-Omni | **0.620** | 0.535 | 0.480 |
+| NatureLM-audio v1.1 | 0.240 | 0.200 | 0.270 |
+| NatureLM-audio T4 (fine-tuned on Tier 4) | **0.715** | **0.645** | **0.650** |
+| log-mel stats | 0.435 | 0.460 | 0.530 |
+| BCSC L=32, 8.3 h | 0.485 | 0.485 | 0.560 |
+| BCSC multi-scale + log-mel, 8.3 h | 0.485 | 0.545 | 0.610 |
+
+Label-free cosine matching beats every zero-shot ALM on unseen species, ties Qwen3-Omni on giant otter (0.545 vs
+0.535 with log-mel; 0.485 alone), and trails Qwen3-Omni on crow. The crow task matches expert call-type descriptions, where a general audio-language model has an edge.
+It trails the fine-tuned NatureLM-audio T4 by 0.04–0.23. (Our crow, otter and unseen numbers here are single seeds;
+see the seed tables above.)
+
+**Presence** (accuracy, %). These are *not* like-for-like. The ALMs answer zero-shot. NatureLM-audio T2 is
+fine-tuned on Tier 2 training data. Our probe is trained on the task's own labels by 5-fold CV.
+
+| Method | mammal | insect |
+|---|---:|---:|
+| AF-Next | 67.1 | 75.5 |
+| Qwen3-Omni | 65.0 | 73.4 |
+| NatureLM-audio v1.1 | 65.2 | 59.3 |
+| NatureLM-audio T2 (fine-tuned on Tier 2) | **87.9** | **93.4** |
+| log-mel stats, CV probe | 74.3 | 79.9 |
+| BCSC L=32, CV probe | 77.2 | 80.2 |
+| BCSC L=32 + log-mel, CV probe | 74.1 | 80.7 |
+
+A linear probe on a few hundred labelled clips beats the best zero-shot ALM by 7–10 points on mammal and 4–5 on insect but is far below the
+supervised NatureLM-audio T2, which was trained on a large labelled corpus.
+
+**Summary.** An unsupervised dictionary of 64 atoms, trained on 8–40 h of audio and encoding at ~100× real time on 4 CPU cores,
+matches or beats current zero-shot audio-language models on 4 of the 5 Tier 4 tasks (all except crow), and comes
+close to a model fine-tuned for those tasks on dcase detection and unseen-species matching. The fine-tuned
+NatureLM-audio models remain clearly ahead on crow and otter matching and on presence.
+
 ### Front-end comparison
 
 The first run used a rectified front end (median subtraction, then `max(·, 0)`). That leaves half of all
@@ -440,11 +516,11 @@ How to read this honestly:
 * On their own, unsupervised posterior features are roughly on par with hand-crafted log-mel
   statistics. The consistent win is the combination, so the code carries complementary information.
 * The front-end comparison above predates the re-seeding fix; both of its runs used the old re-seeding.
-* Few-shot detection is essentially unsolved: thresholded similarity matches or trails always answering
-  `None`, with the single exception of K = 128 + log-mel on dcase (0.518 vs 0.45).
-* These numbers are **not comparable** to the audio-language-model results in the BEANS-Next paper. ALMs
-  answer zero-shot from the prompt, while here the matching is label-free but the presence and detection
-  protocols use labels via cross-validation.
+* The detection numbers in these tables use per-example set-F1, where always answering `None` scores
+  0.45–0.545. Under the benchmark's label-wise macro-F1, always answering `None` scores 0 and the picture
+  changes. See "Comparison with published results".
+* Audio-language models answer zero-shot from the prompt. Here the matching is label-free, but the presence
+  and detection protocols use labels via cross-validation. See the next section for what is comparable.
 * The greedy E-step is deterministic but schedule-dependent. A change of kernel schedule moved crow-4way
   from 0.515 to 0.480 with the same dictionary, so treat ±0.03 as the inference-noise floor too.
 
@@ -536,6 +612,16 @@ for s in 0 1 2; do
   PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --model models/bcsc_$n.npz --out results/beans_next_$n.json
 done
 PYTHONPATH=. python -m benchmarks.beans_next.seed_table "39.6 h, multi-scale" results/beans_next_k64_ms8-64_median_40h_b300{,_seed1,_seed2}.json
+```
+
+Detection rescored with the benchmark's label-wise macro-F1 (about 30 s per dictionary), then summarised:
+
+```bash
+for m in models/bcsc_*_median*.npz; do s=$(basename $m .npz); PYTHONPATH=. python -m benchmarks.beans_next.evaluate --tasks gibbon-fewshot-detection-balanced dcase-fewshot-detection-balanced --methods bcsc both --model $m --out results/detection_macro_f1/${s#bcsc_}.json; done
+```
+
+```bash
+PYTHONPATH=. python -m benchmarks.beans_next.detection_table
 ```
 
 Temporal pooling sweep:

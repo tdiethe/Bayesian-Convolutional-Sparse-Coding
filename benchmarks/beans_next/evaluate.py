@@ -60,6 +60,23 @@ def set_f1(true: frozenset, pred: frozenset) -> float:
     return 2 * len(true & pred) / (len(true) + len(pred))
 
 
+def label_macro_f1(truths, preds) -> float:
+    """BEANS-Next detection metric: F1 per reference label (letter) over all examples, averaged over labels.
+
+    Labels are the letters that occur in any reference answer. ``None`` is the empty set, not a class,
+    so a prediction on a ``None`` example only adds false positives. Matches the benchmark's
+    ``multilabel_detection`` scoring (beans_next/runner/_utils.py).
+    """
+    labels = sorted(set().union(*truths))
+    f1s = []
+    for c in labels:
+        tp = sum(c in t and c in p for t, p in zip(truths, preds))
+        fp = sum(c not in t and c in p for t, p in zip(truths, preds))
+        fn = sum(c in t and c not in p for t, p in zip(truths, preds))
+        f1s.append(2 * tp / (2 * tp + fp + fn) if 2 * tp + fp + fn else 0.0)
+    return float(np.mean(f1s)) if f1s else 0.0
+
+
 class Featurizer:
     """Clip-level and windowed features for one method spec ``source[:block+block...]``."""
 
@@ -177,25 +194,34 @@ def eval_detection(df, fz: Featurizer, seed: int = 0) -> dict:
         return frozenset(LETTERS[j] for j in np.flatnonzero(s > thr))
 
     def metrics(preds):
-        f1 = np.mean([set_f1(t, p) for t, p in zip(truths, preds)])
-        acc = np.mean([t == p for t, p in zip(truths, preds)])
-        return {"f1": float(f1), "exact_set_accuracy": float(acc)}
+        return {"macro_f1": label_macro_f1(truths, preds),
+                "f1": float(np.mean([set_f1(t, p) for t, p in zip(truths, preds)])),
+                "exact_set_accuracy": float(np.mean([t == p for t, p in zip(truths, preds)]))}
 
     out = {"n": len(truths)}
+    n_refs = [len(s) for s in scores]
     out["always_none"] = metrics([frozenset()] * len(truths))
+    out["always_all"] = metrics([frozenset(LETTERS[:k]) for k in n_refs])
     out["top1"] = metrics([frozenset(LETTERS[int(np.argmax(s))]) for s in scores])
-    # 5-fold CV threshold (fit on 4 folds by mean set-F1, apply to the held-out fold)
+    # 5-fold CV threshold: fit on 4 folds, apply to the held-out fold. "cv_threshold" picks the threshold
+    # by mean per-example set-F1 (the protocol used before), "cv_threshold_macro" by label-wise macro-F1.
     rng = np.random.default_rng(seed)
     folds = rng.permutation(len(truths)) % 5
     cand = np.unique(np.concatenate(scores))
-    preds = [None] * len(truths)
-    for f in range(5):
-        tr = np.flatnonzero(folds != f)
-        best = max(cand[:: max(1, len(cand) // 400)],
-                   key=lambda th: np.mean([set_f1(truths[i], predict(scores[i], th)) for i in tr]))
-        for i in np.flatnonzero(folds == f):
-            preds[i] = predict(scores[i], best)
-    out["cv_threshold"] = metrics(preds)
+    cand = cand[:: max(1, len(cand) // 400)]
+    objectives = {
+        "cv_threshold": lambda tr, th: np.mean([set_f1(truths[i], predict(scores[i], th)) for i in tr]),
+        "cv_threshold_macro": lambda tr, th: label_macro_f1([truths[i] for i in tr],
+                                                            [predict(scores[i], th) for i in tr]),
+    }
+    for name, obj in objectives.items():
+        preds = [None] * len(truths)
+        for f in range(5):
+            tr = np.flatnonzero(folds != f)
+            best = max(cand, key=lambda th: obj(tr, th))
+            for i in np.flatnonzero(folds == f):
+                preds[i] = predict(scores[i], best)
+        out[name] = metrics(preds)
     return out
 
 
