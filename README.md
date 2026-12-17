@@ -242,6 +242,81 @@ Raw numbers: `results/beans_next_k64_ms8-64_median.json` and `results/beans_next
 logs `results/eval_k64_ms8-64_*.log` and `models/train_k64_ms8-64_median.log`. Not yet run: a uniform L = 64
 control to separate "longer atoms" from "mixed lengths", and other seeds.
 
+### Training data size
+
+Does a larger, more diverse unlabeled corpus give better posterior features? The 8.3 h corpus (800 clips) was
+grown to **39.6 h (4,763 clips)**, a strict superset of it. The additions come from tasks we do not evaluate:
+1,400 more `t2-captioning` examples, the rest of `t3-structural-captioning` (soundscapes), plus `t2-behavior`
+(Xeno-canto), `amphibian-presence` (frogs, iNaturalist), `f0-mean-seen-taxa` (hummingbirds, canids, orangutans,
+owls, …), `t3-vocalization-presence-binary` (BirdVox night flight calls) and `t3-species-count-oe`
+(nocturnal migration / Powdermill soundscapes). As before, every example that shares a source recording with an
+evaluated task is dropped. A check confirms zero shared clips and zero shared source recordings. By source,
+the corpus is 69% Xeno-canto and 15% iNaturalist focal recordings (the latter including 3.5 h of amphibians), 12% soundscapes
+(BirdEep, Powdermill, nocturnal migration), 3% BirdVox night flight calls and 0.3% F0-bioacoustic calls (0.1 h).
+The clip lists are `results/pretrain_clips_8h.txt` and `results/pretrain_clips_40h.txt`.
+
+Only the data changed. Front end, hyperparameters, annealing schedule and seed are the same. Each corpus was trained
+with the original 300 batches (same compute: 300 × 32 crops of 4 s is 10.7 h of crops, 1.3 passes over 8.3 h but a quarter of 39.6 h) and with
+batches scaled by 4.8× (1430 for K = 64, 1910 for K = 128). Because the first result looked like noise, each K = 64,
+300-batch dictionary was also retrained with a second seed. No run ended with dead atoms. The K = 128, 39.6 h
+dictionary does have a long tail of rarely used atoms: 23 of 128 have inclusion rate π_k < 10⁻³, that is, fewer than
+0.1 expected onsets per second, against 2 of 128 for the 8.3 h K = 128 dictionary. The K = 64 dictionaries have at most 2.
+
+*Posterior features alone* (last column: explained variance of a 4 s crop of evaluated-task audio, mean over the 8 tasks,
+128 crops each, `benchmarks/beans_next/heldout_fit.py`):
+
+| Corpus | K | Batches | Seed | 4-way mean | 4-way excl. zebra | zebra (n=40) | gibbon F1 | dcase F1 | mammal acc / AUC | insect acc / AUC | Held-out EV |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 8.3 h | 64 | 300 | 0 | 0.501 | 0.510 | 0.475 | 0.540 | 0.480 | 0.772 / 0.822 | 0.802 / 0.882 | 0.766 |
+| 8.3 h | 64 | 300 | 1 | 0.465 | 0.487 | 0.400 | 0.540 | 0.480 | 0.728 / 0.800 | 0.775 / 0.851 | 0.761 |
+| 39.6 h | 64 | 300 | 0 | 0.519 | 0.517 | 0.525 | 0.535 | 0.490 | 0.770 / 0.836 | 0.759 / 0.849 | 0.766 |
+| 39.6 h | 64 | 300 | 1 | 0.490 | 0.520 | 0.400 | 0.540 | 0.470 | 0.743 / 0.806 | 0.767 / 0.848 | 0.772 |
+| 39.6 h | 64 | 1430 | 0 | 0.479 | 0.505 | 0.400 | 0.538 | 0.512 | 0.750 / 0.812 | 0.802 / 0.866 | 0.773 |
+| 8.3 h | 128 | 400 | 0 | 0.510 | 0.530 | 0.450 | 0.530 | 0.475 | 0.754 / 0.806 | 0.764 / 0.853 | 0.811 |
+| 39.6 h | 128 | 1910 | 0 | 0.524 | 0.540 | 0.475 | 0.535 | 0.471 | 0.737 / 0.804 | 0.808 / 0.882 | 0.808 |
+
+*Posterior features + log-mel statistics:*
+
+| Corpus | K | Batches | Seed | 4-way mean | 4-way excl. zebra | zebra (n=40) | gibbon F1 | dcase F1 | mammal acc / AUC | insect acc / AUC |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 8.3 h | 64 | 300 | 0 | 0.526 | 0.535 | 0.500 | 0.545 | 0.460 | 0.741 / 0.825 | 0.807 / 0.897 |
+| 8.3 h | 64 | 300 | 1 | 0.522 | 0.538 | 0.475 | 0.540 | 0.493 | 0.743 / 0.824 | 0.803 / 0.881 |
+| 39.6 h | 64 | 300 | 0 | 0.538 | 0.542 | 0.525 | 0.540 | 0.480 | 0.770 / 0.832 | 0.802 / 0.888 |
+| 39.6 h | 64 | 300 | 1 | 0.559 | 0.562 | 0.550 | 0.540 | 0.508 | 0.739 / 0.819 | 0.802 / 0.886 |
+| 39.6 h | 64 | 1430 | 0 | 0.531 | 0.517 | 0.575 | 0.535 | 0.488 | 0.721 / 0.807 | 0.805 / 0.887 |
+| 8.3 h | 128 | 400 | 0 | 0.549 | 0.557 | 0.525 | 0.540 | 0.518 | 0.759 / 0.814 | 0.803 / 0.883 |
+| 39.6 h | 128 | 1910 | 0 | 0.557 | 0.535 | 0.625 | 0.545 | 0.510 | 0.721 / 0.816 | 0.816 / 0.902 |
+
+The log-mel baseline is unchanged (0.512 / 0.475 excl. zebra / 0.625 / 0.530 / 0.425 / 0.748 / 0.801 / 0.799 / 0.881).
+
+**More data does not measurably help.** The main finding is that the seed matters as much as the data:
+
+* **Retraining on the *same* 8.3 h corpus with a different seed** moves the posterior-feature 4-way mean by 0.036,
+  mammal AUC by 0.022 and insect AUC by 0.031. That is as large as any data effect below. The K = 64 dictionary in the
+  main table (seed 0) is a favourable draw: seed 1 is worse on every row except gibbon and dcase, where the two seeds tie.
+* **Averaged over two seeds at equal compute (300 batches), 8.3 h → 39.6 h:** posterior features alone give 4-way mean
+  0.483 → 0.504 (excl. zebra 0.498 → 0.518), dcase 0.480 → 0.480, mammal AUC 0.811 → 0.821, insect AUC 0.866 → 0.849.
+  Combined with log-mel, 4-way mean is 0.524 → 0.548, dcase 0.477 → 0.494 and insect AUC 0.889 → 0.887. Both 39.6 h seeds beat both 8.3 h
+  seeds on combined 4-way matching. That is the only consistent direction, but the gap (≈ 0.025) is about one standard
+  error of a 4-task mean over 640 examples. Insect presence moves the other way by a similar amount.
+* **Scaling the batches with the data** (1430 batches, 4× the compute) is no better than 300 batches for K = 64. It is
+  worse on matching (0.479) and better only on dcase (0.512, within noise). For K = 128 the 39.6 h dictionary gains on
+  insect (AUC 0.853 → 0.882) and slightly on matching (0.510 → 0.524) but nothing combined with log-mel. That is a single
+  seed in each case, so it is within the spread above.
+* **The held-out fit explains why.** A dictionary learned on 4.8× more and more varied audio models the evaluated
+  recordings no better. Explained variance is 0.761–0.766 (8.3 h) vs 0.766–0.773 (39.6 h) for K = 64, and 0.811 vs 0.808
+  for K = 128. With forgetting factor 0.9 the online M-step averages over only the last ~10 minibatches (~320 crops), and
+  64–128 spectro-temporal atoms of 0.32 s are generic (onsets, harmonic stacks, chirps, broadband clicks). 8.3 h of
+  birdsong-heavy audio already covers them. Doubling K adds far more held-out fit (+0.045) than 4.8× the data (≤ +0.007).
+
+Conclusion: at this model size the dictionary is not data-limited. Gains, if any, are within the seed-to-seed spread
+(about ±0.03 on 4-way matching and presence AUC). Future comparisons of dictionaries should average over several seeds.
+The 39.6 h corpus is worth using only together with a change that can use it, such as more or longer atoms, a
+hierarchical (second-layer) code, or a slower-forgetting M-step. The main table keeps the 8.3 h K = 64 dictionary.
+Raw numbers: `results/beans_next_k64_l32_median_{40h,40h_b300,40h_b300_seed1,8h_seed1}.json`,
+`results/beans_next_k128_l32_median_40h.json` and `results/heldout_fit.json`, with matching `results/eval_*.log` and
+`models/train_*.log`.
+
 ### Front-end comparison
 
 The first run used a rectified front end (median subtraction, then `max(·, 0)`). That leaves half of all
@@ -334,6 +409,19 @@ PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background media
 PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --model models/bcsc_k64_l32_median_v2.npz --out results/beans_next_k64_l32_median_v2.json
 ```
 
+The 39.6 h corpus: the same two commands, then grow a superset of the list with further non-evaluated tasks
+(`--skip-list` drops examples already in the list). Then train with the batches scaled by 4.8× and measure held-out fit:
+
+```bash
+cp ~/beans_next_data/pretrain_clips.txt ~/beans_next_data/pretrain_clips_big.txt
+for spec in "t2-captioning 1400" "t3-structural-captioning 800" "t2-behavior 500" "amphibian-presence 400" "f0-mean-seen-taxa 400" "t3-vocalization-presence-binary 300" "t3-species-count-oe 200"; do
+  set -- $spec
+  PYTHONPATH=. python -m benchmarks.beans_next.data $1 --max-examples $2 --exclude-tasks $EVAL --skip-list ~/beans_next_data/pretrain_clips_big.txt --save-list ~/beans_next_data/pretrain_clips_big.txt
+done
+PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --clips ~/beans_next_data/pretrain_clips_big.txt --batches 1430 --out models/bcsc_k64_l32_median_40h.npz
+PYTHONPATH=. python -m benchmarks.beans_next.heldout_fit models/bcsc_k64_l32_median_v2.npz models/bcsc_k64_l32_median_40h.npz --out results/heldout_fit.json
+```
+
 Multi-scale dictionary (16 atoms each of 8, 16, 32, 64 frames; ~9 min), its evaluation, and the per-length ablation:
 
 ```bash
@@ -362,7 +450,7 @@ bcsc/model.py        BayesianCSC: priors, E-steps (greedy CAVI / CG-ARD), ELBOs,
 bcsc/_kernels.py     numba kernels: windowed greedy CAVI and the sequential CAVI reference
 bcsc/frontend.py     waveform -> log-mel; background removal (median / median_rect / none)
 bcsc/features.py     chunked batch encoding, global and temporal posterior pooling, log-mel baseline features
-benchmarks/          BEANS-Next download/featurisation, training, evaluation, efficiency benchmark
+benchmarks/          BEANS-Next download/featurisation, training, evaluation, held-out fit, efficiency benchmark
 tests/               operator/adjoint checks, ELBO monotonicity, noise & sparsity recovery, atom recovery
                      (single and mixed atom lengths)
 models/, results/    trained dictionaries (unrectified and rectified front ends), training logs, evaluation outputs
@@ -375,8 +463,9 @@ models/, results/    trained dictionaries (unrectified and rectified front ends)
   Across 5 seeds the worst-recovered atom scored 0.72–0.87. Split/merge moves or atom re-seeding from residuals would help.
 * **Front end.** The unrectified front end helps, but log-power background is still skewed (a heavier
   negative tail, hence the −3 floor). PCEN or a heavy-tailed (Student-t) likelihood are the next things to try.
-* **Neither bigger dictionaries, temporal pooling nor multi-scale atoms clearly pay** at this data size (see above).
-  Multi-scale atoms help only in combination with log-mel, and only by about one standard error. More training data
-  (tens of hours) and a learned (e.g. second-layer CSC) pooling are the remaining levers.
+* **Neither bigger dictionaries, temporal pooling, multi-scale atoms nor 4.8× more training data (39.6 h) clearly pay**
+  (see above). Multi-scale atoms help only in combination with log-mel, and only by about one standard error, and
+  retraining with another seed moves results by about ±0.03. A learned (e.g. second-layer CSC) pooling is the
+  remaining lever. Report averages over several dictionary seeds.
 * Long recordings are encoded in independent 30 s chunks to bound FFT memory. Atoms straddling a chunk
   boundary are not represented.
