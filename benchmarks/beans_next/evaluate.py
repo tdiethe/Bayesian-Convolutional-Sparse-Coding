@@ -181,10 +181,14 @@ def eval_detection(df, fz: Featurizer, seed: int = 0) -> dict:
     st0 = Standardizer().fit(np.stack([fz.clip(p) for p in allp]))
     st = lambda F: st0(F) * fz.weights
     scores, truths = [], []
-    for ps, ans in zip(df.audio_paths, df.answer):
-        refs = _unit(st(np.stack([fz.clip(p) for p in ps[:-1]])))
+    for ps, ans, meta in zip(df.audio_paths, df.answer, df.meta):
+        # the clip before the query is a background clip ("Here is the background environment") when
+        # has_background is set; it is not a reference (earlier versions scored it as one, which only
+        # affected the top-1 rule)
+        ref_paths = ps[:-2] if meta.get("has_background") else ps[:-1]
+        refs = _unit(st(np.stack([fz.clip(p) for p in ref_paths])))
         s = []
-        for j, p in enumerate(ps[:-1]):
+        for j, p in enumerate(ref_paths):
             W = _unit(st(fz.windows(ps[-1], load_logmel(p, fz.root).shape[1])))
             s.append(float((W @ refs[j]).max()))
         scores.append(np.array(s))
