@@ -600,8 +600,58 @@ What we learned:
   property of label-wise macro-F1 with rare classes, not evidence that call types are recognised. Exact-set
   accuracy stays low.
 
-Not tried yet: reference-conditioned dictionaries (adapt atoms to the references and measure the ELBO gain on
-the query), DTW over code sequences, and separating the three call types. With 8 and 4 positives, gains on
+#### Reference-conditioned dictionaries
+
+`benchmarks/beans_next/ref_conditioned.py` (results: `results/detection_refcond/`). For each reference clip:
+
+1. Encode the reference with the base dictionary.
+2. Add 4 new atoms of length 32, seeded from the highest-energy windows of the residual x − D E[z] (what the
+   generic atoms leave unexplained).
+3. Fit the new atoms to the reference by VB-EM for 20 iterations. The base atoms stay frozen: an exact block
+   solve for the new atoms given the old ones, and the new atoms' slab hyperparameters are learned from their usage.
+4. Score the query by the **evidence gain**: (ELBO with the extended dictionary − ELBO with the base dictionary)
+   per observation. The extended model pays the prior cost of the extra atoms, so the gain is positive only where
+   the new atoms are worth it. A second score is the posterior energy of the new atoms.
+
+To make this affordable, `BayesianCSC.infer(..., compute_elbo="per_signal")` now returns one ELBO per signal of a
+batch; these match single-clip ELBOs to float precision. Thresholds and answer rules are the same as above (CFAR
+against background clips scored with the same extended model, or a CV threshold). The pooled score for the shared
+rule comes in two forms:
+
+* a dictionary adapted to all references of the example at once (12 new atoms);
+* `maxz`: the maximum over letters of each letter's gain, standardised by its own background null.
+
+We added `maxz` **after** seeing that the jointly adapted dictionary pools badly (its 12 new atoms go mostly to the
+loudest residuals). Treat it as post hoc. About 6 minutes per dictionary on 4 CPUs. Run on gibbon only; not on dcase.
+
+| Score | Answer rule | gibbon L=32 ×3 | gibbon multi-scale ×3 |
+|---|---|---:|---:|
+| ELBO gain | per letter, CFAR 0.9 (no labels) | 0.234 ± 0.013 | 0.276 ± 0.009 |
+| ELBO gain | per letter, CV threshold | 0.241 ± 0.014 | 0.277 ± 0.007 |
+| ELBO gain, jointly adapted pooled score | shared, CFAR 0.9 (no labels) | 0.224 ± 0.043 | 0.250 ± 0.028 |
+| ELBO gain, `maxz` pooled score (post hoc) | shared, CFAR 0.9 (no labels) | 0.296 ± 0.008 | 0.314 ± 0.005 |
+| ELBO gain, `maxz` pooled score (post hoc) | shared, CV threshold | 0.293 ± 0.006 | 0.305 ± 0.006 |
+| new-atom energy, `maxz` pooled score (post hoc) | shared, CFAR 0.9 (no labels) | 0.276 ± 0.005 | 0.291 ± 0.013 |
+| *for reference:* log-mel contrast / BCSC reconstruction contrast | shared, CFAR 0.9 | 0.326 / 0.318 ± 0.001 | 0.326 / 0.320 ± 0.001 |
+
+Diagnostics, ELBO gain (L=32 / multi-scale): AUC for "A present" 0.733 ± 0.057 / 0.793 ± 0.019 (cosine similarity
+0.58, atom-energy contrast 0.62). AUC for "any present": `maxz` 0.836 ± 0.018 / 0.876 ± 0.017, joint 0.67 / 0.73.
+Mean within-example rank of the true reference: 1.81 ± 0.15 / 1.85 ± 0.07 (chance 2.0).
+
+* **The evidence gain is the best score that works directly on the codes.** Its AUC for A (0.73–0.79) is well
+  above cosine similarity (0.58) and atom-energy contrast (0.62). With multi-scale dictionaries the per-letter rule
+  beats "all references" with no labels (0.276 ± 0.009 vs 0.227).
+* **It does not beat the simpler detectors.** Even with the post-hoc `maxz` pooling it reaches 0.30–0.31, at or
+  just below log-mel and reconstruction contrast (0.32–0.33), within the ±0.03 noise level. Without `maxz` it is
+  0.22–0.28.
+* **No real call-type discrimination.** The true reference ranks slightly better than chance (1.81–1.85 vs 2.0;
+  one seed reached 1.64), but not enough to help B or C.
+* **Sensitive to the adaptation hyperparameters.** These were fixed beforehand at 4 atoms × 32 frames. A single
+  check with 2 atoms × 64 frames on the L=32 v2 dictionary collapsed: ELBO-gain AUC for A 0.44, per-letter CFAR
+  0.10. That configuration was not tuned further: choosing it on this task would be tuning on the evaluation set.
+
+Not tried yet: DTW over code sequences, adapting against the background clip (fit the new atoms to explain the
+references *better than* the background), and separating the three call types. With 8 and 4 positives, gains on
 B and C cannot be measured on this task.
 
 ### Front-end comparison
@@ -749,6 +799,8 @@ for m in k64_l32_median_v2 k64_l32_median_s1 k64_l32_median_s2 k64_ms8-64_median
 PYTHONPATH=. python -m benchmarks.beans_next.contrast_detection --out results/detection_contrast/logmel.json
 PYTHONPATH=. python -m benchmarks.beans_next.contrast_table
 PYTHONPATH=. python -m benchmarks.beans_next.contrast_bootstrap
+for m in k64_l32_median_v2 k64_l32_median_s1 k64_l32_median_s2 k64_ms8-64_median k64_ms8-64_median_s1 k64_ms8-64_median_s2; do
+  PYTHONPATH=. python -m benchmarks.beans_next.ref_conditioned --model models/bcsc_$m.npz --out results/detection_refcond/$m.json; done
 ```
 
 Temporal pooling sweep:
