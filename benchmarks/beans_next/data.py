@@ -85,7 +85,7 @@ def load_logmel(rel: str, root: Path = DEFAULT_ROOT, background: str | None = No
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("tasks", nargs="+")
+    ap.add_argument("tasks", nargs="*")
     ap.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     ap.add_argument("--max-examples", type=int, default=None, help="random subset per task")
     ap.add_argument("--workers", type=int, default=8)
@@ -94,9 +94,17 @@ def main() -> None:
     ap.add_argument("--save-list", type=Path, default=None, help="append the selected clip paths to this file")
     ap.add_argument("--skip-list", type=Path, default=None,
                     help="drop examples with any clip already listed in this file (to grow a corpus as a superset)")
+    ap.add_argument("--from-list", type=Path, default=None,
+                    help="fetch exactly the clips in this file (e.g. results/pretrain_clips_40h.txt); with "
+                         "--exclude-tasks, fail if any of them shares a source recording with those tasks")
     args = ap.parse_args()
     df = load_metadata(args.root)
     excluded = source_ids(df[df.task.isin(args.exclude_tasks)])
+    if args.from_list:
+        paths = sorted(set(args.from_list.read_text().split()))
+        check_list_excluded(df, paths, excluded)
+        print(f"{args.from_list}: {len(paths)} clips")
+        fetch_and_featurize(paths, args.root, workers=args.workers)
     for t in args.tasks:
         sub = df[df.task == t]
         if excluded:
@@ -112,6 +120,19 @@ def main() -> None:
         if args.save_list:
             with open(args.save_list, "a") as f:
                 f.writelines(p + "\n" for p in paths)
+
+
+def check_list_excluded(df: pd.DataFrame, paths: list[str], excluded: set) -> None:
+    """Raise if a listed clip is unknown, or belongs to an example sharing a source recording with `excluded`."""
+    want = set(paths)
+    rows = df[df.audio_paths.map(lambda ps: any(p in want for p in ps))]
+    found = {p for ps in rows.audio_paths for p in ps} & want
+    if found != want:
+        raise SystemExit(f"{len(want - found)} listed clips not in the BEANS-Next metadata")
+    bad = rows[rows.apply(lambda r: bool(_row_sources(r) & excluded), axis=1)] if excluded else rows.iloc[:0]
+    if len(bad):
+        raise SystemExit(f"{len(bad)} examples in the list share a source recording with an excluded task")
+    print(f"  checked {len(rows)} examples: no source recording shared with the excluded tasks")
 
 
 def _row_sources(r) -> set:
