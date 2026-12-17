@@ -42,7 +42,7 @@ def fit_stats(model: BayesianCSC, xs: list[np.ndarray], batch: int = 32) -> dict
         num += float((R**2).sum())
         den += float((X**2).sum())
         act += float(((post.pip > 0.5) * post.valid).sum())
-        pos += float(post.valid.sum()) * model.K
+        pos += float(post.valid.sum())  # valid is per atom, (B, K, P)
         snr += list(10 * np.log10(np.array([(x**2).mean() for x in b]) * post.beta))
     return {"explained_var": 1 - num / den, "snr_db": float(np.mean(snr)), "active": act / pos, "n": len(xs)}
 

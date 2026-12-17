@@ -17,19 +17,21 @@ def encode(model: BayesianCSC, specs: list[np.ndarray], max_frames: int = 16000,
     operators cost O(K C P) memory, so this bounds memory for hour-long recordings); atoms
     straddling a chunk boundary are not represented.  Returns per clip: ``Ez2`` (K, T) posterior
     energy E[z^2], ``pip`` (K, T) inclusion probabilities, ``beta`` (noise precision, frame-weighted
-    over chunks) and ``n`` (frames), with T = n - L + 1.
+    over chunks) and ``n`` (frames), with T = n - L_min + 1 (shortest atom; for longer atoms the last
+    L_k - L_min positions are invalid and hold zeros).
     """
-    L = model.L
+    L = model.min_len
+    Lmax = model.L  # clips shorter than the longest atom are zero-padded so every atom fits
     pieces = []  # (clip index, start frame, spectrogram piece)
     for i, s in enumerate(specs):
-        if s.shape[1] < L + 1:
-            s = np.pad(s, ((0, 0), (0, L + 1 - s.shape[1])))
+        if s.shape[1] < Lmax + 1:
+            s = np.pad(s, ((0, 0), (0, Lmax + 1 - s.shape[1])))
         for t0 in range(0, s.shape[1], chunk):
             piece = s[:, t0 : t0 + chunk]
-            if piece.shape[1] >= L or t0 == 0:
+            if piece.shape[1] >= Lmax or t0 == 0:
                 pieces.append((i, t0, piece))
     order = np.argsort([p[2].shape[1] for p in pieces], kind="stable")
-    n = [max(s.shape[1], L + 1) for s in specs]
+    n = [max(s.shape[1], Lmax + 1) for s in specs]
     out = [dict(Ez2=np.zeros((model.K, n[i] - L + 1), np.float32), pip=np.zeros((model.K, n[i] - L + 1), np.float32),
                 beta=0.0, n=n[i]) for i in range(len(specs))]
     i, t0 = 0, time.time()

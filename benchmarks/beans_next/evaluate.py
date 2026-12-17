@@ -13,7 +13,8 @@
 Every protocol is run with the CSC posterior features and with a non-learned baseline (per-band
 mean/std/max of the same log-mel input), so the table isolates what the sparse code adds.
 
-A method is ``source[:blocks]``: source is ``bcsc``, ``logmel`` or ``both``, and blocks (``+``-joined,
+A method is ``source[@lengths][:blocks]``: source is ``bcsc``, ``logmel`` or ``both``; ``@8+16`` keeps only
+the atoms of those lengths (multi-scale dictionaries); and blocks (``+``-joined,
 default ``global``) choose the posterior pooling: ``global`` (per-atom energy/activation rates),
 ``multiscale``, ``modulation``, ``cooc`` (see bcsc.features).  Features are standardised per task over
 all its clips (label-free) and each block is weighted proportionally to 1/sqrt(dim), so no block
@@ -65,7 +66,12 @@ class Featurizer:
     def __init__(self, method: str, model: BayesianCSC | None, root: Path, codes: dict | None = None,
                  cache_dir: Path | None = None):
         src, _, blocks = method.partition(":")
+        src, _, lens = src.partition("@")  # bcsc@8+16: only atoms of these lengths (multi-scale ablation)
         assert src in ("bcsc", "logmel", "both"), method
+        self.atoms = None
+        if lens:
+            self.atoms = np.flatnonzero(np.isin(model.Lk, [int(l) for l in lens.split("+")]))
+            assert len(self.atoms), method
         self.src, self.model, self.root = src, model, root
         self.blocks = tuple(blocks.split("+")) if blocks else ("global",)
         assert all(b in POOL_BLOCKS for b in self.blocks), self.blocks
@@ -110,8 +116,11 @@ class Featurizer:
     def _parts(self, p: str, t0: int = 0, n: int | None = None) -> list[np.ndarray]:
         parts = []
         if self.src in ("bcsc", "both"):
-            L = self.model.L
-            parts += temporal_pool(self.codes[p], self.blocks, t0, None if n is None else t0 + max(n - L + 1, 1))
+            L = self.model.min_len  # code frames per window: n - L_min + 1 (see bcsc.features.encode)
+            code = self.codes[p]
+            if self.atoms is not None:
+                code = dict(code, Ez2=code["Ez2"][self.atoms], pip=code["pip"][self.atoms])
+            parts += temporal_pool(code, self.blocks, t0, None if n is None else t0 + max(n - L + 1, 1))
         if self.src in ("logmel", "both"):
             parts.append(logmel_stats(load_logmel(p, self.root), t0, None if n is None else t0 + n))
         if self._weights is None:
@@ -222,7 +231,8 @@ def main() -> None:
     cache_dir = None if args.no_code_cache or model is None else args.root / "codes" / f"{args.model.stem}_{args.background}"
     results: dict = {"background": args.background, "tasks": {}}
     if model is not None:
-        results.update(model=str(args.model), K=model.K, L=model.L, prior=model.prior)
+        results.update(model=str(args.model), K=model.K, L=model.L, prior=model.prior,
+                       atom_lens=sorted(set(model.Lk.tolist())))
     shared_codes: dict = {}
     for method in args.methods:
         fz = Featurizer(method, model, args.root, shared_codes, cache_dir)
