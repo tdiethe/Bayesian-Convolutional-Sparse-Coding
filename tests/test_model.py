@@ -93,6 +93,21 @@ def test_dictionary_learning_recovers_atoms():
     assert match.mean() > 0.9 and match.min() > 0.85, match
 
 
+def test_slow_forgetting_m_step_recovers_atoms():
+    # the growing-memory M-step only changes the weights of past statistics after annealing; it should
+    # recover the true atoms about as well as the default forgetting factor (same data and seeds; recovery
+    # is non-convex and varies by ~0.03 between seeds, so compare averages over 3 seeds)
+    sigs, D = make_data(n=60, seed=4)
+    match = {None: [], 1000: []}
+    for fm in match:
+        for seed in range(3):
+            m = BayesianCSC(n_atoms=6, atom_len=18, seed=seed)
+            m.fit(sigs, crop=300, batch_size=16, n_batches=80, forget_memory=fm, verbose=False)
+            match[fm].append(atom_match(m.D, D))
+    slow, default = np.array(match[1000]), np.array(match[None])
+    assert slow.mean() > default.mean() - 0.02 and slow.min() > 0.75, match
+
+
 # ------------------------------------------------------------------ multi-scale (mixed-length) atoms
 def make_mixed_data(lens=(6, 6, 16, 16), n=60, C=8, N=300, active=6, noise=0.05, seed=1):
     rng = np.random.default_rng(seed)
