@@ -1,0 +1,5 @@
+[recon] gibbon-fewshot-detection-balanced: {"auc_A": 0.8694424102939637, "auc_B": 0.49088541666666663, "auc_C": 0.9247448979591837, "auc_any_pooled": 0.8971670531303559, "auc_any_max": 0.8846657929226737, "mean_rank_true": 1.901098901098901, "chance_rank": 2.0}
+    {'always_all': 0.227, 'top1': 0.175, 'letter_cfar0.8': 0.309, 'shared_cfar0.8': 0.308, 'letter_cfar0.9': 0.305, 'shared_cfar0.9': 0.317, 'letter_cfar0.95': 0.316, 'shared_cfar0.95': 0.314, 'letter_cv': 0.301, 'shared_cv': 0.31}
+[recon] dcase-fewshot-detection-balanced: {"auc_A": 0.7856989937914793, "auc_B": 0.7396109637488948, "auc_C": 0.7396078431372549, "auc_D": 0.7219710669077757, "auc_any_pooled": 0.7590909090909091, "auc_any_max": 0.7892929292929293, "mean_rank_true": 2.024, "chance_rank": 2.5}
+    {'always_all': 0.269, 'top1': 0.313, 'letter_cfar0.8': 0.437, 'shared_cfar0.8': 0.341, 'letter_cfar0.9': 0.377, 'shared_cfar0.9': 0.295, 'letter_cfar0.95': 0.307, 'shared_cfar0.95': 0.259, 'letter_cv': 0.447, 'shared_cv': 0.336}
+wrote results/detection_contrast/k64_l32_median_v2_recon_win25.json

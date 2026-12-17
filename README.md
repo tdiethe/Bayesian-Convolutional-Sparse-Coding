@@ -425,7 +425,9 @@ for each reference letter (A–C for gibbon, A–D for dcase), F1 is computed ov
 letters. `None` is the empty set, not a class, so always answering `None` scores 0. `label_macro_f1` in
 `benchmarks/beans_next/evaluate.py` follows the benchmark's `multilabel_detection` scorer. "CV threshold" now
 chooses the threshold by macro-F1 on the training folds. Results for all 19 dictionaries are in
-`results/detection_macro_f1/`, summarised by `python -m benchmarks.beans_next.detection_table`.
+`results/detection_macro_f1/`, summarised by `python -m benchmarks.beans_next.detection_table`. (These were rescored
+after fixing a bug: the prompt's background clip was scored as an extra reference. That moved top-1 by about ±0.01
+and the CV thresholds by less; see "Gibbon detection".)
 
 | Method | gibbon macro-F1 | dcase macro-F1 |
 |---|---:|---:|
@@ -435,19 +437,24 @@ chooses the threshold by macro-F1 on the training folds. Results for all 19 dict
 | Qwen3-Omni (ALM, zero-shot) | 0.175 | 0.327 |
 | NatureLM-audio v1.1 (ALM, zero-shot) | 0.176 | 0.048 |
 | NatureLM-audio T4 (fine-tuned on Tier 4) | 0.243 | **0.452** |
-| log-mel stats, CV threshold | **0.252** | 0.355 |
-| BCSC L=32, 8.3 h, CV threshold (3 seeds) | 0.235 ± 0.008 | 0.408 ± 0.026 |
-| BCSC multi-scale, 39.6 h, CV threshold (3 seeds) | 0.237 ± 0.003 | 0.427 ± 0.020 |
-| BCSC multi-scale, 39.6 h + log-mel, CV threshold (3 seeds) | 0.238 ± 0.003 | 0.439 ± 0.015 |
-| BCSC L=32, 8.3 h, top-1 reference (3 seeds, no labels) | 0.137 ± 0.025 | 0.418 ± 0.022 |
+| log-mel stats, CV threshold | 0.252 | 0.355 |
+| BCSC L=32, 8.3 h, CV threshold (3 seeds) | 0.235 ± 0.008 | 0.411 ± 0.026 |
+| BCSC multi-scale, 39.6 h, CV threshold (3 seeds) | 0.237 ± 0.003 | 0.429 ± 0.019 |
+| BCSC multi-scale, 39.6 h + log-mel, CV threshold (3 seeds) | 0.238 ± 0.003 | 0.437 ± 0.016 |
+| BCSC L=32, 8.3 h, top-1 reference (3 seeds, no labels) | 0.143 ± 0.021 | 0.410 ± 0.019 |
+| *Gibbon detection section (new scores, no labels):* | | |
+| log-mel contrast vs background, shared answer | **0.326** | 0.314 |
+| BCSC L=32 reconstruction contrast, shared answer (3 seeds) | 0.318 ± 0.001 | 0.301 ± 0.007 |
+| BCSC L=32 cosine similarity, background-null threshold per letter (3 seeds) | 0.109 ± 0.041 | 0.424 ± 0.027 |
 
-* **Gibbon detection is not solved by anything.** Every threshold method lands at the "say every reference is
-  present" score (0.227), and the CV thresholds do almost exactly that (exact-set accuracy 0.03). The best
-  published number, NatureLM-audio T4 at 0.243, is also at that level.
+* **Gibbon detection is not solved by similarity.** Every similarity-threshold method lands at the "say every
+  reference is present" score (0.227), and the CV thresholds do almost exactly that (exact-set accuracy 0.03). The
+  best published number, NatureLM-audio T4 at 0.243, is also at that level. A label-free detector that contrasts
+  the references with the prompt's background clips reaches 0.32–0.33; see "Gibbon detection" below.
 * **dcase detection works.** Similarity to the references reaches 0.41–0.44, well above the trivial 0.269 and
   above every zero-shot ALM (best 0.327). It is within one or two standard errors of the fine-tuned
-  NatureLM-audio T4 (0.452). Even the label-free top-1 rule scores 0.418. Mixed-length atoms help a little here
-  (0.425–0.439 vs 0.408–0.414 for L = 32), consistently over seeds but within about one standard deviation.
+  NatureLM-audio T4 (0.452). Even the label-free top-1 rule scores 0.410. Mixed-length atoms help a little here
+  (0.429–0.438 vs 0.411–0.418 for L = 32), consistently over seeds but within about one standard deviation.
 
 **4-way matching** (accuracy; our matching is label-free, like the ALMs'):
 
@@ -487,6 +494,115 @@ supervised NatureLM-audio T2, which was trained on a large labelled corpus.
 matches or beats current zero-shot audio-language models on 4 of the 5 Tier 4 tasks (all except crow), and comes
 close to a model fine-tuned for those tasks on dcase detection and unseen-species matching. The fine-tuned
 NatureLM-audio models remain clearly ahead on crow and otter matching and on presence.
+
+### Gibbon detection
+
+Every similarity method scored at the "all references present" level on gibbon. So we first looked at the data,
+then built a detector around what we found. Code: `benchmarks/beans_next/contrast_detection.py`; results:
+`results/detection_contrast/` (JSON and logs), summarised by `python -m benchmarks.beans_next.contrast_table`.
+
+**What the data look like** (200 examples, Hainan gibbon recordings from 4 source recordings):
+
+* The references are always the same three call types in the same order: A = multiple-pulse call,
+  B = single-pulse call, C = duet. Each letter has only **2 distinct reference clips** across the whole task.
+* Answers: `None` 109, `A` 79, `B` 8, `C` 4. No example has more than one reference present. So the task is
+  almost entirely "does the query contain a gibbon call?". B and C have so few positives that their F1 is
+  very noisy, yet they carry 2/3 of the macro-F1 weight.
+* All clips are 3.96 s (dcase: 1.96 s). evaluate.py's "best-matching query window" is therefore the whole clip.
+* 104 of 200 prompts (dcase: 89) also include a **background clip** ("Here is the background environment").
+  The old code scored it as an extra reference. That is now fixed: it only changed the top-1 rule, and the CV
+  thresholds slightly through the candidate set. All `results/detection_macro_f1/` files were rescored.
+* Gibbon calls are faint, narrow-band sweeps and pulses at about 1.2–1.8 kHz (mel bands 20–26). The 4 s clips,
+  references included, are dominated by louder birds and insects at 3–4 kHz. On average the `None` queries
+  look like the background clips.
+
+**Does similarity carry signal?** Hardly. The cosine similarity of reference A to the query has AUC 0.58–0.66
+for "A present" (log-mel 0.657, BCSC 0.55–0.62). The mean within-example rank of the true reference is 1.88–1.97,
+against 2.0 for chance. The signal exists, but in a narrow band: one log-mel band at about 1.45 kHz, max over 0.5 s
+windows, separates queries with a call from `None` at AUC 0.94. One BCSC atom (L=32 v2) reaches 0.87. Both of these
+use labels and are diagnostics only, not methods.
+
+**Contrast detector (no labels).** Use the prompt's roles (reference vs background), not labels, to find the
+channels that matter:
+
+1. Represent each clip as channels × frames: log-mel bands, BCSC atom log-energies log(0.01 + E[z²]),
+   both stacked, or the 64 bands of the BCSC posterior-mean reconstruction Σ_k d_k ∗ E[z_k] (the dictionary's
+   denoised spectrogram).
+2. Per channel, take the maximum over the clip of a 0.5 s moving average. Then z-score against all background
+   clips of the task.
+3. Reference j weights channels by max(z(ref_j), 0), i.e. where it stands out above background. The query
+   score is the weighted mean of the query's z. The *pooled* score uses the mean z of the example's references.
+4. Threshold, no labels (constant false-alarm rate, CFAR 0.9): score every background clip with the same
+   weights. Answer "present" when the query beats 90% of them. For comparison we also report one global
+   threshold from 5-fold CV over examples on macro-F1 (uses labels, same protocol as before).
+5. Answer rule. **Per letter**: each reference by its own score. **Shared**: when the pooled score fires, answer
+   all references. The shared rule suits gibbon, because its references are three call types of one species
+   that no score here tells apart (within-example rank is at chance). With label-wise macro-F1, answering B and C
+   whenever a call is detected gains more than leaving them out. The shared rule is wrong in general: on dcase,
+   where references are different species, it is clearly worse.
+
+Macro-F1, mean ± sd over 3 dictionary seeds (`models/bcsc_k64_l32_median_{v2,s1,s2}`, `models/bcsc_k64_ms8-64_median{,_s1,_s2}`).
+Log-mel has no dictionary, so it is a single run.
+
+| Scores | Answer rule | gibbon L=32 | gibbon multi-scale | dcase L=32 | dcase multi-scale |
+|---|---|---:|---:|---:|---:|
+| always all references | | 0.227 | | 0.269 | |
+| NatureLM-audio T4 (fine-tuned on Tier 4) | | 0.243 | | 0.452 | |
+| cosine similarity, BCSC (previous method) | per letter, CV threshold | 0.235 ± 0.008 | 0.237 ± 0.001 | 0.411 ± 0.026 | 0.438 ± 0.033 |
+| cosine similarity, BCSC | per letter, CFAR 0.9 (no labels) | 0.109 ± 0.041 | 0.107 ± 0.024 | 0.424 ± 0.027 | 0.407 ± 0.033 |
+| cosine similarity, BCSC | top-1 (no labels) | 0.143 ± 0.021 | 0.158 ± 0.033 | 0.410 ± 0.019 | 0.426 ± 0.014 |
+| contrast, log-mel | shared, CFAR 0.9 (no labels) | **0.326** | | 0.314 | |
+| contrast, log-mel | per letter, CFAR 0.9 (no labels) | 0.312 | | 0.304 | |
+| contrast, log-mel | shared, CV threshold | 0.318 | | 0.296 | |
+| contrast, BCSC atom energies | shared, CFAR 0.9 (no labels) | 0.200 ± 0.052 | 0.128 ± 0.007 | 0.277 ± 0.011 | 0.259 ± 0.043 |
+| contrast, BCSC atom energies | shared, CV threshold | 0.232 ± 0.013 | 0.220 ± 0.010 | 0.309 ± 0.013 | 0.292 ± 0.019 |
+| contrast, BCSC reconstruction | shared, CFAR 0.9 (no labels) | 0.318 ± 0.001 | 0.320 ± 0.001 | 0.301 ± 0.007 | 0.296 ± 0.004 |
+| contrast, BCSC reconstruction | per letter, CFAR 0.9 (no labels) | 0.299 ± 0.009 | 0.284 ± 0.010 | 0.354 ± 0.024 | 0.367 ± 0.005 |
+| contrast, BCSC reconstruction | shared, CV threshold | 0.321 ± 0.009 | 0.322 ± 0.009 | 0.334 ± 0.004 | 0.323 ± 0.001 |
+| contrast, BCSC reconstruction | per letter, CV threshold | 0.300 ± 0.010 | 0.289 ± 0.014 | 0.403 ± 0.012 | 0.399 ± 0.018 |
+| contrast, atom energies + log-mel | shared, CFAR 0.9 (no labels) | 0.313 ± 0.005 | 0.322 ± 0.003 | 0.300 ± 0.013 | 0.277 ± 0.017 |
+
+AUC of the pooled score for "any reference present" on gibbon: log-mel contrast 0.920, BCSC reconstruction
+0.909 ± 0.003 (L=32) and 0.899 ± 0.001 (multi-scale), BCSC atom energies 0.650 ± 0.062 and 0.589 ± 0.014, cosine
+similarity 0.57–0.64. The full table with all rules, CFAR levels 0.8/0.9/0.95 and diagnostics is printed by
+`contrast_table`.
+
+What we learned:
+
+* **Gibbon: clear progress, no labels needed.** The log-mel contrast detector with the shared answer scores
+  0.326, against 0.227 for "all references" and 0.243 for the fine-tuned NatureLM-audio T4. A paired bootstrap
+  over examples (`python -m benchmarks.beans_next.contrast_bootstrap`) puts the gain over "all references" at
+  +0.099, 95% interval [0.071, 0.132]. That is well outside the ±0.03 noise level. The gain is mostly on A, whose F1
+  rises from 0.566 to 0.784 (the detector fires on 97 of 200 queries). B and C rise only from 0.08/0.04 to
+  0.11/0.08, because nothing separates the call types. The label-free CFAR threshold does as well as the CV
+  threshold, and CFAR levels 0.8–0.95 all give 0.31–0.33.
+* **Within ±0.03, these are ties:** log-mel, BCSC reconstruction and atoms + log-mel contrast (0.31–0.33), and
+  the per-letter vs shared rules on gibbon (0.30–0.31 vs 0.32–0.33).
+* **The BCSC code keeps the gibbon calls, but its per-atom energies do not expose them.** Contrast on atom
+  energies is weak (AUC 0.59–0.65; F1 at or below trivial). Contrast on the reconstruction from the same posterior
+  matches log-mel (AUC 0.90–0.91, F1 0.32). Atoms mix frequency bands. With only 2 noisy reference clips per
+  letter, the reference-vs-background contrast selects atoms driven by the louder birds and insects, not the faint
+  1.5 kHz band. On the residual (input minus reconstruction) the AUC is 0.77–0.86 (a quick check on the v2 and multi-scale
+  dictionaries, not in `results/`), so part of each call is also
+  explained as noise. Sparse coding gives no denoising gain on gibbon over plain log-mel.
+* **Window length:** 0.25 s / 0.5 s / 1 s windows give log-mel 0.322 / 0.326 / 0.300 and BCSC reconstruction
+  (v2) 0.317 / 0.318 / 0.324 (shared, CFAR 0.9). 0.5 s was fixed beforehand; the others are reported only as
+  sensitivity checks.
+* **dcase does not regress, but the contrast detector is the wrong tool there.** dcase references are different
+  species that differ in their *overall* spectra, so whole-clip cosine similarity remains best
+  (0.41–0.44 CV threshold). The background clip still helps it. A per-letter label-free CFAR threshold on
+  BCSC similarity gives 0.424 ± 0.027 (L=32), level with the CV threshold (0.411 ± 0.026) without using labels.
+  In the contrast detector the reconstruction beats atom energies and log-mel on dcase (per letter, CV
+  0.40 vs 0.34 / 0.29), but stays below similarity.
+* **Not a general recipe.** Choosing "shared" for gibbon and "per letter" for dcase is a decision made per task,
+  from the task's structure (all references are one species vs several species). It is not learned from
+  labels, but we made it after looking at both tasks. Answering all references when anything fires is a
+  property of label-wise macro-F1 with rare classes, not evidence that call types are recognised. Exact-set
+  accuracy stays low.
+
+Not tried yet: reference-conditioned dictionaries (adapt atoms to the references and measure the ELBO gain on
+the query), DTW over code sequences, and separating the three call types. With 8 and 4 positives, gains on
+B and C cannot be measured on this task.
 
 ### Front-end comparison
 
@@ -624,6 +740,17 @@ for m in models/bcsc_*_median*.npz; do s=$(basename $m .npz); PYTHONPATH=. pytho
 PYTHONPATH=. python -m benchmarks.beans_next.detection_table
 ```
 
+Gibbon detection (contrast detector and background-null thresholds; about 1 min per dictionary):
+
+```bash
+python -m benchmarks.beans_next.data gibbon-fewshot-detection-balanced dcase-fewshot-detection-balanced
+for m in k64_l32_median_v2 k64_l32_median_s1 k64_l32_median_s2 k64_ms8-64_median k64_ms8-64_median_s1 k64_ms8-64_median_s2; do
+  PYTHONPATH=. python -m benchmarks.beans_next.contrast_detection --model models/bcsc_$m.npz --out results/detection_contrast/$m.json; done
+PYTHONPATH=. python -m benchmarks.beans_next.contrast_detection --out results/detection_contrast/logmel.json
+PYTHONPATH=. python -m benchmarks.beans_next.contrast_table
+PYTHONPATH=. python -m benchmarks.beans_next.contrast_bootstrap
+```
+
 Temporal pooling sweep:
 
 ```bash
@@ -645,6 +772,7 @@ bcsc/_kernels.py     numba kernels: windowed greedy CAVI and the sequential CAVI
 bcsc/frontend.py     waveform -> log-mel; background removal (median / median_rect / none)
 bcsc/features.py     chunked batch encoding, global and temporal posterior pooling, log-mel baseline features
 benchmarks/          BEANS-Next download/featurisation, training, evaluation, held-out fit, efficiency benchmark
+                     (contrast_detection.py: gibbon/dcase detection against the prompt's background clips)
 tests/               operator/adjoint checks, ELBO monotonicity, noise & sparsity recovery, atom recovery
                      (single and mixed atom lengths)
 models/, results/    trained dictionaries (unrectified and rectified front ends), training logs, evaluation outputs

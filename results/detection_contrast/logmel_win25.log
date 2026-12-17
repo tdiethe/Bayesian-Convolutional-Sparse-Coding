@@ -1,0 +1,5 @@
+[logmel] gibbon-fewshot-detection-balanced: {"auc_A": 0.881996024688775, "auc_B": 0.55078125, "auc_C": 0.903061224489796, "auc_any_pooled": 0.9250932553684847, "auc_any_max": 0.8986793023490272, "mean_rank_true": 1.879120879120879, "chance_rank": 2.0}
+    {'always_all': 0.227, 'top1': 0.201, 'letter_cfar0.8': 0.311, 'shared_cfar0.8': 0.306, 'letter_cfar0.9': 0.319, 'shared_cfar0.9': 0.322, 'letter_cfar0.95': 0.325, 'shared_cfar0.95': 0.323, 'letter_cv': 0.327, 'shared_cv': 0.327}
+[logmel] dcase-fewshot-detection-balanced: {"auc_A": 0.7454506529651038, "auc_B": 0.6777188328912466, "auc_C": 0.7056862745098039, "auc_D": 0.7442736588306209, "auc_any_pooled": 0.7669696969696971, "auc_any_max": 0.7780808080808082, "mean_rank_true": 2.088, "chance_rank": 2.5}
+    {'always_all': 0.269, 'top1': 0.264, 'letter_cfar0.8': 0.389, 'shared_cfar0.8': 0.343, 'letter_cfar0.9': 0.349, 'shared_cfar0.9': 0.303, 'letter_cfar0.95': 0.315, 'shared_cfar0.95': 0.265, 'letter_cv': 0.372, 'shared_cv': 0.336}
+wrote results/detection_contrast/logmel_win25.json
