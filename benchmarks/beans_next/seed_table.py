@@ -3,7 +3,8 @@
     python -m benchmarks.beans_next.seed_table "8.3 h, L=32" results/beans_next_k64_l32_median_{v2,s1,s2}.json \
         -- "39.6 h, L=32" results/beans_next_k64_l32_median_40h_b300{,_seed1,_seed2}.json
 
-Groups are separated by "--"; the first argument of each group is its label.
+Groups are separated by "--"; the first argument of each group is its label. ``--methods=a,b`` (first
+argument) chooses the methods to tabulate (default ``bcsc,both``).
 """
 
 from __future__ import annotations
@@ -31,6 +32,10 @@ def metrics(res: dict, method: str) -> dict:
 
 
 def main(argv: list[str]) -> None:
+    methods = ["bcsc", "both"]
+    if argv and argv[0].startswith("--methods="):
+        methods = argv[0].split("=", 1)[1].split(",")
+        argv = argv[1:]
     groups, cur = [], []
     for a in argv + ["--"]:
         if a == "--":
@@ -39,8 +44,9 @@ def main(argv: list[str]) -> None:
             cur = []
         else:
             cur.append(a)
-    for method, title in [("bcsc", "posterior features alone"), ("both", "posterior features + log-mel")]:
-        print(f"\n{title}")
+    titles = {"bcsc": "posterior features alone", "both": "posterior features + log-mel"}
+    for method in methods:
+        print(f"\n{titles.get(method, method)}")
         cols = None
         for label, files in groups:
             rows = [metrics(json.load(open(f)), method) for f in files]

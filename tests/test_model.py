@@ -196,3 +196,20 @@ def test_mixed_length_dictionary_learning_recovers_atoms():
     assert np.all(m.D[~np.broadcast_to(m.support[:, None, :], m.D.shape)] == 0)  # support kept by the M-step
     match = atom_match(m.D, D)
     assert (match > 0.95).sum() >= 3 and match.min() > 0.8, match
+
+
+# ------------------------------------------------------------------ second layer (learned pooling)
+def test_layer2_input_and_roundtrip(tmp_path):
+    from bcsc.hierarchy import layer2_input, load_layer2, save_layer2
+
+    E = np.zeros((3, 10), np.float32)
+    E[1, 4:6] = 8.0  # atom 1 fires in bin 1 (frames 4-7) only
+    X = layer2_input({"Ez2": E}, hop=4)
+    assert X.shape == (3, 3)  # ceil(10 / 4) bins, zero-padded
+    assert np.allclose(X[[0, 2]], 0) and X[1, 1] > 0 and X[1, 0] == 0 and X[1, 2] == 0
+    assert np.isclose(X[1, 1], np.log(1e-3 + 4.0) - np.log(1e-3))  # mean energy 16 / 4 frames, minus median
+    m = BayesianCSC(n_atoms=2, atom_len=3, seed=0)
+    m.init_dictionary([np.random.default_rng(0).standard_normal((3, 20)).astype(np.float32)])
+    save_layer2(m, 4, tmp_path / "l2.npz")
+    m2, hop = load_layer2(tmp_path / "l2.npz")
+    assert hop == 4 and np.array_equal(m2.D, m.D)
