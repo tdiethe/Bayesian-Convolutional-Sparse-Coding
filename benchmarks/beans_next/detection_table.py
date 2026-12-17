@@ -21,7 +21,7 @@ GROUPS = {
     "multi-scale, 8.3 h": ["k64_ms8-64_median", "k64_ms8-64_median_s1", "k64_ms8-64_median_s2"],
     "multi-scale, 39.6 h": ["k64_ms8-64_median_40h_b300", "k64_ms8-64_median_40h_b300_seed1",
                             "k64_ms8-64_median_40h_b300_seed2"],
-    "L=64, 8.3 h": ["k64_l64_median"],
+    "L=64, 8.3 h": ["k64_l64_median", "k64_l64_median_s1", "k64_l64_median_s2"],
     "K=128, 8.3 h": ["k128_l32_median"],
     "K=128, 39.6 h": ["k128_l32_median_40h"],
 }
