@@ -470,6 +470,53 @@ table keeps the default forgetting factor. Raw numbers: `results/beans_next_k64_
 `results/beans_next_k64_l32_median_40h_b1430_mem1000.json` and `results/heldout_fit_mem.json`, with matching
 `results/eval_*.log`, `models/train_*.log` and `results/heldout_fit_mem.log`.
 
+### Learned pooling: a second CSC layer
+
+Hand-built temporal statistics did not beat global pooling (see "Temporal pooling"). The learned alternative stacks a
+second Bayesian CSC on the first layer's posterior (`bcsc/hierarchy.py`). Its input is a 64-channel map: for
+each layer-1 atom, the posterior energy E[z²] averaged over 40 ms bins, log-compressed and with the per-channel median
+removed (the same background removal as the audio front end). The map is ~0 where an atom is silent; 7% of it is
+positive. Layer 2 (K₂ = 64 atoms of 16 bins = 0.64 s) learns recurring arrangements of layer-1 atoms (sequences,
+co-occurrences) from unlabeled audio: the 8.3 h pretraining clips, encoded by layer 1, with 300 batches of 4 s crops.
+The same model and the same E-step and M-step are used, without labels. Its posterior is pooled like layer 1's (log energy
+rate, activation rate, log peak per atom). The result is evaluated alone (`bcsc:layer2`) and as an extra block next to
+layer-1 global pooling (`bcsc:global+layer2`, `both:global+layer2`; blocks are weighted equally, as in "Temporal pooling").
+
+Layer 1 is the 39.6 h multi-scale dictionary (seeds 0, 1, 2). Each seed gets its own layer 2 with the same seed. Training
+took 207–278 s per layer 2 on an unloaded machine, with no dead atoms. Layer 2 reconstructs the activity map at 4.6–6.0 dB SNR.
+Mean ± sd over the 3 seeds (`seed_table.py --methods=...`):
+
+| Features | 4-way mean | excl. zebra | zebra (n=40) | gibbon F1 | dcase F1 | mammal AUC | insect AUC |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| layer-1 global | **0.503 ± 0.019** | **0.521 ± 0.008** | **0.450 ± 0.100** | 0.540 ± 0.000 | 0.473 ± 0.033 | **0.808 ± 0.006** | **0.874 ± 0.009** |
+| layer 2 alone | 0.437 ± 0.020 | 0.449 ± 0.006 | 0.400 ± 0.090 | **0.542 ± 0.008** | 0.427 ± 0.036 | 0.791 ± 0.012 | 0.802 ± 0.029 |
+| layer-1 global + layer 2 | 0.499 ± 0.019 | **0.521 ± 0.011** | 0.433 ± 0.104 | 0.538 ± 0.006 | **0.486 ± 0.005** | 0.792 ± 0.005 | 0.869 ± 0.007 |
+| layer-1 global + log-mel | **0.565 ± 0.017** | **0.545 ± 0.009** | **0.625 ± 0.066** | 0.533 ± 0.008 | 0.479 ± 0.023 | **0.813 ± 0.011** | **0.899 ± 0.002** |
+| layer-1 global + layer 2 + log-mel | 0.544 ± 0.012 | 0.544 ± 0.008 | 0.542 ± 0.063 | **0.540 ± 0.009** | **0.498 ± 0.015** | 0.809 ± 0.003 | 0.892 ± 0.005 |
+
+A sensitivity check on seed 0 used 80 ms bins (layer-2 atoms of 1.28 s). Layer 2 alone was worse still: 0.407 excluding
+zebra, insect AUC 0.760. Combined with layer 1 and log-mel, mammal AUC was 0.850 against 0.815 for the same seed without
+layer 2, but insect AUC was 0.876 against 0.901. Matching was unchanged (0.533 excluding zebra against 0.535).
+
+* **Learned pooling does not beat global pooling.** Alone, layer 2 is clearly worse: −0.072 on matching excluding zebra
+  (more than three standard errors, and on every seed), −0.07 insect AUC and −0.046 dcase F1. Added to layer-1 global
+  pooling, it leaves matching unchanged (0.521 either way, 0.544 vs 0.545 with log-mel) and costs a little presence
+  AUC. With log-mel it also drops zebra from 0.625 to 0.542 (n = 40, about one standard error).
+* **The one consistent sign is dcase.** With log-mel, dcase F1 is at least as high on every seed (0.498 vs 0.479 on
+  average; per seed +0.039, +0.003, +0.017). That is under one standard error (±0.035) and the trivial `None` answer
+  scores 0.45, so it is not a finding.
+* **Why it loses information.** Layer 2 explains only part of the layer-1 activity (4.6–6.0 dB SNR). What it captures
+  is the *recurring* part, its 64 patterns' rates. Per-atom layer-1 rates already summarise which atoms fire, and the
+  clip-specific detail that layer 2 cannot explain is exactly what pooling then drops. Log-binning to 40 ms also discards
+  the precise timing that distinguishes sequences. As with the hand-built temporal statistics, longer-range structure is
+  estimated from few events per clip (the zebra clips are single 0.25 s calls), so it adds variance more than signal.
+
+Conclusion: a second CSC layer used as pooling does not help on these tasks. Together with the earlier temporal-pooling
+study, this suggests the tasks are limited by what layer 1 encodes, or by the evaluation protocol (cosine matching
+with no training), more than by how the code is pooled. Raw numbers:
+`results/beans_next_l2_k64_l16_h{4,8}_on_ms8-64_40h_b300*.json`, with matching `results/eval_l2_*.log`,
+`models/train_l2_*.log` and the layer-2 models `models/bcsc_l2_*.npz`.
+
 ### Front-end comparison
 
 The first run used a rectified front end (median subtraction, then `max(·, 0)`). That leaves half of all
@@ -607,6 +654,16 @@ done
 PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --clips results/pretrain_clips_40h.txt --batches 1430 --forget-memory 1000 --out models/bcsc_k64_l32_median_40h_b1430_mem1000.npz
 ```
 
+Second-layer CSC pooling on the 39.6 h multi-scale dictionaries (layer 2 trained on the 8.3 h clips; ~5 min each):
+
+```bash
+for s in 0 1 2; do
+  suf=$([ $s = 0 ] || echo _seed$s); n=l2_k64_l16_h4_on_ms8-64_40h_b300$suf
+  PYTHONPATH=. python -m benchmarks.beans_next.train_layer2 --layer1 models/bcsc_k64_ms8-64_median_40h_b300$suf.npz --hop 4 --atoms 64 --atom-len 16 --seed $s --out models/bcsc_$n.npz
+  PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --model models/bcsc_k64_ms8-64_median_40h_b300$suf.npz --layer2 models/bcsc_$n.npz --methods bcsc both bcsc:layer2 bcsc:global+layer2 both:global+layer2 --out results/beans_next_$n.json
+done
+```
+
 Temporal pooling sweep:
 
 ```bash
@@ -627,6 +684,7 @@ bcsc/model.py        BayesianCSC: priors, E-steps (greedy CAVI / CG-ARD), ELBOs,
 bcsc/_kernels.py     numba kernels: windowed greedy CAVI and the sequential CAVI reference
 bcsc/frontend.py     waveform -> log-mel; background removal (median / median_rect / none)
 bcsc/features.py     chunked batch encoding, global and temporal posterior pooling, log-mel baseline features
+bcsc/hierarchy.py    second CSC layer on the layer-1 code (learned pooling): input map, save/load
 benchmarks/          BEANS-Next download/featurisation, training, evaluation, held-out fit, efficiency benchmark
 tests/               operator/adjoint checks, ELBO monotonicity, noise & sparsity recovery, atom recovery
                      (single and mixed atom lengths)
@@ -647,6 +705,8 @@ models/, results/    trained dictionaries (unrectified and rectified front ends)
   Multi-scale atoms trained on 39.6 h (3 seeds) do not stack with the data gain. Excluding zebra, with log-mel, they score
   0.545, the same as on 8.3 h, against 0.555 for L = 32 on 39.6 h. A slower-forgetting M-step
   (cumulative average after annealing) does not help either: −0.018 on matching excluding zebra and a slightly worse
-  held-out fit, from stale statistics. Not yet tried: a learned (e.g. second-layer CSC) pooling.
+  held-out fit, from stale statistics. A learned second-layer CSC pooling does not help either: alone it loses
+  0.07 on matching, and next to layer-1 pooling it changes nothing beyond noise. The remaining levers are layer 1 itself
+  (front end, likelihood) and the evaluation protocol rather than pooling.
 * Long recordings are encoded in independent 30 s chunks to bound FFT memory. Atoms straddling a chunk
   boundary are not represented.
