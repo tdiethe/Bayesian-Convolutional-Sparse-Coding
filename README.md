@@ -412,6 +412,64 @@ Raw numbers: `results/beans_next_k64_ms8-64_median_40h_b300{,_seed1,_seed2}.json
 `results/beans_next_k64_l32_median_40h_b300_seed2.json` and `results/heldout_fit_ms40h.json`, with matching
 `results/eval_*.log`, `models/train_*.log` and `results/heldout_fit_ms40h.log`.
 
+### Slower-forgetting M-step
+
+The training-data section suggested one reason more data did not help: the online M-step forgets. It averages the
+dictionary's sufficient statistics with factor 0.9, i.e. over only the last ~10 minibatches (~320 crops, 0.4 h), so a
+dictionary trained on 39.6 h is in effect fitted to its most recent 0.4 h. `fit(..., forget_memory=M)`
+(`train_dictionary --forget-memory M`) slows the forgetting once annealing ends. The memory then grows by one batch
+per batch, from 10 up to M. This is a cumulative average over the post-annealing batches, as in online dictionary
+learning (Mairal et al., 2010), capped at M. During annealing it keeps 0.9, so statistics gathered under the tempered
+likelihood are still forgotten quickly. The slab and sparsity hyperparameters keep 0.9, so only the dictionary update changes.
+On synthetic data it recovers the true atoms as well as the default (test `test_slow_forgetting_m_step_recovers_atoms`).
+
+Two arms on the 39.6 h corpus, K = 64, L = 32, with M = 1000:
+
+* **Equal compute (300 batches, seeds 0–2).** With 150 post-annealing batches the memory never reaches the cap, so
+  the dictionary is fitted to all ~4,800 crops (5.3 h) seen after annealing, instead of the last 320.
+* **4.8× the batches (1430, seed 0).** The memory reaches its cap of 1000 batches (32,000 crops, ~35 h, about one pass over the corpus).
+  It is compared with the existing 1430-batch run at forgetting factor 0.9 (`bcsc_k64_l32_median_40h`).
+
+*Posterior features alone:*
+
+| M-step | Batches | Seeds | 4-way mean | excl. zebra | zebra (n=40) | dcase F1 | mammal AUC | insect AUC | Held-out EV |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| forget 0.9 (~10 batches) | 300 | 3 | **0.505 ± 0.014** | 0.524 ± 0.010 | **0.450 ± 0.066** | 0.488 ± 0.018 | **0.826 ± 0.018** | 0.852 ± 0.005 | 0.770 ± 0.004 |
+| memory → 1000 | 300 | 3 | 0.484 ± 0.012 | 0.520 ± 0.008 | 0.375 ± 0.050 | 0.502 ± 0.009 | 0.814 ± 0.012 | 0.858 ± 0.015 | 0.758 ± 0.005 |
+| forget 0.9 (~10 batches) | 1430 | 1 | 0.479 | 0.505 | 0.400 | **0.512** | 0.812 | 0.866 | **0.773** |
+| memory → 1000 | 1430 | 1 | 0.484 | **0.528** | 0.350 | 0.497 | 0.814 | **0.882** | 0.768 |
+
+*Posterior features + log-mel statistics:*
+
+| M-step | Batches | Seeds | 4-way mean | excl. zebra | zebra (n=40) | dcase F1 | mammal AUC | insect AUC |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| forget 0.9 (~10 batches) | 300 | 3 | **0.560 ± 0.023** | **0.555 ± 0.012** | 0.575 ± 0.066 | **0.499 ± 0.017** | **0.826 ± 0.007** | 0.887 ± 0.001 |
+| memory → 1000 | 300 | 3 | 0.548 ± 0.010 | 0.537 ± 0.006 | **0.583 ± 0.038** | 0.497 ± 0.012 | 0.813 ± 0.004 | 0.885 ± 0.014 |
+| forget 0.9 (~10 batches) | 1430 | 1 | 0.531 | 0.517 | 0.575 | 0.488 | 0.807 | 0.887 |
+| memory → 1000 | 1430 | 1 | 0.539 | 0.535 | 0.550 | 0.495 | 0.802 | **0.900** |
+
+Training took 526–568 s (300 batches) and 2,708 s (1430 batches, against 2,339 s at forgetting factor 0.9; the extra
+time is probably due to machine load rather than the M-step, which costs the same either way). No run had dead atoms.
+
+* **Slower forgetting does not help.** At equal compute it is slightly *worse* on matching with log-mel: 0.537 vs 0.555
+  excluding zebra. The best slow seed (0.542) only ties the worst fast seed. Mammal AUC is also slightly lower (0.813 vs
+  0.826). Features alone it ties (0.520 vs 0.524 excluding zebra). All gaps are under one standard error (±0.020 for
+  the mean excluding zebra), but none points in favour.
+* **It fits the evaluated audio worse.** Held-out explained variance drops from 0.770 ± 0.004 to 0.758 ± 0.005 at
+  300 batches, and from 0.773 to 0.768 at 1430. The likely reason is stale statistics: the averaged statistics were
+  computed from codes inferred under earlier, less trained dictionaries. A memory of ~10 batches only ever uses
+  statistics from nearly the current dictionary. With 1430 batches most of the memory comes from a near-converged
+  dictionary, and the deficit shrinks from 0.012 to 0.005.
+* **With 4.8× the batches it is slightly better than fast forgetting at the same length** (0.535 vs 0.517 excluding
+  zebra with log-mel; insect AUC 0.900 vs 0.887). But this is one seed each, within noise. It is still below 300
+  batches at forgetting factor 0.9 (0.555), at 4.8× the cost.
+
+Conclusion: the short M-step memory is not what keeps the 39.6 h corpus from helping. Averaging the dictionary update
+over more of the data gives a dictionary that fits held-out audio slightly worse and gives no better features. The main
+table keeps the default forgetting factor. Raw numbers: `results/beans_next_k64_l32_median_40h_b300_mem1000{,_seed1,_seed2}.json`,
+`results/beans_next_k64_l32_median_40h_b1430_mem1000.json` and `results/heldout_fit_mem.json`, with matching
+`results/eval_*.log`, `models/train_*.log` and `results/heldout_fit_mem.log`.
+
 ### Front-end comparison
 
 The first run used a rectified front end (median subtraction, then `max(·, 0)`). That leaves half of all
@@ -538,6 +596,17 @@ done
 PYTHONPATH=. python -m benchmarks.beans_next.seed_table "39.6 h, multi-scale" results/beans_next_k64_ms8-64_median_40h_b300{,_seed1,_seed2}.json
 ```
 
+Slower-forgetting M-step on 39.6 h (memory grows to 1000 batches after annealing; L = 32):
+
+```bash
+for s in 0 1 2; do
+  n=k64_l32_median_40h_b300_mem1000$([ $s = 0 ] || echo _seed$s)
+  PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --clips results/pretrain_clips_40h.txt --batches 300 --forget-memory 1000 --seed $s --out models/bcsc_$n.npz
+  PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --model models/bcsc_$n.npz --out results/beans_next_$n.json
+done
+PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --clips results/pretrain_clips_40h.txt --batches 1430 --forget-memory 1000 --out models/bcsc_k64_l32_median_40h_b1430_mem1000.npz
+```
+
 Temporal pooling sweep:
 
 ```bash
@@ -576,7 +645,8 @@ models/, results/    trained dictionaries (unrectified and rectified front ends)
   Multi-scale atoms help only in combination with log-mel: +0.020 on the 4-way mean, consistent over 3 seeds
   but under one test-sample standard error. A uniform L = 64 control gets the same matching gain but loses presence AUC.
   Multi-scale atoms trained on 39.6 h (3 seeds) do not stack with the data gain. Excluding zebra, with log-mel, they score
-  0.545, the same as on 8.3 h, against 0.555 for L = 32 on 39.6 h. Not yet tried: a learned (e.g. second-layer CSC) pooling,
-  or a slower-forgetting M-step that could make use of the larger corpus.
+  0.545, the same as on 8.3 h, against 0.555 for L = 32 on 39.6 h. A slower-forgetting M-step
+  (cumulative average after annealing) does not help either: −0.018 on matching excluding zebra and a slightly worse
+  held-out fit, from stale statistics. Not yet tried: a learned (e.g. second-layer CSC) pooling.
 * Long recordings are encoded in independent 30 s chunks to bound FFT memory. Atoms straddling a chunk
   boundary are not represented.
