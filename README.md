@@ -243,37 +243,40 @@ Raw numbers: `results/beans_next_k64_ms8-64_median.json` and `results/beans_next
 logs `results/eval_k64_ms8-64_*.log` and `models/train_k64_ms8-64_median.log`.
 
 **Seeds and a uniform L = 64 control.** Both dictionaries were retrained with seeds 1 and 2 (seed 0 is the
-table above; for L = 32 it is the `v2` model). A uniform L = 64 dictionary (seed 0) separates "longer atoms"
-from "mixed lengths". Mean ± standard deviation over the 3 seeds:
+table above; for L = 32 it is the `v2` model). A uniform L = 64 dictionary (seeds 0–2) separates "longer
+atoms" from "mixed lengths". Mean ± standard deviation over the 3 seeds:
 
 | Features | 4-way mean | mean excl. zebra | zebra (n=40) | dcase F1 | mammal AUC | insect AUC |
 |---|---:|---:|---:|---:|---:|---:|
 | BCSC L=32 | 0.496 ± 0.007 | 0.509 ± 0.015 | 0.458 ± 0.029 | 0.483 ± 0.008 | **0.831 ± 0.010** | **0.872 ± 0.019** |
 | BCSC multi-scale | 0.489 ± 0.024 | 0.519 ± 0.005 | 0.400 ± 0.109 | 0.491 ± 0.023 | 0.816 ± 0.005 | 0.870 ± 0.007 |
-| BCSC L=64 (1 seed) | 0.494 | 0.525 | 0.400 | 0.517 | 0.806 | 0.851 |
+| BCSC L=64 | 0.496 ± 0.050 | 0.523 ± 0.002 | 0.417 ± 0.201 | 0.486 ± 0.030 | 0.815 ± 0.024 | 0.851 ± 0.014 |
 | BCSC L=32 + log-mel | 0.530 ± 0.005 | 0.526 ± 0.012 | 0.542 ± 0.038 | 0.484 ± 0.022 | **0.831 ± 0.006** | **0.897 ± 0.011** |
 | BCSC multi-scale + log-mel | **0.550 ± 0.006** | **0.544 ± 0.003** | **0.567 ± 0.014** | 0.489 ± 0.033 | 0.824 ± 0.003 | 0.896 ± 0.005 |
-| BCSC L=64 + log-mel (1 seed) | 0.546 | 0.545 | 0.550 | 0.497 | 0.818 | 0.878 |
+| BCSC L=64 + log-mel | 0.543 ± 0.007 | 0.541 ± 0.004 | 0.550 ± 0.025 | 0.467 ± 0.034 | 0.825 ± 0.022 | 0.887 ± 0.008 |
 
 Gibbon F1 is 0.52–0.55 in every run and is left out. Training took 513–576 s for multi-scale, 592–598 s
-for L = 32 (seeds 1, 2) and 711 s for L = 64.
+for L = 32 (seeds 1, 2) and 634–711 s for L = 64.
 
 * **The combined gain is consistent across seeds.** Every multi-scale + log-mel seed (0.542–0.554) beats
   every L = 32 + log-mel seed (0.526–0.535) on the 4-way mean. The mean gap is +0.020. Seed-to-seed spread
   (±0.006) is much smaller than the test-sample error (±0.025 for the mean), so that error still dominates.
   The gain is real for this test set but modest.
 * **The seed-0 zebra drop was mostly seed noise.** Multi-scale zebra (features alone) ranges 0.325–0.525
-  over seeds, against 0.425–0.475 for L = 32. With log-mel, multi-scale is 0.550–0.575 on every seed.
-* **The matching gain comes from long atoms, not from mixing.** Uniform L = 64 matches multi-scale on
-  matching (0.546 vs 0.550 combined; 0.525 vs 0.519 alone, excluding zebra). But it loses presence: insect
-  AUC 0.851 alone and 0.878 combined, against 0.870 and 0.896 for multi-scale. Mixing lengths keeps the
-  long-atom matching gain without the presence cost, which fits the per-length ablation (short atoms carry
-  presence). L = 64 is a single seed, so its gaps of about 0.02 AUC are roughly at the noise floor. It is
-  also the slowest to train.
+  over seeds, against 0.425–0.475 for L = 32. L = 64 alone ranges 0.225–0.625, so zebra with BCSC features
+  alone says little about atom length. With log-mel, multi-scale is 0.550–0.575 on every seed.
+* **The matching gain comes from long atoms, not from mixing.** Over 3 seeds, uniform L = 64 matches
+  multi-scale on matching: 0.543 vs 0.550 combined, and 0.523 vs 0.519 alone excluding zebra. Both beat
+  L = 32. The difference is insect presence. Alone, L = 64 scores 0.851 ± 0.014, against 0.870 ± 0.007 for
+  multi-scale and 0.872 for L = 32; all three L = 64 seeds are below all three multi-scale seeds. With
+  log-mel the gap shrinks to 0.887 vs 0.896, which is within noise. Mammal AUC does not separate them.
+  So mixing lengths keeps the long-atom matching gain and, mainly for BCSC features alone, avoids an insect
+  presence cost. That fits the per-length ablation, where short atoms carry presence. L = 64 is also the
+  slowest to train.
 * **Features alone, multi-scale is still a wash** against L = 32: slightly better matching excluding zebra
   (+0.010), slightly worse mammal AUC (−0.015), all within noise.
 
-Raw numbers: `results/beans_next_k64_{l32_median,ms8-64_median}_s{1,2}.json` and
+Raw numbers: `results/beans_next_k64_{l32_median,ms8-64_median,l64_median}_s{1,2}.json` and
 `results/beans_next_k64_l64_median.json`, with matching `results/eval_*.log`, `models/train_*.log` and models.
 
 ### Front-end comparison
@@ -411,7 +414,8 @@ models/, results/    trained dictionaries (unrectified and rectified front ends)
   negative tail, hence the −3 floor). PCEN or a heavy-tailed (Student-t) likelihood are the next things to try.
 * **Neither bigger dictionaries, temporal pooling nor multi-scale atoms clearly pay** at this data size (see above).
   Multi-scale atoms help only in combination with log-mel: +0.020 on the 4-way mean, consistent over 3 seeds
-  but under one test-sample standard error. A uniform L = 64 control gets the same matching gain but loses presence AUC. More training data
+  but under one test-sample standard error. A uniform L = 64 control (3 seeds) gets the same matching gain but
+  lower insect presence AUC, clearly so only without log-mel. More training data
   (tens of hours) and a learned (e.g. second-layer CSC) pooling are the remaining levers.
 * Long recordings are encoded in independent 30 s chunks to bound FFT memory. Atoms straddling a chunk
   boundary are not represented.
