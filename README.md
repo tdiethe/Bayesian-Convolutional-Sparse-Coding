@@ -351,6 +351,67 @@ Raw numbers: `results/beans_next_k64_l32_median_{40h,40h_b300,40h_b300_seed1,8h_
 `results/beans_next_k128_l32_median_40h.json` and `results/heldout_fit.json`, with matching `results/eval_*.log` and
 `models/train_*.log`.
 
+### Multi-scale atoms with more data
+
+The one untried combination: the multi-scale dictionary (K = 64, 16 atoms each of 8, 16, 32, 64 frames) trained
+on the 39.6 h corpus. It uses 300 batches and seeds 0, 1, 2, the same compute as every other cell. A third seed
+(seed 2) of L = 32 on 39.6 h was also added, so all four cells of the 2×2 now have 3 seeds. The 39.6 h corpus was rebuilt
+from `results/pretrain_clips_40h.txt` (`data.py --from-list`, which fails if a listed clip shares a source recording
+with an evaluated task; it checked 11,406 examples). It gave the same 4,763 clips and 39.56 h. Mean ± standard deviation over 3 seeds
+(`benchmarks/beans_next/seed_table.py`). Held-out EV is the explained variance from `heldout_fit.py`, as above.
+
+*Posterior features alone:*
+
+| Atoms | Corpus | 4-way mean | excl. zebra | zebra (n=40) | dcase F1 | mammal AUC | insect AUC | Held-out EV |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| L=32 | 8.3 h | 0.496 ± 0.007 | 0.509 ± 0.015 | 0.458 ± 0.029 | 0.483 ± 0.008 | **0.831 ± 0.010** | 0.872 ± 0.019 | 0.763 ± 0.003 |
+| L=32 | 39.6 h | **0.505 ± 0.014** | **0.524 ± 0.010** | 0.450 ± 0.066 | 0.488 ± 0.018 | 0.826 ± 0.018 | 0.852 ± 0.005 | **0.770 ± 0.004** |
+| multi-scale | 8.3 h | 0.489 ± 0.024 | 0.519 ± 0.005 | 0.400 ± 0.109 | **0.491 ± 0.023** | 0.816 ± 0.005 | 0.870 ± 0.007 | 0.745 ± 0.004 |
+| multi-scale | 39.6 h | 0.503 ± 0.019 | 0.521 ± 0.008 | 0.450 ± 0.100 | 0.473 ± 0.033 | 0.808 ± 0.006 | **0.874 ± 0.009** | 0.759 ± 0.003 |
+
+*Posterior features + log-mel statistics:*
+
+| Atoms | Corpus | 4-way mean | excl. zebra | zebra (n=40) | dcase F1 | mammal AUC | insect AUC |
+|---|---|---:|---:|---:|---:|---:|---:|
+| L=32 | 8.3 h | 0.530 ± 0.005 | 0.526 ± 0.012 | 0.542 ± 0.038 | 0.484 ± 0.022 | **0.831 ± 0.006** | 0.897 ± 0.011 |
+| L=32 | 39.6 h | 0.560 ± 0.023 | **0.555 ± 0.012** | 0.575 ± 0.066 | **0.499 ± 0.017** | 0.826 ± 0.007 | 0.887 ± 0.001 |
+| multi-scale | 8.3 h | 0.550 ± 0.006 | 0.544 ± 0.003 | 0.567 ± 0.014 | 0.489 ± 0.033 | 0.824 ± 0.003 | 0.896 ± 0.005 |
+| multi-scale | 39.6 h | **0.565 ± 0.017** | 0.545 ± 0.009 | **0.625 ± 0.066** | 0.479 ± 0.023 | 0.813 ± 0.011 | **0.899 ± 0.002** |
+
+Gibbon F1 is 0.53–0.54 in every cell. Per-seed 4-way means with log-mel: L = 32 8.3 h 0.526 / 0.527 / 0.535,
+L = 32 39.6 h 0.537 / 0.559 / 0.584, multi-scale 8.3 h 0.554 / 0.542 / 0.552, multi-scale 39.6 h 0.564 / 0.583 / 0.549.
+The multi-scale 39.6 h dictionaries trained in 542–563 s with no dead atoms. The new L = 32 seed took 555 s.
+
+**Noise.** One 4-way task (n = 200) has a standard error of about ±0.035. The 4-way mean has about ±0.025, or ±0.020 excluding
+zebra. Zebra alone (n = 40) has ±0.075. All cells are scored on the same test examples, so differences are paired and
+somewhat tighter, but every gap below is at most about one standard error.
+
+* **The gains of the two changes do not add.** The highest 4-way mean (multi-scale on 39.6 h with log-mel, 0.565)
+  comes from zebra: 0.625, which is exactly the log-mel baseline's zebra score, on 40 clips. Excluding zebra, multi-scale is
+  0.544 on 8.3 h and 0.545 on 39.6 h, so more data adds nothing to it. L = 32 gains +0.029 excluding zebra
+  (0.526 → 0.555), and each 39.6 h seed (0.542–0.562) beats each 8.3 h seed (0.512–0.535). On 39.6 h the multi-scale
+  advantage is gone: 0.545 vs 0.555 for L = 32, with overlapping seeds. Either change alone lifts L = 32 to about
+  0.545–0.555 excluding zebra. Together they stay at the same level.
+* **The third L = 32 seed raised the 39.6 h estimate.** With two seeds the combined 4-way mean was 0.548 (see the previous
+  section). With seed 2 (0.584, of which zebra is 0.650) it is 0.560 ± 0.023. The more-data effect for L = 32 is the most
+  consistent in this table, but it is still about one standard error.
+* **Features alone, all four cells tie.** The 4-way means are 0.489–0.505 and 0.509–0.524
+  excluding zebra. The 39.6 h dictionaries are slightly worse on presence: mammal AUC −0.005 to −0.008, and L = 32 insect AUC −0.020.
+  Multi-scale holds insect AUC (0.874).
+* **Held-out fit.** Multi-scale fits evaluated audio worse than L = 32 on both corpora (EV 0.745 vs 0.763 on 8.3 h,
+  0.759 vs 0.770 on 39.6 h). It uses 1,920 dictionary coefficients against 2,048, and short atoms explain less per
+  onset. It gains more from data (+0.014 vs +0.007), but the extra fit does not show up in the downstream scores.
+* **Not reproducible bit for bit.** Training uses threaded numba kernels, so the same seed on the same corpus can give
+  different dictionaries: `bcsc_k64_l32_median_s1` and `_8h_seed1` are both seed 1 on 8.3 h, and they score 0.489 and 0.465
+  on the 4-way mean (features alone). This is one more reason to average over seeds.
+
+Conclusion: multi-scale atoms on 39.6 h are no better than either change alone. With log-mel, the best configurations
+are L = 32 on 39.6 h (0.555 excluding zebra) and multi-scale on either corpus (0.544–0.545). They differ by less than
+one standard error, so this benchmark cannot separate them. Multi-scale keeps a small presence advantage (insect AUC 0.899 vs 0.887 on 39.6 h).
+Raw numbers: `results/beans_next_k64_ms8-64_median_40h_b300{,_seed1,_seed2}.json`,
+`results/beans_next_k64_l32_median_40h_b300_seed2.json` and `results/heldout_fit_ms40h.json`, with matching
+`results/eval_*.log`, `models/train_*.log` and `results/heldout_fit_ms40h.log`.
+
 ### Front-end comparison
 
 The first run used a rectified front end (median subtraction, then `max(·, 0)`). That leaves half of all
@@ -464,6 +525,19 @@ PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background media
 PYTHONPATH=. python -m benchmarks.beans_next.heldout_fit models/bcsc_k64_l32_median_v2.npz models/bcsc_k64_l32_median_40h.npz --out results/heldout_fit.json
 ```
 
+Or fetch exactly the committed 39.6 h clip list (checked against the evaluated tasks' source recordings), then train
+the multi-scale dictionary on it with equal compute (seeds 0, 1, 2) and summarise over seeds:
+
+```bash
+PYTHONPATH=. python -m benchmarks.beans_next.data --from-list results/pretrain_clips_40h.txt --exclude-tasks $EVAL
+for s in 0 1 2; do
+  n=k64_ms8-64_median_40h_b300$([ $s = 0 ] || echo _seed$s)
+  PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --clips results/pretrain_clips_40h.txt --batches 300 --atom-lens 8 16 32 64 --seed $s --out models/bcsc_$n.npz
+  PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --model models/bcsc_$n.npz --out results/beans_next_$n.json
+done
+PYTHONPATH=. python -m benchmarks.beans_next.seed_table "39.6 h, multi-scale" results/beans_next_k64_ms8-64_median_40h_b300{,_seed1,_seed2}.json
+```
+
 Temporal pooling sweep:
 
 ```bash
@@ -501,6 +575,8 @@ models/, results/    trained dictionaries (unrectified and rectified front ends)
   and retraining with another seed moves results by about ±0.03. Report averages over several dictionary seeds.
   Multi-scale atoms help only in combination with log-mel: +0.020 on the 4-way mean, consistent over 3 seeds
   but under one test-sample standard error. A uniform L = 64 control gets the same matching gain but loses presence AUC.
-  Not yet tried: multi-scale atoms trained on the 39.6 h corpus, and a learned (e.g. second-layer CSC) pooling.
+  Multi-scale atoms trained on 39.6 h (3 seeds) do not stack with the data gain. Excluding zebra, with log-mel, they score
+  0.545, the same as on 8.3 h, against 0.555 for L = 32 on 39.6 h. Not yet tried: a learned (e.g. second-layer CSC) pooling,
+  or a slower-forgetting M-step that could make use of the larger corpus.
 * Long recordings are encoded in independent 30 s chunks to bound FFT memory. Atoms straddling a chunk
   boundary are not represented.
