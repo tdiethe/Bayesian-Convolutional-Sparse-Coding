@@ -45,6 +45,7 @@ MATCH_TASKS = ["crow-4way", "giant-otter-4way", "zebra-4way", "unseen-species-4w
 DETECT_TASKS = ["gibbon-fewshot-detection-balanced", "dcase-fewshot-detection-balanced"]
 PRESENCE_TASKS = ["mammal-presence", "insect-presence"]
 LETTERS = "ABCDEFGH"
+BASELINE_BACKGROUND = None  # front end of the log-mel statistics (logmel / both); None = same as --background
 
 
 def _unit(F):
@@ -144,7 +145,7 @@ class Featurizer:
                 b1 = None if n is None else b0 + max(-(-n // hop) - m2.min_len + 1, 1)
                 parts.append(pool(dict(c2, Ez2=c2["Ez2"][:, b0:b1], pip=c2["pip"][:, b0:b1])))
         if self.src in ("logmel", "both"):
-            parts.append(logmel_stats(load_logmel(p, self.root), t0, None if n is None else t0 + n))
+            parts.append(logmel_stats(load_logmel(p, self.root, BASELINE_BACKGROUND), t0, None if n is None else t0 + n))
         if self._weights is None:
             # equal total weight per block, normalised so a single block has weight 1 (keeps the
             # probe's L2 penalty on the same scale whatever the number of blocks)
@@ -244,15 +245,20 @@ def main() -> None:
     ap.add_argument("--no-code-cache", action="store_true", help="do not cache posterior codes on disk")
     ap.add_argument("--layer2", type=Path, default=None, help="second-layer model for the layer2 pooling block")
     ap.add_argument("--out", type=Path, default=Path("results/beans_next.json"))
-    ap.add_argument("--background", default=bdata.BACKGROUND, choices=["median", "median_rect", "none"],
+    ap.add_argument("--background", default=bdata.BACKGROUND, choices=["median", "median_rect", "pcen", "none"],
                     help="front-end background removal applied to the cached raw log-mels")
+    ap.add_argument("--baseline-background", default=None, choices=["median", "median_rect", "pcen", "none"],
+                    help="front end of the log-mel statistics baseline (default: same as --background)")
     args = ap.parse_args()
     bdata.BACKGROUND = args.background
+    global BASELINE_BACKGROUND
+    BASELINE_BACKGROUND = args.baseline_background
 
     df = load_metadata(args.root)
     model = BayesianCSC.load(args.model) if any(not m.startswith("logmel") for m in args.methods) else None
     cache_dir = None if args.no_code_cache or model is None else args.root / "codes" / f"{args.model.stem}_{args.background}"
-    results: dict = {"background": args.background, "tasks": {}}
+    results: dict = {"background": args.background, "baseline_background": args.baseline_background or args.background,
+                     "tasks": {}}
     if model is not None:
         results.update(model=str(args.model), K=model.K, L=model.L, prior=model.prior,
                        atom_lens=sorted(set(model.Lk.tolist())))

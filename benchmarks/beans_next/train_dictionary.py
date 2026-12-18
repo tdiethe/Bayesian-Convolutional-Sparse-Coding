@@ -33,7 +33,7 @@ def main() -> None:
     ap.add_argument("--forget-memory", type=float, default=None,
                     help="after annealing, grow the M-step memory by one batch per batch up to this many batches "
                          "(default: fixed forgetting factor 0.9, i.e. ~10 batches)")
-    ap.add_argument("--background", default=bdata.BACKGROUND, choices=["median", "median_rect", "none"],
+    ap.add_argument("--background", default=bdata.BACKGROUND, choices=["median", "median_rect", "pcen", "none"],
                     help="front-end background removal applied to the cached raw log-mels")
     args = ap.parse_args()
     bdata.BACKGROUND = args.background

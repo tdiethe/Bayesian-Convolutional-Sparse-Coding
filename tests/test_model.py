@@ -213,3 +213,18 @@ def test_layer2_input_and_roundtrip(tmp_path):
     save_layer2(m, 4, tmp_path / "l2.npz")
     m2, hop = load_layer2(tmp_path / "l2.npz")
     assert hop == 4 and np.array_equal(m2.D, m.D)
+
+
+# ------------------------------------------------------------------ PCEN front end
+def test_pcen_adaptive_gain():
+    from bcsc.frontend import pcen, remove_background
+
+    rng = np.random.default_rng(0)
+    S = np.log(1e-6) + 0.1 * rng.standard_normal((4, 600))  # stationary background (log power)
+    S[:, 300:303] += 6.0  # a 30 ms onset, ~400x the background power
+    P = pcen(S)
+    assert P[:, 300].min() > 5 * np.abs(P[:, 100:290]).max()  # the onset stands out
+    loud = pcen(S + np.log(100.0))  # +20 dB level change: the adaptive gain cancels most of it
+    assert np.abs(np.median(loud[:, :290]) - np.median(P[:, :290])) < 0.2 * np.median(P[:, :290]) + 1e-3
+    Q = remove_background(S, "pcen")
+    assert np.allclose(np.median(Q, axis=1), 0, atol=1e-6) and Q.dtype == np.float32

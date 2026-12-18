@@ -53,7 +53,7 @@ def main() -> None:
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--crop", type=int, default=100, help="layer-2 frames per training crop (100 x 40 ms = 4 s)")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--background", default="median", choices=["median", "median_rect", "none"])
+    ap.add_argument("--background", default="median", choices=["median", "median_rect", "pcen", "none"])
     args = ap.parse_args()
     bdata.BACKGROUND = args.background
 
