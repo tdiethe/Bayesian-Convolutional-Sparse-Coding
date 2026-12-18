@@ -7,8 +7,10 @@
   matching window of the query exceeds a threshold.  We report the label-free top-1 rule and a
   threshold chosen by 5-fold cross-validation over examples (which uses labels of the other folds).
   Scored with the benchmark's per-example set F1 (empty vs empty = 1) and exact-set accuracy.
-* Tier 2 presence (mammal / insect): logistic-regression probe on clip features, 5-fold stratified
-  cross-validation (uses labels; audio-language models are evaluated zero-shot on these).
+* Tier 2 presence (mammal / insect): L2 logistic-regression probe on clip features, 5-fold stratified
+  cross-validation (uses labels; audio-language models are evaluated zero-shot on these).  The L2 strength
+  alpha is chosen inside each outer training fold by an inner 5-fold CV (AUC) over PROBE_ALPHAS, so the test
+  fold never influences it (``--probe-alpha 10`` restores the earlier fixed setting).
 
 Every protocol is run with the CSC posterior features and with a non-learned baseline (per-band
 mean/std/max of the same log-mel input), so the table isolates what the sparse code adds.
@@ -31,7 +33,7 @@ from pathlib import Path
 
 import numpy as np
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import StratifiedKFold, cross_val_predict
+from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.metrics import roc_auc_score
 
 from bcsc.features import POOL_BLOCKS, Standardizer, encode, logmel_stats, temporal_pool
@@ -225,16 +227,28 @@ def eval_detection(df, fz: Featurizer, seed: int = 0) -> dict:
     return out
 
 
+PROBE_ALPHAS = [1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0]
+PROBE_ALPHA: float | None = None  # None: nested CV over PROBE_ALPHAS; a number: fixed alpha
+
+
 def eval_presence(df, fz: Featurizer, seed: int = 0) -> dict:
     paths = [ps[0] for ps in df.audio_paths]
     fz.prepare(paths)
     X = np.stack([fz.clip(p) for p in paths])
     X = Standardizer().fit(X)(X) * fz.weights  # label-free, as for the other protocols
     y = (df.answer.str.lower().str.startswith("yes")).to_numpy().astype(int)
-    clf = LogisticRegression(alpha=10.0, max_iter=5000)
-    proba = cross_val_predict(clf, X, y, cv=StratifiedKFold(5, shuffle=True, random_state=seed),
-                              method="predict_proba")[:, 1]
-    return {"accuracy": float(np.mean((proba > 0.5) == y)), "auc": float(roc_auc_score(y, proba)), "n": len(y)}
+    if PROBE_ALPHA is not None:
+        clf = LogisticRegression(alpha=PROBE_ALPHA, max_iter=5000)
+    else:  # alpha chosen by an inner CV on each outer training fold only
+        clf = GridSearchCV(LogisticRegression(max_iter=5000), {"alpha": PROBE_ALPHAS}, scoring="roc_auc",
+                           cv=StratifiedKFold(5, shuffle=True, random_state=seed + 1))
+    proba, alphas = np.zeros(len(y)), []
+    for tr, te in StratifiedKFold(5, shuffle=True, random_state=seed).split(X, y):
+        fit = clf.fit(X[tr], y[tr])
+        proba[te] = fit.predict_proba(X[te])[:, 1]
+        alphas.append(float(PROBE_ALPHA if PROBE_ALPHA is not None else fit.best_params_["alpha"]))
+    return {"accuracy": float(np.mean((proba > 0.5) == y)), "auc": float(roc_auc_score(y, proba)), "n": len(y),
+            "alpha": alphas}
 
 
 def main() -> None:
@@ -249,13 +263,17 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=Path("results/beans_next.json"))
     ap.add_argument("--background", default=bdata.BACKGROUND, choices=["median", "median_rect", "none"],
                     help="front-end background removal applied to the cached raw log-mels")
+    ap.add_argument("--probe-alpha", type=float, default=None,
+                    help="fixed L2 strength of the presence probe (default: nested CV over PROBE_ALPHAS)")
     args = ap.parse_args()
     bdata.BACKGROUND = args.background
+    global PROBE_ALPHA
+    PROBE_ALPHA = args.probe_alpha
 
     df = load_metadata(args.root)
     model = BayesianCSC.load(args.model) if any(not m.startswith("logmel") for m in args.methods) else None
     cache_dir = None if args.no_code_cache or model is None else args.root / "codes" / f"{args.model.stem}_{args.background}"
-    results: dict = {"background": args.background, "tasks": {}}
+    results: dict = {"background": args.background, "probe_alpha": args.probe_alpha or "nested", "tasks": {}}
     if model is not None:
         results.update(model=str(args.model), K=model.K, L=model.L, prior=model.prior,
                        atom_lens=sorted(set(model.Lk.tolist())))
