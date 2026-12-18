@@ -1,0 +1,34 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[logmel] crow-4way (200 examples)
+    {"accuracy": 0.4, "n": 200, "chance": 0.25}
+[logmel] giant-otter-4way (200 examples)
+    {"accuracy": 0.6, "n": 200, "chance": 0.25}
+[logmel] zebra-4way (40 examples)
+    {"accuracy": 0.45, "n": 40, "chance": 0.25}
+[logmel] unseen-species-4way (200 examples)
+    {"accuracy": 0.495, "n": 200, "chance": 0.25}
+[logmel] gibbon-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.545, "exact_set_accuracy": 0.545}, "top1": {"f1": 0.135, "exact_set_accuracy": 0.135}, "cv_threshold": {"f1": 0.525, "exact_set_accuracy": 0.525}}
+[logmel] dcase-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.45, "exact_set_accuracy": 0.45}, "top1": {"f1": 0.29833333333333334, "exact_set_accuracy": 0.27}, "cv_threshold": {"f1": 0.43, "exact_set_accuracy": 0.43}}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7321428571428571, "auc": 0.7902383609693877, "n": 448}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7751572327044025, "auc": 0.8593014516830823, "n": 636}
+[both] crow-4way (200 examples)
+    {"accuracy": 0.45, "n": 200, "chance": 0.25}
+[both] giant-otter-4way (200 examples)
+    {"accuracy": 0.575, "n": 200, "chance": 0.25}
+[both] zebra-4way (40 examples)
+    {"accuracy": 0.525, "n": 40, "chance": 0.25}
+[both] unseen-species-4way (200 examples)
+    {"accuracy": 0.5, "n": 200, "chance": 0.25}
+[both] gibbon-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.545, "exact_set_accuracy": 0.545}, "top1": {"f1": 0.115, "exact_set_accuracy": 0.115}, "cv_threshold": {"f1": 0.53, "exact_set_accuracy": 0.53}}
+[both] dcase-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.45, "exact_set_accuracy": 0.45}, "top1": {"f1": 0.325, "exact_set_accuracy": 0.3}, "cv_threshold": {"f1": 0.47, "exact_set_accuracy": 0.46}}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.71875, "auc": 0.8034717793367347, "n": 448}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8160377358490566, "auc": 0.8823128040821171, "n": 636}
+wrote results/beans_next_k64_l32_pcen_s2_pcenstats.json

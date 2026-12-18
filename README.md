@@ -556,6 +556,50 @@ How to read this honestly:
 * The greedy E-step is deterministic but schedule-dependent. A change of kernel schedule moved crow-4way
   from 0.515 to 0.480 with the same dictionary, so treat ±0.03 as the inference-noise floor too.
 
+### PCEN front end
+
+Per-channel energy normalisation (PCEN; Wang et al., 2017) replaces the log with an adaptive gain. Each mel band is
+divided by a smoothed running estimate of its own level (time constant 0.4 s) and then root-compressed:
+PCEN = (E / (ε + M)^0.98 + 2)^0.5 − 2^0.5. The parameters and the int32 input scaling are librosa's defaults.
+PCEN is popular in bioacoustics because stationary background and slow level changes map to ~0 while onsets stand
+out. It is computed from the cached log power (mel magnitude = exp(S / 2)), so no audio is re-downloaded
+(`--background pcen`, `bcsc.frontend.pcen`; the IIR matches a direct loop to 2·10⁻⁷). The per-band median is
+then removed. Compared with the median front end, the background is much tighter and the positive tail heavier:
+the middle 80% of values lie in [−0.15, 0.22] (median front end [−1.12, 1.51]), and the skew is 5.0 vs 2.0.
+
+Same configuration as the main table (K = 64, L = 32, 8.3 h corpus, 300 batches), seeds 0–2, compared with the log-mel
+seeds `v2`, `s1`, `s2`. "+ log-mel" always means the standard log-mel statistics (`--baseline-background median`),
+so only the code's front end changes. Training took 521–569 s. Encoding ran at 88–94× real time.
+
+| Features (3 seeds) | 4-way mean | excl. zebra | zebra (n=40) | gibbon F1 | dcase F1 | mammal AUC | insect AUC |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| BCSC, log-mel | 0.496 ± 0.007 | 0.509 ± 0.015 | 0.458 ± 0.029 | 0.538 ± 0.003 | **0.483 ± 0.008** | **0.831 ± 0.010** | 0.872 ± 0.019 |
+| BCSC, PCEN | **0.504 ± 0.019** | **0.514 ± 0.005** | **0.475 ± 0.075** | 0.538 ± 0.008 | 0.471 ± 0.030 | 0.817 ± 0.017 | **0.875 ± 0.006** |
+| BCSC, log-mel + log-mel stats | 0.530 ± 0.005 | 0.526 ± 0.012 | 0.542 ± 0.038 | 0.538 ± 0.006 | **0.484 ± 0.022** | **0.831 ± 0.006** | **0.897 ± 0.011** |
+| BCSC, PCEN + log-mel stats | **0.541 ± 0.015** | **0.532 ± 0.017** | **0.567 ± 0.014** | 0.540 ± 0.000 | 0.468 ± 0.025 | 0.810 ± 0.018 | 0.896 ± 0.003 |
+| BCSC, PCEN + PCEN stats | 0.520 ± 0.011 | 0.516 ± 0.009 | 0.533 ± 0.014 | 0.535 ± 0.005 | 0.465 ± 0.005 | 0.818 ± 0.014 | 0.888 ± 0.006 |
+| log-mel stats (baseline) | 0.512 | 0.475 | 0.625 | 0.530 | 0.425 | 0.801 | 0.881 |
+| PCEN stats | 0.486 | 0.498 | 0.450 | 0.525 | 0.430 | 0.790 | 0.859 |
+
+* **PCEN does not clearly help.** For the code alone it is a wash: matching excluding zebra 0.514 vs 0.509, insect AUC
+  0.875 vs 0.872, but mammal AUC −0.014 and dcase F1 −0.012. With log-mel statistics the 4-way mean is +0.011
+  (0.541 vs 0.530), and +0.006 excluding zebra. The paired per-seed differences excluding zebra are +0.017, +0.011 and −0.008.
+  Seed 0 alone looked like a gain (+0.031 on the 4-way mean); the other two seeds removed most of it. Mammal AUC is
+  lower with PCEN on average (0.810 vs 0.831). Every gap is under one standard error.
+* **As a hand-crafted baseline, PCEN statistics are worse than log-mel statistics** (0.486 vs 0.512 on the 4-way mean,
+  −0.022 insect AUC), though better excluding zebra (0.498 vs 0.475). Pairing PCEN codes with PCEN statistics is worse than
+  pairing them with log-mel statistics (0.520 vs 0.541). Part of the complementarity of code and statistics comes
+  from the log statistics keeping absolute level, which PCEN normalises away.
+* **A plausible reason (not tested).** The median front end already removes each band's stationary level per clip.
+  PCEN's extra adaptation (a 0.4 s running gain) mainly helps with slowly varying background, which may matter less
+  for these short, mostly focal clips, so the code ends up encoding much the same events.
+
+Conclusion: PCEN with standard parameters is not a better front end for this model on these tasks. The main table keeps
+the median front end. Parameters tuned for bioacoustics (e.g. a longer time constant or a smaller power) were not tried.
+Raw numbers: `results/beans_next_k64_l32_pcen{,_s1,_s2}.json` (code on PCEN, log-mel statistics) and
+`results/beans_next_k64_l32_pcen{,_s1,_s2}_pcenstats.json` (PCEN statistics), with matching `results/eval_*.log`,
+`models/train_k64_l32_pcen*.log` and models.
+
 ## Usage
 
 ```python
@@ -657,6 +701,16 @@ done
 PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --clips results/pretrain_clips_40h.txt --batches 1430 --forget-memory 1000 --out models/bcsc_k64_l32_median_40h_b1430_mem1000.npz
 ```
 
+PCEN front end (K = 64, L = 32, 8.3 h; the code on PCEN, the baseline statistics on the median log-mel):
+
+```bash
+for s in 0 1 2; do
+  n=k64_l32_pcen$([ $s = 0 ] || echo _s$s)
+  PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background pcen --clips results/pretrain_clips_8h.txt --seed $s --out models/bcsc_$n.npz
+  PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background pcen --baseline-background median --model models/bcsc_$n.npz --out results/beans_next_$n.json
+done
+```
+
 Second-layer CSC pooling on the 39.6 h multi-scale dictionaries (layer 2 trained on the 8.3 h clips; ~5 min each):
 
 ```bash
@@ -685,7 +739,7 @@ default; set `HF_TOKEN` if Hugging Face throttles them.
 ```
 bcsc/model.py        BayesianCSC: priors, E-steps (greedy CAVI / CG-ARD), ELBOs, online dictionary learning
 bcsc/_kernels.py     numba kernels: windowed greedy CAVI and the sequential CAVI reference
-bcsc/frontend.py     waveform -> log-mel; background removal (median / median_rect / none)
+bcsc/frontend.py     waveform -> log-mel; background removal (median / median_rect / pcen / none)
 bcsc/features.py     chunked batch encoding, global and temporal posterior pooling, log-mel baseline features
 bcsc/hierarchy.py    second CSC layer on the layer-1 code (learned pooling): input map, save/load
 benchmarks/          BEANS-Next download/featurisation, training, evaluation, held-out fit, efficiency benchmark
@@ -700,7 +754,9 @@ models/, results/    trained dictionaries (unrectified and rectified front ends)
   (6 atoms) with atoms longer than the truth and annealing recovers most true atoms at cosine ≥ 0.93.
   Across 5 seeds the worst-recovered atom scored 0.72–0.87. Split/merge moves or atom re-seeding from residuals would help.
 * **Front end.** The unrectified front end helps, but log-power background is still skewed (a heavier
-  negative tail, hence the −3 floor). PCEN or a heavy-tailed (Student-t) likelihood are the next things to try.
+  negative tail, hence the −3 floor). PCEN with standard parameters (3 seeds) does not clearly help: +0.006 on matching
+  excluding zebra with log-mel statistics, −0.02 mammal AUC. A heavy-tailed (Student-t) likelihood or bioacoustic PCEN
+  parameters are still untried.
 * **Neither bigger dictionaries, temporal pooling nor 4.8× more training data (39.6 h) clearly pay** (see above),
   and retraining with another seed moves results by about ±0.03. Report averages over several dictionary seeds.
   Multi-scale atoms help only in combination with log-mel: +0.020 on the 4-way mean, consistent over 3 seeds
