@@ -93,6 +93,21 @@ def test_dictionary_learning_recovers_atoms():
     assert match.mean() > 0.9 and match.min() > 0.85, match
 
 
+def test_slow_forgetting_m_step_recovers_atoms():
+    # the growing-memory M-step only changes the weights of past statistics after annealing; it should
+    # recover the true atoms about as well as the default forgetting factor (same data and seeds; recovery
+    # is non-convex and varies by ~0.03 between seeds, so compare averages over 3 seeds)
+    sigs, D = make_data(n=60, seed=4)
+    match = {None: [], 1000: []}
+    for fm in match:
+        for seed in range(3):
+            m = BayesianCSC(n_atoms=6, atom_len=18, seed=seed)
+            m.fit(sigs, crop=300, batch_size=16, n_batches=80, forget_memory=fm, verbose=False)
+            match[fm].append(atom_match(m.D, D))
+    slow, default = np.array(match[1000]), np.array(match[None])
+    assert slow.mean() > default.mean() - 0.02 and slow.min() > 0.75, match
+
+
 # ------------------------------------------------------------------ multi-scale (mixed-length) atoms
 def make_mixed_data(lens=(6, 6, 16, 16), n=60, C=8, N=300, active=6, noise=0.05, seed=1):
     rng = np.random.default_rng(seed)
@@ -181,3 +196,35 @@ def test_mixed_length_dictionary_learning_recovers_atoms():
     assert np.all(m.D[~np.broadcast_to(m.support[:, None, :], m.D.shape)] == 0)  # support kept by the M-step
     match = atom_match(m.D, D)
     assert (match > 0.95).sum() >= 3 and match.min() > 0.8, match
+
+
+# ------------------------------------------------------------------ second layer (learned pooling)
+def test_layer2_input_and_roundtrip(tmp_path):
+    from bcsc.hierarchy import layer2_input, load_layer2, save_layer2
+
+    E = np.zeros((3, 10), np.float32)
+    E[1, 4:6] = 8.0  # atom 1 fires in bin 1 (frames 4-7) only
+    X = layer2_input({"Ez2": E}, hop=4)
+    assert X.shape == (3, 3)  # ceil(10 / 4) bins, zero-padded
+    assert np.allclose(X[[0, 2]], 0) and X[1, 1] > 0 and X[1, 0] == 0 and X[1, 2] == 0
+    assert np.isclose(X[1, 1], np.log(1e-3 + 4.0) - np.log(1e-3))  # mean energy 16 / 4 frames, minus median
+    m = BayesianCSC(n_atoms=2, atom_len=3, seed=0)
+    m.init_dictionary([np.random.default_rng(0).standard_normal((3, 20)).astype(np.float32)])
+    save_layer2(m, 4, tmp_path / "l2.npz")
+    m2, hop = load_layer2(tmp_path / "l2.npz")
+    assert hop == 4 and np.array_equal(m2.D, m.D)
+
+
+# ------------------------------------------------------------------ PCEN front end
+def test_pcen_adaptive_gain():
+    from bcsc.frontend import pcen, remove_background
+
+    rng = np.random.default_rng(0)
+    S = np.log(1e-6) + 0.1 * rng.standard_normal((4, 600))  # stationary background (log power)
+    S[:, 300:303] += 6.0  # a 30 ms onset, ~400x the background power
+    P = pcen(S)
+    assert P[:, 300].min() > 5 * np.abs(P[:, 100:290]).max()  # the onset stands out
+    loud = pcen(S + np.log(100.0))  # +20 dB level change: the adaptive gain cancels most of it
+    assert np.abs(np.median(loud[:, :290]) - np.median(P[:, :290])) < 0.2 * np.median(P[:, :290]) + 1e-3
+    Q = remove_background(S, "pcen")
+    assert np.allclose(np.median(Q, axis=1), 0, atol=1e-6) and Q.dtype == np.float32

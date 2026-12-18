@@ -1,0 +1,156 @@
+{
+ "background": "median",
+ "tasks": {
+  "crow-4way": {
+   "bcsc": {
+    "accuracy": 0.46,
+    "n": 200,
+    "chance": 0.25
+   },
+   "both": {
+    "accuracy": 0.495,
+    "n": 200,
+    "chance": 0.25
+   }
+  },
+  "giant-otter-4way": {
+   "bcsc": {
+    "accuracy": 0.505,
+    "n": 200,
+    "chance": 0.25
+   },
+   "both": {
+    "accuracy": 0.55,
+    "n": 200,
+    "chance": 0.25
+   }
+  },
+  "zebra-4way": {
+   "bcsc": {
+    "accuracy": 0.525,
+    "n": 40,
+    "chance": 0.25
+   },
+   "both": {
+    "accuracy": 0.575,
+    "n": 40,
+    "chance": 0.25
+   }
+  },
+  "unseen-species-4way": {
+   "bcsc": {
+    "accuracy": 0.575,
+    "n": 200,
+    "chance": 0.25
+   },
+   "both": {
+    "accuracy": 0.59,
+    "n": 200,
+    "chance": 0.25
+   }
+  },
+  "gibbon-fewshot-detection-balanced": {
+   "bcsc": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.545,
+     "exact_set_accuracy": 0.545
+    },
+    "top1": {
+     "f1": 0.105,
+     "exact_set_accuracy": 0.105
+    },
+    "cv_threshold": {
+     "f1": 0.54,
+     "exact_set_accuracy": 0.54
+    }
+   },
+   "both": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.545,
+     "exact_set_accuracy": 0.545
+    },
+    "top1": {
+     "f1": 0.145,
+     "exact_set_accuracy": 0.145
+    },
+    "cv_threshold": {
+     "f1": 0.54,
+     "exact_set_accuracy": 0.54
+    }
+   }
+  },
+  "dcase-fewshot-detection-balanced": {
+   "bcsc": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.45,
+     "exact_set_accuracy": 0.45
+    },
+    "top1": {
+     "f1": 0.30833333333333335,
+     "exact_set_accuracy": 0.29
+    },
+    "cv_threshold": {
+     "f1": 0.5166666666666666,
+     "exact_set_accuracy": 0.495
+    }
+   },
+   "both": {
+    "n": 200,
+    "always_none": {
+     "f1": 0.45,
+     "exact_set_accuracy": 0.45
+    },
+    "top1": {
+     "f1": 0.3,
+     "exact_set_accuracy": 0.285
+    },
+    "cv_threshold": {
+     "f1": 0.5116666666666666,
+     "exact_set_accuracy": 0.495
+    }
+   }
+  },
+  "mammal-presence": {
+   "bcsc": {
+    "accuracy": 0.7633928571428571,
+    "auc": 0.8225247130102041,
+    "n": 448
+   },
+   "both": {
+    "accuracy": 0.7477678571428571,
+    "auc": 0.8273477359693877,
+    "n": 448
+   }
+  },
+  "insect-presence": {
+   "bcsc": {
+    "accuracy": 0.7751572327044025,
+    "auc": 0.8626241050591352,
+    "n": 636
+   },
+   "both": {
+    "accuracy": 0.8113207547169812,
+    "auc": 0.8957814168743324,
+    "n": 636
+   }
+  }
+ },
+ "model": "models/bcsc_k64_ms8-64_median_s2.npz",
+ "K": 64,
+ "L": 64,
+ "prior": "spike_slab",
+ "atom_lens": [
+  8,
+  16,
+  32,
+  64
+ ],
+ "encode_speed": {
+  "audio_hours": 18.654619444444446,
+  "encode_seconds": 781.9657464027405,
+  "realtime_factor": 85.88180532067952
+ }
+}

@@ -1,0 +1,35 @@
+4763 clips, 39.56 h of audio
+multi-scale atoms: 16 each of lengths [8, 16, 32, 64]
+  batch    0  tau 0.100  E[beta]-SNR   4.0 dB  active 0.0007  dead 0
+  batch   10  tau 0.117  E[beta]-SNR   5.2 dB  active 0.0013  dead 0
+  batch   20  tau 0.136  E[beta]-SNR   5.4 dB  active 0.0016  dead 0
+  batch   30  tau 0.158  E[beta]-SNR   5.5 dB  active 0.0022  dead 0
+  batch   40  tau 0.185  E[beta]-SNR   6.8 dB  active 0.0026  dead 0
+  batch   50  tau 0.215  E[beta]-SNR   6.5 dB  active 0.0024  dead 0
+  batch   60  tau 0.251  E[beta]-SNR   7.1 dB  active 0.0032  dead 0
+  batch   70  tau 0.293  E[beta]-SNR   5.4 dB  active 0.0038  dead 0
+  batch   80  tau 0.341  E[beta]-SNR   6.7 dB  active 0.0050  dead 0
+  batch   90  tau 0.398  E[beta]-SNR   6.1 dB  active 0.0048  dead 0
+  batch  100  tau 0.464  E[beta]-SNR   6.8 dB  active 0.0066  dead 0
+  batch  110  tau 0.541  E[beta]-SNR   6.0 dB  active 0.0064  dead 0
+  batch  120  tau 0.631  E[beta]-SNR   6.1 dB  active 0.0079  dead 0
+  batch  130  tau 0.736  E[beta]-SNR   7.4 dB  active 0.0109  dead 0
+  batch  140  tau 0.858  E[beta]-SNR   6.0 dB  active 0.0109  dead 2
+  batch  150  tau 1.000  E[beta]-SNR   6.8 dB  active 0.0147  dead 0
+  batch  160  tau 1.000  E[beta]-SNR   8.6 dB  active 0.0161  dead 0
+  batch  170  tau 1.000  E[beta]-SNR   7.1 dB  active 0.0147  dead 0
+  batch  180  tau 1.000  E[beta]-SNR   6.8 dB  active 0.0151  dead 0
+  batch  190  tau 1.000  E[beta]-SNR   7.4 dB  active 0.0162  dead 0
+  batch  200  tau 1.000  E[beta]-SNR   7.3 dB  active 0.0166  dead 0
+  batch  210  tau 1.000  E[beta]-SNR   7.7 dB  active 0.0166  dead 0
+  batch  220  tau 1.000  E[beta]-SNR   8.8 dB  active 0.0164  dead 0
+  batch  230  tau 1.000  E[beta]-SNR   7.0 dB  active 0.0160  dead 0
+  batch  240  tau 1.000  E[beta]-SNR   7.2 dB  active 0.0167  dead 0
+  batch  250  tau 1.000  E[beta]-SNR   6.4 dB  active 0.0163  dead 0
+  batch  260  tau 1.000  E[beta]-SNR   7.6 dB  active 0.0160  dead 0
+  batch  270  tau 1.000  E[beta]-SNR   6.9 dB  active 0.0163  dead 0
+  batch  280  tau 1.000  E[beta]-SNR   6.6 dB  active 0.0176  dead 0
+  batch  290  tau 1.000  E[beta]-SNR   8.8 dB  active 0.0183  dead 0
+  batch  299  tau 1.000  E[beta]-SNR   7.4 dB  active 0.0181  dead 0
+trained in 563s
+saved models/bcsc_k64_ms8-64_median_40h_b300_seed2.npz

@@ -30,7 +30,10 @@ def main() -> None:
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--crop", type=int, default=400)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--background", default=bdata.BACKGROUND, choices=["median", "median_rect", "none"],
+    ap.add_argument("--forget-memory", type=float, default=None,
+                    help="after annealing, grow the M-step memory by one batch per batch up to this many batches "
+                         "(default: fixed forgetting factor 0.9, i.e. ~10 batches)")
+    ap.add_argument("--background", default=bdata.BACKGROUND, choices=["median", "median_rect", "pcen", "none"],
                     help="front-end background removal applied to the cached raw log-mels")
     args = ap.parse_args()
     bdata.BACKGROUND = args.background
@@ -45,7 +48,10 @@ def main() -> None:
         print(f"multi-scale atoms: {args.atoms // len(args.atom_lens)} each of lengths {args.atom_lens}")
     model = BayesianCSC(args.atoms, lens, prior=args.prior, seed=args.seed)
     t0 = time.time()
-    model.fit(specs, crop=args.crop, batch_size=args.batch_size, n_batches=args.batches)
+    if args.forget_memory:
+        print(f"M-step memory grows to {args.forget_memory:g} batches after annealing")
+    model.fit(specs, crop=args.crop, batch_size=args.batch_size, n_batches=args.batches,
+              forget_memory=args.forget_memory)
     print(f"trained in {time.time() - t0:.0f}s")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     model.save(args.out)
