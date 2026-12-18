@@ -22,8 +22,11 @@ GROUPS = {
     "multi-scale, 39.6 h": ["k64_ms8-64_median_40h_b300", "k64_ms8-64_median_40h_b300_seed1",
                             "k64_ms8-64_median_40h_b300_seed2"],
     "L=64, 8.3 h": ["k64_l64_median", "k64_l64_median_s1", "k64_l64_median_s2"],
-    "K=128, 8.3 h": ["k128_l32_median"],
-    "K=128, 39.6 h": ["k128_l32_median_40h"],
+    "K=128, 8.3 h": ["k128_l32_median", "k128_l32_median_s1", "k128_l32_median_s2"],
+    "K=128, 39.6 h": ["k128_l32_median_40h_b400", "k128_l32_median_40h_b400_seed1", "k128_l32_median_40h_b400_seed2"],
+    "K=128, 39.6 h, 1910 batches": ["k128_l32_median_40h"],
+    "K=128 multi-scale, 39.6 h": ["k128_ms8-64_median_40h_b400", "k128_ms8-64_median_40h_b400_seed1",
+                                  "k128_ms8-64_median_40h_b400_seed2"],
 }
 
 
@@ -45,6 +48,9 @@ def main() -> None:
     for method, suffix in [("bcsc", ""), ("both", " + log-mel")]:
         for rule, label in [("top1", "top-1"), ("cv_threshold_macro", "CV threshold")]:
             for g, stems in GROUPS.items():
+                stems = [s for s in stems if (DIR / f"{s}.json").exists()]
+                if not stems:
+                    continue
                 res = [json.load(open(DIR / f"{s}.json"))["tasks"] for s in stems]
                 print(f"| {g}{suffix}, {label} | {len(stems)} | " + " | ".join(
                     cell([r[t][method][rule]["macro_f1"] for r in res]) for t in TASKS.values()) + " |")

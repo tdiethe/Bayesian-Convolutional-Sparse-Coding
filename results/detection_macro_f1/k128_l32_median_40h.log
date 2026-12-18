@@ -1,8 +1,8 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
 [bcsc] gibbon-fewshot-detection-balanced (200 examples)
     {"n": 200, "always_none": {"macro_f1": 0.0, "f1": 0.545, "exact_set_accuracy": 0.545}, "always_all": {"macro_f1": 0.2274823356417284, "f1": 0.2275, "exact_set_accuracy": 0.0}, "top1": {"macro_f1": 0.1604756596060944, "f1": 0.15, "exact_set_accuracy": 0.15}, "cv_threshold": {"macro_f1": 0.0, "f1": 0.535, "exact_set_accuracy": 0.535}, "cv_threshold_macro": {"macro_f1": 0.22475650964023056, "f1": 0.28, "exact_set_accuracy": 0.115}}
 [bcsc] dcase-fewshot-detection-balanced (200 examples)
     {"n": 200, "always_none": {"macro_f1": 0.0, "f1": 0.45, "exact_set_accuracy": 0.45}, "always_all": {"macro_f1": 0.2689877403410519, "f1": 0.23923809523809525, "exact_set_accuracy": 0.0}, "top1": {"macro_f1": 0.40319569460343085, "f1": 0.31666666666666665, "exact_set_accuracy": 0.295}, "cv_threshold": {"macro_f1": 0.26491674375578167, "f1": 0.4483333333333333, "exact_set_accuracy": 0.42}, "cv_threshold_macro": {"macro_f1": 0.38711512717536817, "f1": 0.428, "exact_set_accuracy": 0.315}}
-    encoding: {"audio_hours": 0.5157666666666666, "encode_seconds": 23.997058391571045, "realtime_factor": 77.37448355970938}
 [both] gibbon-fewshot-detection-balanced (200 examples)
     {"n": 200, "always_none": {"macro_f1": 0.0, "f1": 0.545, "exact_set_accuracy": 0.545}, "always_all": {"macro_f1": 0.2274823356417284, "f1": 0.2275, "exact_set_accuracy": 0.0}, "top1": {"macro_f1": 0.18296157119686532, "f1": 0.165, "exact_set_accuracy": 0.165}, "cv_threshold": {"macro_f1": 0.047058823529411764, "f1": 0.545, "exact_set_accuracy": 0.535}, "cv_threshold_macro": {"macro_f1": 0.25434343434343437, "f1": 0.2608333333333333, "exact_set_accuracy": 0.045}}
 [both] dcase-fewshot-detection-balanced (200 examples)

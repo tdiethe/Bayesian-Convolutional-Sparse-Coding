@@ -1,0 +1,22 @@
+[bcsc] gibbon-fewshot-detection-balanced (200 examples)
+  encoded 40/310 pieces  (2s)
+  encoded 80/310 pieces  (4s)
+  encoded 120/310 pieces  (6s)
+  encoded 160/310 pieces  (8s)
+  encoded 200/310 pieces  (11s)
+  encoded 240/310 pieces  (13s)
+  encoded 280/310 pieces  (15s)
+  encoded 310/310 pieces  (17s)
+    {"n": 200, "always_none": {"macro_f1": 0.0, "f1": 0.545, "exact_set_accuracy": 0.545}, "always_all": {"macro_f1": 0.2274823356417284, "f1": 0.2275, "exact_set_accuracy": 0.0}, "top1": {"macro_f1": 0.14061162337024405, "f1": 0.12, "exact_set_accuracy": 0.12}, "cv_threshold": {"macro_f1": 0.0, "f1": 0.54, "exact_set_accuracy": 0.54}, "cv_threshold_macro": {"macro_f1": 0.24821913939779025, "f1": 0.26499999999999996, "exact_set_accuracy": 0.065}}
+[bcsc] dcase-fewshot-detection-balanced (200 examples)
+  encoded 81/321 pieces  (2s)
+  encoded 162/321 pieces  (4s)
+  encoded 243/321 pieces  (6s)
+  encoded 321/321 pieces  (8s)
+    {"n": 200, "always_none": {"macro_f1": 0.0, "f1": 0.45, "exact_set_accuracy": 0.45}, "always_all": {"macro_f1": 0.2689877403410519, "f1": 0.23923809523809525, "exact_set_accuracy": 0.0}, "top1": {"macro_f1": 0.40631667720851783, "f1": 0.31666666666666665, "exact_set_accuracy": 0.295}, "cv_threshold": {"macro_f1": 0.2996173469387755, "f1": 0.475, "exact_set_accuracy": 0.46}, "cv_threshold_macro": {"macro_f1": 0.39990763347615077, "f1": 0.4108333333333333, "exact_set_accuracy": 0.3}}
+    encoding: {"audio_hours": 0.5157666666666666, "encode_seconds": 24.316035270690918, "realtime_factor": 76.35948785771117}
+[both] gibbon-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"macro_f1": 0.0, "f1": 0.545, "exact_set_accuracy": 0.545}, "always_all": {"macro_f1": 0.2274823356417284, "f1": 0.2275, "exact_set_accuracy": 0.0}, "top1": {"macro_f1": 0.17738955231215292, "f1": 0.165, "exact_set_accuracy": 0.165}, "cv_threshold": {"macro_f1": 0.0, "f1": 0.54, "exact_set_accuracy": 0.54}, "cv_threshold_macro": {"macro_f1": 0.269742755354072, "f1": 0.31166666666666665, "exact_set_accuracy": 0.125}}
+[both] dcase-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"macro_f1": 0.0, "f1": 0.45, "exact_set_accuracy": 0.45}, "always_all": {"macro_f1": 0.2689877403410519, "f1": 0.23923809523809525, "exact_set_accuracy": 0.0}, "top1": {"macro_f1": 0.3949841237865009, "f1": 0.30833333333333335, "exact_set_accuracy": 0.29}, "cv_threshold": {"macro_f1": 0.20834765625668045, "f1": 0.5083333333333333, "exact_set_accuracy": 0.495}, "cv_threshold_macro": {"macro_f1": 0.374804442868959, "f1": 0.4065, "exact_set_accuracy": 0.315}}
+wrote results/detection_macro_f1/k128_ms8-64_median_40h_b400_seed1.json
