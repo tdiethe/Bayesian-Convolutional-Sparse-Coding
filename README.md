@@ -650,8 +650,44 @@ Mean within-example rank of the true reference: 1.81 ± 0.15 / 1.85 ± 0.07 (cha
   check with 2 atoms × 64 frames on the L=32 v2 dictionary collapsed: ELBO-gain AUC for A 0.44, per-letter CFAR
   0.10. That configuration was not tuned further: choosing it on this task would be tuning on the evaluation set.
 
-Not tried yet: DTW over code sequences, adapting against the background clip (fit the new atoms to explain the
-references *better than* the background), and separating the three call types. With 8 and 4 positives, gains on
+**Adapting against the background** (`--background-atoms 8`; results `results/detection_refcond/*_bg8.*`):
+
+1. Before any reference is seen, fit 8 atoms (length 32, 20 VB-EM iterations, generic atoms frozen) to a random
+   half (52) of the task's background clips, and freeze them.
+2. Seed the reference atoms from the residual under generic + background atoms, and fit them on top.
+3. Measure the evidence gain against generic + background atoms.
+
+Birds and insects that the background also contains should be explained away, so only reference-specific
+content can earn a gain. The other 52 background clips are the CFAR null, so the null is never scored with atoms
+fitted to it. Note that this null is half the size of the null in the table above (104 clips). All settings were
+fixed beforehand; this is a single configuration, not tuned.
+
+| Score | Answer rule | L=32 ×3, no bg atoms | L=32 ×3, 8 bg atoms | multi-scale ×3, no bg atoms | multi-scale ×3, 8 bg atoms |
+|---|---|---:|---:|---:|---:|
+| ELBO gain | per letter, CFAR 0.9 | 0.234 ± 0.013 | 0.227 ± 0.018 | 0.276 ± 0.009 | 0.262 ± 0.023 |
+| ELBO gain, jointly adapted pooled | shared, CFAR 0.9 | 0.224 ± 0.043 | 0.232 ± 0.016 | 0.250 ± 0.028 | 0.272 ± 0.005 |
+| ELBO gain, `maxz` pooled (post hoc) | shared, CFAR 0.9 | 0.296 ± 0.008 | 0.297 ± 0.026 | 0.314 ± 0.005 | 0.319 ± 0.011 |
+| ELBO gain, `maxz` pooled (post hoc) | shared, CV threshold | 0.293 ± 0.006 | 0.304 ± 0.021 | 0.305 ± 0.006 | 0.316 ± 0.011 |
+| new-atom energy, `maxz` pooled (post hoc) | shared, CFAR 0.9 | 0.276 ± 0.005 | 0.290 ± 0.020 | 0.291 ± 0.013 | 0.288 ± 0.011 |
+
+| Diagnostic (ELBO gain) | L=32, no bg | L=32, bg | multi-scale, no bg | multi-scale, bg |
+|---|---:|---:|---:|---:|
+| AUC for "A present" (per-letter score) | 0.733 ± 0.057 | 0.681 ± 0.048 | 0.793 ± 0.019 | 0.736 ± 0.030 |
+| AUC for "any present", jointly adapted | 0.673 ± 0.069 | 0.716 ± 0.028 | 0.731 ± 0.074 | 0.773 ± 0.006 |
+| AUC for "any present", `maxz` | 0.836 ± 0.018 | 0.839 ± 0.061 | 0.876 ± 0.017 | 0.890 ± 0.017 |
+| within-example rank of true reference (chance 2.0) | 1.81 ± 0.15 | 1.87 ± 0.15 | 1.85 ± 0.07 | 1.87 ± 0.04 |
+
+* **No clear effect.** Every macro-F1 change is within ±0.03 and within about one seed sd.
+* **What moves, moves the expected way, but only on pooled scores.** The jointly adapted pooled score improves
+  (AUC 0.67 → 0.72 and 0.73 → 0.77; the multi-scale seeds also agree more closely). That is what explaining away
+  should do: with background atoms present, the 12 joint atoms are spent less on the loud shared sounds.
+* **The per-letter score gets slightly worse** (AUC for A 0.73 → 0.68 and 0.79 → 0.74). Some gibbon energy in the
+  background clips (or call-like background) is absorbed by the background atoms, so a reference atom's gain on
+  real calls shrinks too.
+* **The best variant still does not beat the simpler detectors.** Multi-scale, `maxz`, CFAR scores 0.319 ± 0.011,
+  level with log-mel contrast (0.326) and reconstruction contrast (0.320 ± 0.001), which need no adaptation at all.
+
+Not tried yet: DTW over code sequences, and separating the three call types. With 8 and 4 positives, gains on
 B and C cannot be measured on this task.
 
 ### Front-end comparison
@@ -800,7 +836,8 @@ PYTHONPATH=. python -m benchmarks.beans_next.contrast_detection --out results/de
 PYTHONPATH=. python -m benchmarks.beans_next.contrast_table
 PYTHONPATH=. python -m benchmarks.beans_next.contrast_bootstrap
 for m in k64_l32_median_v2 k64_l32_median_s1 k64_l32_median_s2 k64_ms8-64_median k64_ms8-64_median_s1 k64_ms8-64_median_s2; do
-  PYTHONPATH=. python -m benchmarks.beans_next.ref_conditioned --model models/bcsc_$m.npz --out results/detection_refcond/$m.json; done
+  PYTHONPATH=. python -m benchmarks.beans_next.ref_conditioned --model models/bcsc_$m.npz --out results/detection_refcond/$m.json
+  PYTHONPATH=. python -m benchmarks.beans_next.ref_conditioned --background-atoms 8 --model models/bcsc_$m.npz --out results/detection_refcond/${m}_bg8.json; done
 ```
 
 Temporal pooling sweep:
