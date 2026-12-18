@@ -21,6 +21,12 @@ example (``letter`` rule); for the pooled score (``shared`` rule) to all referen
 and answer rules are those of contrast_detection.py (``*_maxz`` variants pool by the max over letters of
 null-standardised per-letter scores instead): CFAR 0.8/0.9/0.95 against the task's background clips
 scored with the same model (no labels), and a 5-fold CV threshold (labels).
+
+``--background-atoms N`` ("adapting against the background"): before any reference is seen, N atoms are fitted
+to a random half of the task's background clips and frozen. Reference atoms are then seeded from the residual
+under base + background atoms, and the gain is measured against base + background atoms. Content that the
+background also contains is explained away, so only what is specific to the reference can earn a gain. The
+held-out half of the background clips is the CFAR null, so the null is not scored with atoms fitted to it.
 """
 
 from __future__ import annotations
@@ -118,6 +124,10 @@ def main() -> None:
     ap.add_argument("--new-len", type=int, default=32)
     ap.add_argument("--n-iter", type=int, default=20)
     ap.add_argument("--win", type=int, default=50)
+    ap.add_argument("--background-atoms", type=int, default=0,
+                    help="first add this many atoms fitted to half of the task's background clips (frozen); the "
+                         "reference atoms then only gain where they explain more than the background does. The other "
+                         "half of the background clips is the CFAR null")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
     base = BayesianCSC.load(args.model)
@@ -126,9 +136,21 @@ def main() -> None:
     n_ref = N_REFS[args.task]
     ex = [roles(ps, n_ref) for ps in sub.audio_paths]
     bgs = sorted({b for _, b, _ in ex} - {None})
+    t0 = time.time()
+    n_bg_fit = 0
+    if args.background_atoms:
+        # deterministic split: even positions fit the background atoms, odd positions are the held-out null
+        order = np.random.default_rng(0).permutation(len(bgs))
+        bg_fit = [bgs[i] for i in order[::2]]
+        bgs = sorted(bgs[i] for i in order[1::2])
+        n_bg_fit = len(bg_fit)
+        K_generic = base.K
+        base = extend(base, [load_logmel(b, args.root) for b in bg_fit], args.background_atoms, args.new_len,
+                      args.n_iter)
+        print(f"  {args.background_atoms} background atoms fitted to {n_bg_fit} clips "
+              f"(model K {K_generic} -> {base.K})  {time.time() - t0:.0f}s", flush=True)
     targets = sorted({q for _, _, q in ex} | set(bgs))
     specs = {p: load_logmel(p, args.root) for p in targets}
-    t0 = time.time()
     base_sc = clip_scores(base, specs, base.K, args.win)
     # one extended dictionary per distinct reference set (single references for "letter", all for "shared")
     ref_sets = sorted({(r,) for refs, _, _ in ex for r in refs} | {tuple(refs) for refs, _, _ in ex})
@@ -140,7 +162,8 @@ def main() -> None:
         print(f"  reference set {i + 1}/{len(ref_sets)} ({len(rs)} clips)  {time.time() - t0:.0f}s", flush=True)
 
     res = {"model": str(args.model), "n_new": args.n_new, "new_len": args.new_len, "n_iter": args.n_iter,
-           "win": args.win, "n_reference_sets": len(ref_sets), "tasks": {args.task: {}}}
+           "win": args.win, "n_reference_sets": len(ref_sets), "background_atoms": args.background_atoms,
+           "n_background_fit": n_bg_fit, "n_background_null": len(bgs), "tasks": {args.task: {}}}
     for k, name in [(0, "elbo_gain"), (1, "new_atom_energy")]:
         S = np.array([[ext[(r,)][q][k] for r in refs] for refs, _, q in ex])
         S_null = np.array([[[ext[(r,)][b][k] for b in bgs] for r in refs] for refs, _, _ in ex])
