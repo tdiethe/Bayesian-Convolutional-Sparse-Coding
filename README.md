@@ -246,37 +246,40 @@ Raw numbers: `results/beans_next_k64_ms8-64_median.json` and `results/beans_next
 logs `results/eval_k64_ms8-64_*.log` and `models/train_k64_ms8-64_median.log`.
 
 **Seeds and a uniform L = 64 control.** Both dictionaries were retrained with seeds 1 and 2 (seed 0 is the
-table above; for L = 32 it is the `v2` model). A uniform L = 64 dictionary (seed 0) separates "longer atoms"
-from "mixed lengths". Mean ± standard deviation over the 3 seeds:
+table above; for L = 32 it is the `v2` model). A uniform L = 64 dictionary (seeds 0–2) separates "longer
+atoms" from "mixed lengths". Mean ± standard deviation over the 3 seeds:
 
 | Features | 4-way mean | mean excl. zebra | zebra (n=40) | dcase F1 | mammal AUC | insect AUC |
 |---|---:|---:|---:|---:|---:|---:|
 | BCSC L=32 | 0.496 ± 0.007 | 0.509 ± 0.015 | 0.458 ± 0.029 | 0.483 ± 0.008 | **0.831 ± 0.010** | **0.872 ± 0.019** |
 | BCSC multi-scale | 0.489 ± 0.024 | 0.519 ± 0.005 | 0.400 ± 0.109 | 0.491 ± 0.023 | 0.816 ± 0.005 | 0.870 ± 0.007 |
-| BCSC L=64 (1 seed) | 0.494 | 0.525 | 0.400 | 0.517 | 0.806 | 0.851 |
+| BCSC L=64 | 0.496 ± 0.050 | 0.523 ± 0.002 | 0.417 ± 0.201 | 0.486 ± 0.030 | 0.815 ± 0.024 | 0.851 ± 0.014 |
 | BCSC L=32 + log-mel | 0.530 ± 0.005 | 0.526 ± 0.012 | 0.542 ± 0.038 | 0.484 ± 0.022 | **0.831 ± 0.006** | **0.897 ± 0.011** |
 | BCSC multi-scale + log-mel | **0.550 ± 0.006** | **0.544 ± 0.003** | **0.567 ± 0.014** | 0.489 ± 0.033 | 0.824 ± 0.003 | 0.896 ± 0.005 |
-| BCSC L=64 + log-mel (1 seed) | 0.546 | 0.545 | 0.550 | 0.497 | 0.818 | 0.878 |
+| BCSC L=64 + log-mel | 0.543 ± 0.007 | 0.541 ± 0.004 | 0.550 ± 0.025 | 0.467 ± 0.034 | 0.825 ± 0.022 | 0.887 ± 0.008 |
 
 Gibbon F1 is 0.52–0.55 in every run and is left out. Training took 513–576 s for multi-scale, 592–598 s
-for L = 32 (seeds 1, 2) and 711 s for L = 64.
+for L = 32 (seeds 1, 2) and 634–711 s for L = 64.
 
 * **The combined gain is consistent across seeds.** Every multi-scale + log-mel seed (0.542–0.554) beats
   every L = 32 + log-mel seed (0.526–0.535) on the 4-way mean. The mean gap is +0.020. Seed-to-seed spread
   (±0.006) is much smaller than the test-sample error (±0.025 for the mean), so that error still dominates.
   The gain is real for this test set but modest.
 * **The seed-0 zebra drop was mostly seed noise.** Multi-scale zebra (features alone) ranges 0.325–0.525
-  over seeds, against 0.425–0.475 for L = 32. With log-mel, multi-scale is 0.550–0.575 on every seed.
-* **The matching gain comes from long atoms, not from mixing.** Uniform L = 64 matches multi-scale on
-  matching (0.546 vs 0.550 combined; 0.525 vs 0.519 alone, excluding zebra). But it loses presence: insect
-  AUC 0.851 alone and 0.878 combined, against 0.870 and 0.896 for multi-scale. Mixing lengths keeps the
-  long-atom matching gain without the presence cost, which fits the per-length ablation (short atoms carry
-  presence). L = 64 is a single seed, so its gaps of about 0.02 AUC are roughly at the noise floor. It is
-  also the slowest to train.
+  over seeds, against 0.425–0.475 for L = 32. L = 64 alone ranges 0.225–0.625, so zebra with BCSC features
+  alone says little about atom length. With log-mel, multi-scale is 0.550–0.575 on every seed.
+* **The matching gain comes from long atoms, not from mixing.** Over 3 seeds, uniform L = 64 matches
+  multi-scale on matching: 0.543 vs 0.550 combined, and 0.523 vs 0.519 alone excluding zebra. Both beat
+  L = 32. The difference is insect presence. Alone, L = 64 scores 0.851 ± 0.014, against 0.870 ± 0.007 for
+  multi-scale and 0.872 for L = 32; all three L = 64 seeds are below all three multi-scale seeds. With
+  log-mel the gap shrinks to 0.887 vs 0.896, which is within noise. Mammal AUC does not separate them.
+  So mixing lengths keeps the long-atom matching gain and, mainly for BCSC features alone, avoids an insect
+  presence cost. That fits the per-length ablation, where short atoms carry presence. L = 64 is also the
+  slowest to train.
 * **Features alone, multi-scale is still a wash** against L = 32: slightly better matching excluding zebra
   (+0.010), slightly worse mammal AUC (−0.015), all within noise.
 
-Raw numbers: `results/beans_next_k64_{l32_median,ms8-64_median}_s{1,2}.json` and
+Raw numbers: `results/beans_next_k64_{l32_median,ms8-64_median,l64_median}_s{1,2}.json` and
 `results/beans_next_k64_l64_median.json`, with matching `results/eval_*.log`, `models/train_*.log` and models.
 
 ### Training data size
@@ -515,9 +518,114 @@ Conclusion: with the 39.6 h corpus, K = 128 improves posterior-only matching (0.
 the best combined system (posterior + log-mel), and it does not improve detection. It costs twice the encoding time. K = 64 stays the default. K = 128 on 39.6 h is the
 best choice if the posterior features must stand alone.
 Raw numbers: `results/beans_next_k128_l32_median_{s1,s2,40h_b400,40h_b400_seed1,40h_b400_seed2}.json`,
-`results/beans_next_k128_ms8-64_median_40h_b400{,_seed1,_seed2}.json`, `results/detection_macro_f1/`, `results/probe_check.json`
+`results/beans_next_k128_ms8-64_median_40h_b400{,_seed1,_seed2}.json`, `results/detection_macro_f1/`, `results/probe_check.json`,
 `results/presence_nested/` and `results/heldout_fit_k128.json`, with matching `results/eval_*.log`, `models/train_*.log`, `results/probe_check.log`
 and `results/heldout_fit_k128.log`.
+
+### Slower-forgetting M-step
+
+The training-data section suggested one reason more data did not help: the online M-step forgets. It averages the
+dictionary's sufficient statistics with factor 0.9, i.e. over only the last ~10 minibatches (~320 crops, 0.4 h), so a
+dictionary trained on 39.6 h is in effect fitted to its most recent 0.4 h. `fit(..., forget_memory=M)`
+(`train_dictionary --forget-memory M`) slows the forgetting once annealing ends. The memory then grows by one batch
+per batch, from 10 up to M. This is a cumulative average over the post-annealing batches, as in online dictionary
+learning (Mairal et al., 2010), capped at M. During annealing it keeps 0.9, so statistics gathered under the tempered
+likelihood are still forgotten quickly. The slab and sparsity hyperparameters keep 0.9, so only the dictionary update changes.
+On synthetic data it recovers the true atoms as well as the default (test `test_slow_forgetting_m_step_recovers_atoms`).
+
+Two arms on the 39.6 h corpus, K = 64, L = 32, with M = 1000:
+
+* **Equal compute (300 batches, seeds 0–2).** With 150 post-annealing batches the memory never reaches the cap, so
+  the dictionary is fitted to all ~4,800 crops (5.3 h) seen after annealing, instead of the last 320.
+* **4.8× the batches (1430, seed 0).** The memory reaches its cap of 1000 batches (32,000 crops, ~35 h, about one pass over the corpus).
+  It is compared with the existing 1430-batch run at forgetting factor 0.9 (`bcsc_k64_l32_median_40h`).
+
+*Posterior features alone:*
+
+| M-step | Batches | Seeds | 4-way mean | excl. zebra | zebra (n=40) | dcase F1 | mammal AUC | insect AUC | Held-out EV |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| forget 0.9 (~10 batches) | 300 | 3 | **0.505 ± 0.014** | 0.524 ± 0.010 | **0.450 ± 0.066** | 0.488 ± 0.018 | **0.826 ± 0.018** | 0.852 ± 0.005 | 0.770 ± 0.004 |
+| memory → 1000 | 300 | 3 | 0.484 ± 0.012 | 0.520 ± 0.008 | 0.375 ± 0.050 | 0.502 ± 0.009 | 0.814 ± 0.012 | 0.858 ± 0.015 | 0.758 ± 0.005 |
+| forget 0.9 (~10 batches) | 1430 | 1 | 0.479 | 0.505 | 0.400 | **0.512** | 0.812 | 0.866 | **0.773** |
+| memory → 1000 | 1430 | 1 | 0.484 | **0.528** | 0.350 | 0.497 | 0.814 | **0.882** | 0.768 |
+
+*Posterior features + log-mel statistics:*
+
+| M-step | Batches | Seeds | 4-way mean | excl. zebra | zebra (n=40) | dcase F1 | mammal AUC | insect AUC |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| forget 0.9 (~10 batches) | 300 | 3 | **0.560 ± 0.023** | **0.555 ± 0.012** | 0.575 ± 0.066 | **0.499 ± 0.017** | **0.826 ± 0.007** | 0.887 ± 0.001 |
+| memory → 1000 | 300 | 3 | 0.548 ± 0.010 | 0.537 ± 0.006 | **0.583 ± 0.038** | 0.497 ± 0.012 | 0.813 ± 0.004 | 0.885 ± 0.014 |
+| forget 0.9 (~10 batches) | 1430 | 1 | 0.531 | 0.517 | 0.575 | 0.488 | 0.807 | 0.887 |
+| memory → 1000 | 1430 | 1 | 0.539 | 0.535 | 0.550 | 0.495 | 0.802 | **0.900** |
+
+Training took 526–568 s (300 batches) and 2,708 s (1430 batches, against 2,339 s at forgetting factor 0.9; the extra
+time is probably due to machine load rather than the M-step, which costs the same either way). No run had dead atoms.
+
+* **Slower forgetting does not help.** At equal compute it is slightly *worse* on matching with log-mel: 0.537 vs 0.555
+  excluding zebra. The best slow seed (0.542) only ties the worst fast seed. Mammal AUC is also slightly lower (0.813 vs
+  0.826). Features alone it ties (0.520 vs 0.524 excluding zebra). All gaps are under one standard error (±0.020 for
+  the mean excluding zebra), but none points in favour.
+* **It fits the evaluated audio worse.** Held-out explained variance drops from 0.770 ± 0.004 to 0.758 ± 0.005 at
+  300 batches, and from 0.773 to 0.768 at 1430. The likely reason is stale statistics: the averaged statistics were
+  computed from codes inferred under earlier, less trained dictionaries. A memory of ~10 batches only ever uses
+  statistics from nearly the current dictionary. With 1430 batches most of the memory comes from a near-converged
+  dictionary, and the deficit shrinks from 0.012 to 0.005.
+* **With 4.8× the batches it is slightly better than fast forgetting at the same length** (0.535 vs 0.517 excluding
+  zebra with log-mel; insect AUC 0.900 vs 0.887). But this is one seed each, within noise. It is still below 300
+  batches at forgetting factor 0.9 (0.555), at 4.8× the cost.
+
+Conclusion: the short M-step memory is not what keeps the 39.6 h corpus from helping. Averaging the dictionary update
+over more of the data gives a dictionary that fits held-out audio slightly worse and gives no better features. The main
+table keeps the default forgetting factor. Raw numbers: `results/beans_next_k64_l32_median_40h_b300_mem1000{,_seed1,_seed2}.json`,
+`results/beans_next_k64_l32_median_40h_b1430_mem1000.json` and `results/heldout_fit_mem.json`, with matching
+`results/eval_*.log`, `models/train_*.log` and `results/heldout_fit_mem.log`.
+
+### Learned pooling: a second CSC layer
+
+Hand-built temporal statistics did not beat global pooling (see "Temporal pooling"). The learned alternative stacks a
+second Bayesian CSC on the first layer's posterior (`bcsc/hierarchy.py`). Its input is a 64-channel map: for
+each layer-1 atom, the posterior energy E[z²] averaged over 40 ms bins, log-compressed and with the per-channel median
+removed (the same background removal as the audio front end). The map is ~0 where an atom is silent; 7% of it is
+positive. Layer 2 (K₂ = 64 atoms of 16 bins = 0.64 s) learns recurring arrangements of layer-1 atoms (sequences,
+co-occurrences) from unlabeled audio: the 8.3 h pretraining clips, encoded by layer 1, with 300 batches of 4 s crops.
+The same model and the same E-step and M-step are used, without labels. Its posterior is pooled like layer 1's (log energy
+rate, activation rate, log peak per atom). The result is evaluated alone (`bcsc:layer2`) and as an extra block next to
+layer-1 global pooling (`bcsc:global+layer2`, `both:global+layer2`; blocks are weighted equally, as in "Temporal pooling").
+
+Layer 1 is the 39.6 h multi-scale dictionary (seeds 0, 1, 2). Each seed gets its own layer 2 with the same seed. Training
+took 207–278 s per layer 2 on an unloaded machine, with no dead atoms. Layer 2 reconstructs the activity map at 4.6–6.0 dB SNR.
+Mean ± sd over the 3 seeds (`seed_table.py --methods=...`):
+
+| Features | 4-way mean | excl. zebra | zebra (n=40) | gibbon F1 | dcase F1 | mammal AUC | insect AUC |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| layer-1 global | **0.503 ± 0.019** | **0.521 ± 0.008** | **0.450 ± 0.100** | 0.540 ± 0.000 | 0.473 ± 0.033 | **0.808 ± 0.006** | **0.874 ± 0.009** |
+| layer 2 alone | 0.437 ± 0.020 | 0.449 ± 0.006 | 0.400 ± 0.090 | **0.542 ± 0.008** | 0.427 ± 0.036 | 0.791 ± 0.012 | 0.802 ± 0.029 |
+| layer-1 global + layer 2 | 0.499 ± 0.019 | **0.521 ± 0.011** | 0.433 ± 0.104 | 0.538 ± 0.006 | **0.486 ± 0.005** | 0.792 ± 0.005 | 0.869 ± 0.007 |
+| layer-1 global + log-mel | **0.565 ± 0.017** | **0.545 ± 0.009** | **0.625 ± 0.066** | 0.533 ± 0.008 | 0.479 ± 0.023 | **0.813 ± 0.011** | **0.899 ± 0.002** |
+| layer-1 global + layer 2 + log-mel | 0.544 ± 0.012 | 0.544 ± 0.008 | 0.542 ± 0.063 | **0.540 ± 0.009** | **0.498 ± 0.015** | 0.809 ± 0.003 | 0.892 ± 0.005 |
+
+A sensitivity check on seed 0 used 80 ms bins (layer-2 atoms of 1.28 s). Layer 2 alone was worse still: 0.407 excluding
+zebra, insect AUC 0.760. Combined with layer 1 and log-mel, mammal AUC was 0.850 against 0.815 for the same seed without
+layer 2, but insect AUC was 0.876 against 0.901. Matching was unchanged (0.533 excluding zebra against 0.535).
+
+* **Learned pooling does not beat global pooling.** Alone, layer 2 is clearly worse: −0.072 on matching excluding zebra
+  (more than three standard errors, and on every seed), −0.07 insect AUC and −0.046 dcase F1. Added to layer-1 global
+  pooling, it leaves matching unchanged (0.521 either way, 0.544 vs 0.545 with log-mel) and costs a little presence
+  AUC. With log-mel it also drops zebra from 0.625 to 0.542 (n = 40, about one standard error).
+* **The one consistent sign is dcase.** With log-mel, dcase F1 is at least as high on every seed (0.498 vs 0.479 on
+  average; per seed +0.039, +0.003, +0.017). That is under one standard error (±0.035) and the trivial `None` answer
+  scores 0.45, so it is not a finding.
+* **Why it loses information.** Layer 2 explains only part of the layer-1 activity (4.6–6.0 dB SNR). What it captures
+  is the *recurring* part, its 64 patterns' rates. Per-atom layer-1 rates already summarise which atoms fire, and the
+  clip-specific detail that layer 2 cannot explain is exactly what pooling then drops. Log-binning to 40 ms also discards
+  the precise timing that distinguishes sequences. As with the hand-built temporal statistics, longer-range structure is
+  estimated from few events per clip (the zebra clips are single 0.25 s calls), so it adds variance more than signal.
+
+Conclusion: a second CSC layer used as pooling does not help on these tasks. Together with the earlier temporal-pooling
+study, this suggests the tasks are limited by what layer 1 encodes, or by the evaluation protocol (cosine matching
+with no training), more than by how the code is pooled. Raw numbers:
+`results/beans_next_l2_k64_l16_h{4,8}_on_ms8-64_40h_b300*.json`, with matching `results/eval_l2_*.log`,
+`models/train_l2_*.log` and the layer-2 models `models/bcsc_l2_*.npz`.
 
 ### Comparison with published results
 
@@ -530,7 +638,9 @@ for each reference letter (A–C for gibbon, A–D for dcase), F1 is computed ov
 letters. `None` is the empty set, not a class, so always answering `None` scores 0. `label_macro_f1` in
 `benchmarks/beans_next/evaluate.py` follows the benchmark's `multilabel_detection` scorer. "CV threshold" now
 chooses the threshold by macro-F1 on the training folds. Results for all 19 dictionaries are in
-`results/detection_macro_f1/`, summarised by `python -m benchmarks.beans_next.detection_table`.
+`results/detection_macro_f1/`, summarised by `python -m benchmarks.beans_next.detection_table`. (These were rescored
+after fixing a bug: the prompt's background clip was scored as an extra reference. That moved top-1 by about ±0.01
+and the CV thresholds by less; see "Gibbon detection".)
 
 | Method | gibbon macro-F1 | dcase macro-F1 |
 |---|---:|---:|
@@ -540,19 +650,24 @@ chooses the threshold by macro-F1 on the training folds. Results for all 19 dict
 | Qwen3-Omni (ALM, zero-shot) | 0.175 | 0.327 |
 | NatureLM-audio v1.1 (ALM, zero-shot) | 0.176 | 0.048 |
 | NatureLM-audio T4 (fine-tuned on Tier 4) | 0.243 | **0.452** |
-| log-mel stats, CV threshold | **0.252** | 0.355 |
-| BCSC L=32, 8.3 h, CV threshold (3 seeds) | 0.235 ± 0.008 | 0.408 ± 0.026 |
-| BCSC multi-scale, 39.6 h, CV threshold (3 seeds) | 0.237 ± 0.003 | 0.427 ± 0.020 |
-| BCSC multi-scale, 39.6 h + log-mel, CV threshold (3 seeds) | 0.238 ± 0.003 | 0.439 ± 0.015 |
-| BCSC L=32, 8.3 h, top-1 reference (3 seeds, no labels) | 0.137 ± 0.025 | 0.418 ± 0.022 |
+| log-mel stats, CV threshold | 0.252 | 0.355 |
+| BCSC L=32, 8.3 h, CV threshold (3 seeds) | 0.235 ± 0.008 | 0.411 ± 0.026 |
+| BCSC multi-scale, 39.6 h, CV threshold (3 seeds) | 0.237 ± 0.003 | 0.429 ± 0.019 |
+| BCSC multi-scale, 39.6 h + log-mel, CV threshold (3 seeds) | 0.238 ± 0.003 | 0.437 ± 0.016 |
+| BCSC L=32, 8.3 h, top-1 reference (3 seeds, no labels) | 0.143 ± 0.021 | 0.410 ± 0.019 |
+| *Gibbon detection section (new scores, no labels):* | | |
+| log-mel contrast vs background, shared answer | **0.326** | 0.314 |
+| BCSC L=32 reconstruction contrast, shared answer (3 seeds) | 0.318 ± 0.001 | 0.301 ± 0.007 |
+| BCSC L=32 cosine similarity, background-null threshold per letter (3 seeds) | 0.109 ± 0.041 | 0.424 ± 0.027 |
 
-* **Gibbon detection is not solved by anything.** Every threshold method lands at the "say every reference is
-  present" score (0.227), and the CV thresholds do almost exactly that (exact-set accuracy 0.03). The best
-  published number, NatureLM-audio T4 at 0.243, is also at that level.
+* **Gibbon detection is not solved by similarity.** Every similarity-threshold method lands at the "say every
+  reference is present" score (0.227), and the CV thresholds do almost exactly that (exact-set accuracy 0.03). The
+  best published number, NatureLM-audio T4 at 0.243, is also at that level. A label-free detector that contrasts
+  the references with the prompt's background clips reaches 0.32–0.33; see "Gibbon detection" below.
 * **dcase detection works.** Similarity to the references reaches 0.41–0.44, well above the trivial 0.269 and
   above every zero-shot ALM (best 0.327). It is within one or two standard errors of the fine-tuned
-  NatureLM-audio T4 (0.452). Even the label-free top-1 rule scores 0.418. Mixed-length atoms help a little here
-  (0.425–0.439 vs 0.408–0.414 for L = 32), consistently over seeds but within about one standard deviation.
+  NatureLM-audio T4 (0.452). Even the label-free top-1 rule scores 0.410. Mixed-length atoms help a little here
+  (0.429–0.438 vs 0.411–0.418 for L = 32), consistently over seeds but within about one standard deviation.
 
 **4-way matching** (accuracy; our matching is label-free, like the ALMs'):
 
@@ -599,6 +714,201 @@ matches or beats current zero-shot audio-language models on 4 of the 5 Tier 4 ta
 close to a model fine-tuned for those tasks on dcase detection and unseen-species matching. The fine-tuned
 NatureLM-audio models remain clearly ahead on crow and otter matching and on presence.
 
+### Gibbon detection
+
+Every similarity method scored at the "all references present" level on gibbon. So we first looked at the data,
+then built a detector around what we found. Code: `benchmarks/beans_next/contrast_detection.py`; results:
+`results/detection_contrast/` (JSON and logs), summarised by `python -m benchmarks.beans_next.contrast_table`.
+
+**What the data look like** (200 examples, Hainan gibbon recordings from 4 source recordings):
+
+* The references are always the same three call types in the same order: A = multiple-pulse call,
+  B = single-pulse call, C = duet. Each letter has only **2 distinct reference clips** across the whole task.
+* Answers: `None` 109, `A` 79, `B` 8, `C` 4. No example has more than one reference present. So the task is
+  almost entirely "does the query contain a gibbon call?". B and C have so few positives that their F1 is
+  very noisy, yet they carry 2/3 of the macro-F1 weight.
+* All clips are 3.96 s (dcase: 1.96 s). evaluate.py's "best-matching query window" is therefore the whole clip.
+* 104 of 200 prompts (dcase: 89) also include a **background clip** ("Here is the background environment").
+  The old code scored it as an extra reference. That is now fixed: it only changed the top-1 rule, and the CV
+  thresholds slightly through the candidate set. All `results/detection_macro_f1/` files were rescored.
+* Gibbon calls are faint, narrow-band sweeps and pulses at about 1.2–1.8 kHz (mel bands 20–26). The 4 s clips,
+  references included, are dominated by louder birds and insects at 3–4 kHz. On average the `None` queries
+  look like the background clips.
+
+**Does similarity carry signal?** Hardly. The cosine similarity of reference A to the query has AUC 0.58–0.66
+for "A present" (log-mel 0.657, BCSC 0.55–0.62). The mean within-example rank of the true reference is 1.88–1.97,
+against 2.0 for chance. The signal exists, but in a narrow band: one log-mel band at about 1.45 kHz, max over 0.5 s
+windows, separates queries with a call from `None` at AUC 0.94. One BCSC atom (L=32 v2) reaches 0.87. Both of these
+use labels and are diagnostics only, not methods.
+
+**Contrast detector (no labels).** Use the prompt's roles (reference vs background), not labels, to find the
+channels that matter:
+
+1. Represent each clip as channels × frames: log-mel bands, BCSC atom log-energies log(0.01 + E[z²]),
+   both stacked, or the 64 bands of the BCSC posterior-mean reconstruction Σ_k d_k ∗ E[z_k] (the dictionary's
+   denoised spectrogram).
+2. Per channel, take the maximum over the clip of a 0.5 s moving average. Then z-score against all background
+   clips of the task.
+3. Reference j weights channels by max(z(ref_j), 0), i.e. where it stands out above background. The query
+   score is the weighted mean of the query's z. The *pooled* score uses the mean z of the example's references.
+4. Threshold, no labels (constant false-alarm rate, CFAR 0.9): score every background clip with the same
+   weights. Answer "present" when the query beats 90% of them. For comparison we also report one global
+   threshold from 5-fold CV over examples on macro-F1 (uses labels, same protocol as before).
+5. Answer rule. **Per letter**: each reference by its own score. **Shared**: when the pooled score fires, answer
+   all references. The shared rule suits gibbon, because its references are three call types of one species
+   that no score here tells apart (within-example rank is at chance). With label-wise macro-F1, answering B and C
+   whenever a call is detected gains more than leaving them out. The shared rule is wrong in general: on dcase,
+   where references are different species, it is clearly worse.
+
+Macro-F1, mean ± sd over 3 dictionary seeds (`models/bcsc_k64_l32_median_{v2,s1,s2}`, `models/bcsc_k64_ms8-64_median{,_s1,_s2}`).
+Log-mel has no dictionary, so it is a single run.
+
+| Scores | Answer rule | gibbon L=32 | gibbon multi-scale | dcase L=32 | dcase multi-scale |
+|---|---|---:|---:|---:|---:|
+| always all references | | 0.227 | | 0.269 | |
+| NatureLM-audio T4 (fine-tuned on Tier 4) | | 0.243 | | 0.452 | |
+| cosine similarity, BCSC (previous method) | per letter, CV threshold | 0.235 ± 0.008 | 0.237 ± 0.001 | 0.411 ± 0.026 | 0.438 ± 0.033 |
+| cosine similarity, BCSC | per letter, CFAR 0.9 (no labels) | 0.109 ± 0.041 | 0.107 ± 0.024 | 0.424 ± 0.027 | 0.407 ± 0.033 |
+| cosine similarity, BCSC | top-1 (no labels) | 0.143 ± 0.021 | 0.158 ± 0.033 | 0.410 ± 0.019 | 0.426 ± 0.014 |
+| contrast, log-mel | shared, CFAR 0.9 (no labels) | **0.326** | | 0.314 | |
+| contrast, log-mel | per letter, CFAR 0.9 (no labels) | 0.312 | | 0.304 | |
+| contrast, log-mel | shared, CV threshold | 0.318 | | 0.296 | |
+| contrast, BCSC atom energies | shared, CFAR 0.9 (no labels) | 0.200 ± 0.052 | 0.128 ± 0.007 | 0.277 ± 0.011 | 0.259 ± 0.043 |
+| contrast, BCSC atom energies | shared, CV threshold | 0.232 ± 0.013 | 0.220 ± 0.010 | 0.309 ± 0.013 | 0.292 ± 0.019 |
+| contrast, BCSC reconstruction | shared, CFAR 0.9 (no labels) | 0.318 ± 0.001 | 0.320 ± 0.001 | 0.301 ± 0.007 | 0.296 ± 0.004 |
+| contrast, BCSC reconstruction | per letter, CFAR 0.9 (no labels) | 0.299 ± 0.009 | 0.284 ± 0.010 | 0.354 ± 0.024 | 0.367 ± 0.005 |
+| contrast, BCSC reconstruction | shared, CV threshold | 0.321 ± 0.009 | 0.322 ± 0.009 | 0.334 ± 0.004 | 0.323 ± 0.001 |
+| contrast, BCSC reconstruction | per letter, CV threshold | 0.300 ± 0.010 | 0.289 ± 0.014 | 0.403 ± 0.012 | 0.399 ± 0.018 |
+| contrast, atom energies + log-mel | shared, CFAR 0.9 (no labels) | 0.313 ± 0.005 | 0.322 ± 0.003 | 0.300 ± 0.013 | 0.277 ± 0.017 |
+
+AUC of the pooled score for "any reference present" on gibbon: log-mel contrast 0.920, BCSC reconstruction
+0.909 ± 0.003 (L=32) and 0.899 ± 0.001 (multi-scale), BCSC atom energies 0.650 ± 0.062 and 0.589 ± 0.014, cosine
+similarity 0.57–0.64. The full table with all rules, CFAR levels 0.8/0.9/0.95 and diagnostics is printed by
+`contrast_table`.
+
+What we learned:
+
+* **Gibbon: clear progress, no labels needed.** The log-mel contrast detector with the shared answer scores
+  0.326, against 0.227 for "all references" and 0.243 for the fine-tuned NatureLM-audio T4. A paired bootstrap
+  over examples (`python -m benchmarks.beans_next.contrast_bootstrap`) puts the gain over "all references" at
+  +0.099, 95% interval [0.071, 0.132]. That is well outside the ±0.03 noise level. The gain is mostly on A, whose F1
+  rises from 0.566 to 0.784 (the detector fires on 97 of 200 queries). B and C rise only from 0.08/0.04 to
+  0.11/0.08, because nothing separates the call types. The label-free CFAR threshold does as well as the CV
+  threshold, and CFAR levels 0.8–0.95 all give 0.31–0.33.
+* **Within ±0.03, these are ties:** log-mel, BCSC reconstruction and atoms + log-mel contrast (0.31–0.33), and
+  the per-letter vs shared rules on gibbon (0.30–0.31 vs 0.32–0.33).
+* **The BCSC code keeps the gibbon calls, but its per-atom energies do not expose them.** Contrast on atom
+  energies is weak (AUC 0.59–0.65; F1 at or below trivial). Contrast on the reconstruction from the same posterior
+  matches log-mel (AUC 0.90–0.91, F1 0.32). Atoms mix frequency bands. With only 2 noisy reference clips per
+  letter, the reference-vs-background contrast selects atoms driven by the louder birds and insects, not the faint
+  1.5 kHz band. On the residual (input minus reconstruction) the AUC is 0.77–0.86 (a quick check on the v2 and multi-scale
+  dictionaries, not in `results/`), so part of each call is also
+  explained as noise. Sparse coding gives no denoising gain on gibbon over plain log-mel.
+* **Window length:** 0.25 s / 0.5 s / 1 s windows give log-mel 0.322 / 0.326 / 0.300 and BCSC reconstruction
+  (v2) 0.317 / 0.318 / 0.324 (shared, CFAR 0.9). 0.5 s was fixed beforehand; the others are reported only as
+  sensitivity checks.
+* **dcase does not regress, but the contrast detector is the wrong tool there.** dcase references are different
+  species that differ in their *overall* spectra, so whole-clip cosine similarity remains best
+  (0.41–0.44 CV threshold). The background clip still helps it. A per-letter label-free CFAR threshold on
+  BCSC similarity gives 0.424 ± 0.027 (L=32), level with the CV threshold (0.411 ± 0.026) without using labels.
+  In the contrast detector the reconstruction beats atom energies and log-mel on dcase (per letter, CV
+  0.40 vs 0.34 / 0.29), but stays below similarity.
+* **Not a general recipe.** Choosing "shared" for gibbon and "per letter" for dcase is a decision made per task,
+  from the task's structure (all references are one species vs several species). It is not learned from
+  labels, but we made it after looking at both tasks. Answering all references when anything fires is a
+  property of label-wise macro-F1 with rare classes, not evidence that call types are recognised. Exact-set
+  accuracy stays low.
+
+#### Reference-conditioned dictionaries
+
+`benchmarks/beans_next/ref_conditioned.py` (results: `results/detection_refcond/`). For each reference clip:
+
+1. Encode the reference with the base dictionary.
+2. Add 4 new atoms of length 32, seeded from the highest-energy windows of the residual x − D E[z] (what the
+   generic atoms leave unexplained).
+3. Fit the new atoms to the reference by VB-EM for 20 iterations. The base atoms stay frozen: an exact block
+   solve for the new atoms given the old ones, and the new atoms' slab hyperparameters are learned from their usage.
+4. Score the query by the **evidence gain**: (ELBO with the extended dictionary − ELBO with the base dictionary)
+   per observation. The extended model pays the prior cost of the extra atoms, so the gain is positive only where
+   the new atoms are worth it. A second score is the posterior energy of the new atoms.
+
+To make this affordable, `BayesianCSC.infer(..., compute_elbo="per_signal")` now returns one ELBO per signal of a
+batch; these match single-clip ELBOs to float precision. Thresholds and answer rules are the same as above (CFAR
+against background clips scored with the same extended model, or a CV threshold). The pooled score for the shared
+rule comes in two forms:
+
+* a dictionary adapted to all references of the example at once (12 new atoms);
+* `maxz`: the maximum over letters of each letter's gain, standardised by its own background null.
+
+We added `maxz` **after** seeing that the jointly adapted dictionary pools badly (its 12 new atoms go mostly to the
+loudest residuals). Treat it as post hoc. About 6 minutes per dictionary on 4 CPUs. Run on gibbon only; not on dcase.
+
+| Score | Answer rule | gibbon L=32 ×3 | gibbon multi-scale ×3 |
+|---|---|---:|---:|
+| ELBO gain | per letter, CFAR 0.9 (no labels) | 0.234 ± 0.013 | 0.276 ± 0.009 |
+| ELBO gain | per letter, CV threshold | 0.241 ± 0.014 | 0.277 ± 0.007 |
+| ELBO gain, jointly adapted pooled score | shared, CFAR 0.9 (no labels) | 0.224 ± 0.043 | 0.250 ± 0.028 |
+| ELBO gain, `maxz` pooled score (post hoc) | shared, CFAR 0.9 (no labels) | 0.296 ± 0.008 | 0.314 ± 0.005 |
+| ELBO gain, `maxz` pooled score (post hoc) | shared, CV threshold | 0.293 ± 0.006 | 0.305 ± 0.006 |
+| new-atom energy, `maxz` pooled score (post hoc) | shared, CFAR 0.9 (no labels) | 0.276 ± 0.005 | 0.291 ± 0.013 |
+| *for reference:* log-mel contrast / BCSC reconstruction contrast | shared, CFAR 0.9 | 0.326 / 0.318 ± 0.001 | 0.326 / 0.320 ± 0.001 |
+
+Diagnostics, ELBO gain (L=32 / multi-scale): AUC for "A present" 0.733 ± 0.057 / 0.793 ± 0.019 (cosine similarity
+0.58, atom-energy contrast 0.62). AUC for "any present": `maxz` 0.836 ± 0.018 / 0.876 ± 0.017, joint 0.67 / 0.73.
+Mean within-example rank of the true reference: 1.81 ± 0.15 / 1.85 ± 0.07 (chance 2.0).
+
+* **The evidence gain is the best score that works directly on the codes.** Its AUC for A (0.73–0.79) is well
+  above cosine similarity (0.58) and atom-energy contrast (0.62). With multi-scale dictionaries the per-letter rule
+  beats "all references" with no labels (0.276 ± 0.009 vs 0.227).
+* **It does not beat the simpler detectors.** Even with the post-hoc `maxz` pooling it reaches 0.30–0.31, at or
+  just below log-mel and reconstruction contrast (0.32–0.33), within the ±0.03 noise level. Without `maxz` it is
+  0.22–0.28.
+* **No real call-type discrimination.** The true reference ranks slightly better than chance (1.81–1.85 vs 2.0;
+  one seed reached 1.64), but not enough to help B or C.
+* **Sensitive to the adaptation hyperparameters.** These were fixed beforehand at 4 atoms × 32 frames. A single
+  check with 2 atoms × 64 frames on the L=32 v2 dictionary collapsed: ELBO-gain AUC for A 0.44, per-letter CFAR
+  0.10. That configuration was not tuned further: choosing it on this task would be tuning on the evaluation set.
+
+**Adapting against the background** (`--background-atoms 8`; results `results/detection_refcond/*_bg8.*`):
+
+1. Before any reference is seen, fit 8 atoms (length 32, 20 VB-EM iterations, generic atoms frozen) to a random
+   half (52) of the task's background clips, and freeze them.
+2. Seed the reference atoms from the residual under generic + background atoms, and fit them on top.
+3. Measure the evidence gain against generic + background atoms.
+
+Birds and insects that the background also contains should be explained away, so only reference-specific
+content can earn a gain. The other 52 background clips are the CFAR null, so the null is never scored with atoms
+fitted to it. Note that this null is half the size of the null in the table above (104 clips). All settings were
+fixed beforehand; this is a single configuration, not tuned.
+
+| Score | Answer rule | L=32 ×3, no bg atoms | L=32 ×3, 8 bg atoms | multi-scale ×3, no bg atoms | multi-scale ×3, 8 bg atoms |
+|---|---|---:|---:|---:|---:|
+| ELBO gain | per letter, CFAR 0.9 | 0.234 ± 0.013 | 0.227 ± 0.018 | 0.276 ± 0.009 | 0.262 ± 0.023 |
+| ELBO gain, jointly adapted pooled | shared, CFAR 0.9 | 0.224 ± 0.043 | 0.232 ± 0.016 | 0.250 ± 0.028 | 0.272 ± 0.005 |
+| ELBO gain, `maxz` pooled (post hoc) | shared, CFAR 0.9 | 0.296 ± 0.008 | 0.297 ± 0.026 | 0.314 ± 0.005 | 0.319 ± 0.011 |
+| ELBO gain, `maxz` pooled (post hoc) | shared, CV threshold | 0.293 ± 0.006 | 0.304 ± 0.021 | 0.305 ± 0.006 | 0.316 ± 0.011 |
+| new-atom energy, `maxz` pooled (post hoc) | shared, CFAR 0.9 | 0.276 ± 0.005 | 0.290 ± 0.020 | 0.291 ± 0.013 | 0.288 ± 0.011 |
+
+| Diagnostic (ELBO gain) | L=32, no bg | L=32, bg | multi-scale, no bg | multi-scale, bg |
+|---|---:|---:|---:|---:|
+| AUC for "A present" (per-letter score) | 0.733 ± 0.057 | 0.681 ± 0.048 | 0.793 ± 0.019 | 0.736 ± 0.030 |
+| AUC for "any present", jointly adapted | 0.673 ± 0.069 | 0.716 ± 0.028 | 0.731 ± 0.074 | 0.773 ± 0.006 |
+| AUC for "any present", `maxz` | 0.836 ± 0.018 | 0.839 ± 0.061 | 0.876 ± 0.017 | 0.890 ± 0.017 |
+| within-example rank of true reference (chance 2.0) | 1.81 ± 0.15 | 1.87 ± 0.15 | 1.85 ± 0.07 | 1.87 ± 0.04 |
+
+* **No clear effect.** Every macro-F1 change is within ±0.03 and within about one seed sd.
+* **What moves, moves the expected way, but only on pooled scores.** The jointly adapted pooled score improves
+  (AUC 0.67 → 0.72 and 0.73 → 0.77; the multi-scale seeds also agree more closely). That is what explaining away
+  should do: with background atoms present, the 12 joint atoms are spent less on the loud shared sounds.
+* **The per-letter score gets slightly worse** (AUC for A 0.73 → 0.68 and 0.79 → 0.74). Some gibbon energy in the
+  background clips (or call-like background) is absorbed by the background atoms, so a reference atom's gain on
+  real calls shrinks too.
+* **The best variant still does not beat the simpler detectors.** Multi-scale, `maxz`, CFAR scores 0.319 ± 0.011,
+  level with log-mel contrast (0.326) and reconstruction contrast (0.320 ± 0.001), which need no adaptation at all.
+
+Not tried yet: DTW over code sequences, and separating the three call types. With 8 and 4 positives, gains on
+B and C cannot be measured on this task.
+
 ### Front-end comparison
 
 The first run used a rectified front end (median subtraction, then `max(·, 0)`). That leaves half of all
@@ -634,6 +944,50 @@ How to read this honestly:
   and detection protocols use labels via cross-validation. See the next section for what is comparable.
 * The greedy E-step is deterministic but schedule-dependent. A change of kernel schedule moved crow-4way
   from 0.515 to 0.480 with the same dictionary, so treat ±0.03 as the inference-noise floor too.
+
+### PCEN front end
+
+Per-channel energy normalisation (PCEN; Wang et al., 2017) replaces the log with an adaptive gain. Each mel band is
+divided by a smoothed running estimate of its own level (time constant 0.4 s) and then root-compressed:
+PCEN = (E / (ε + M)^0.98 + 2)^0.5 − 2^0.5. The parameters and the int32 input scaling are librosa's defaults.
+PCEN is popular in bioacoustics because stationary background and slow level changes map to ~0 while onsets stand
+out. It is computed from the cached log power (mel magnitude = exp(S / 2)), so no audio is re-downloaded
+(`--background pcen`, `bcsc.frontend.pcen`; the IIR matches a direct loop to 2·10⁻⁷). The per-band median is
+then removed. Compared with the median front end, the background is much tighter and the positive tail heavier:
+the middle 80% of values lie in [−0.15, 0.22] (median front end [−1.12, 1.51]), and the skew is 5.0 vs 2.0.
+
+Same configuration as the main table (K = 64, L = 32, 8.3 h corpus, 300 batches), seeds 0–2, compared with the log-mel
+seeds `v2`, `s1`, `s2`. "+ log-mel" always means the standard log-mel statistics (`--baseline-background median`),
+so only the code's front end changes. Training took 521–569 s. Encoding ran at 88–94× real time.
+
+| Features (3 seeds) | 4-way mean | excl. zebra | zebra (n=40) | gibbon F1 | dcase F1 | mammal AUC | insect AUC |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| BCSC, log-mel | 0.496 ± 0.007 | 0.509 ± 0.015 | 0.458 ± 0.029 | 0.538 ± 0.003 | **0.483 ± 0.008** | **0.831 ± 0.010** | 0.872 ± 0.019 |
+| BCSC, PCEN | **0.504 ± 0.019** | **0.514 ± 0.005** | **0.475 ± 0.075** | 0.538 ± 0.008 | 0.471 ± 0.030 | 0.817 ± 0.017 | **0.875 ± 0.006** |
+| BCSC, log-mel + log-mel stats | 0.530 ± 0.005 | 0.526 ± 0.012 | 0.542 ± 0.038 | 0.538 ± 0.006 | **0.484 ± 0.022** | **0.831 ± 0.006** | **0.897 ± 0.011** |
+| BCSC, PCEN + log-mel stats | **0.541 ± 0.015** | **0.532 ± 0.017** | **0.567 ± 0.014** | 0.540 ± 0.000 | 0.468 ± 0.025 | 0.810 ± 0.018 | 0.896 ± 0.003 |
+| BCSC, PCEN + PCEN stats | 0.520 ± 0.011 | 0.516 ± 0.009 | 0.533 ± 0.014 | 0.535 ± 0.005 | 0.465 ± 0.005 | 0.818 ± 0.014 | 0.888 ± 0.006 |
+| log-mel stats (baseline) | 0.512 | 0.475 | 0.625 | 0.530 | 0.425 | 0.801 | 0.881 |
+| PCEN stats | 0.486 | 0.498 | 0.450 | 0.525 | 0.430 | 0.790 | 0.859 |
+
+* **PCEN does not clearly help.** For the code alone it is a wash: matching excluding zebra 0.514 vs 0.509, insect AUC
+  0.875 vs 0.872, but mammal AUC −0.014 and dcase F1 −0.012. With log-mel statistics the 4-way mean is +0.011
+  (0.541 vs 0.530), and +0.006 excluding zebra. The paired per-seed differences excluding zebra are +0.017, +0.011 and −0.008.
+  Seed 0 alone looked like a gain (+0.031 on the 4-way mean); the other two seeds removed most of it. Mammal AUC is
+  lower with PCEN on average (0.810 vs 0.831). Every gap is under one standard error.
+* **As a hand-crafted baseline, PCEN statistics are worse than log-mel statistics** (0.486 vs 0.512 on the 4-way mean,
+  −0.022 insect AUC), though better excluding zebra (0.498 vs 0.475). Pairing PCEN codes with PCEN statistics is worse than
+  pairing them with log-mel statistics (0.520 vs 0.541). Part of the complementarity of code and statistics comes
+  from the log statistics keeping absolute level, which PCEN normalises away.
+* **A plausible reason (not tested).** The median front end already removes each band's stationary level per clip.
+  PCEN's extra adaptation (a 0.4 s running gain) mainly helps with slowly varying background, which may matter less
+  for these short, mostly focal clips, so the code ends up encoding much the same events.
+
+Conclusion: PCEN with standard parameters is not a better front end for this model on these tasks. The main table keeps
+the median front end. Parameters tuned for bioacoustics (e.g. a longer time constant or a smaller power) were not tried.
+Raw numbers: `results/beans_next_k64_l32_pcen{,_s1,_s2}.json` (code on PCEN, log-mel statistics) and
+`results/beans_next_k64_l32_pcen{,_s1,_s2}_pcenstats.json` (PCEN statistics), with matching `results/eval_*.log`,
+`models/train_k64_l32_pcen*.log` and models.
 
 ## Usage
 
@@ -760,6 +1114,51 @@ PYTHONPATH=. python -m benchmarks.beans_next.presence_table
 PYTHONPATH=. python -m benchmarks.beans_next.heldout_fit models/bcsc_k128_l32_median_{s1,s2,40h_b400,40h_b400_seed1,40h_b400_seed2}.npz models/bcsc_k128_ms8-64_median_40h_b400{,_seed1,_seed2}.npz --out results/heldout_fit_k128.json
 ```
 
+Gibbon detection (contrast detector and background-null thresholds; about 1 min per dictionary):
+
+```bash
+python -m benchmarks.beans_next.data gibbon-fewshot-detection-balanced dcase-fewshot-detection-balanced
+for m in k64_l32_median_v2 k64_l32_median_s1 k64_l32_median_s2 k64_ms8-64_median k64_ms8-64_median_s1 k64_ms8-64_median_s2; do
+  PYTHONPATH=. python -m benchmarks.beans_next.contrast_detection --model models/bcsc_$m.npz --out results/detection_contrast/$m.json; done
+PYTHONPATH=. python -m benchmarks.beans_next.contrast_detection --out results/detection_contrast/logmel.json
+PYTHONPATH=. python -m benchmarks.beans_next.contrast_table
+PYTHONPATH=. python -m benchmarks.beans_next.contrast_bootstrap
+for m in k64_l32_median_v2 k64_l32_median_s1 k64_l32_median_s2 k64_ms8-64_median k64_ms8-64_median_s1 k64_ms8-64_median_s2; do
+  PYTHONPATH=. python -m benchmarks.beans_next.ref_conditioned --model models/bcsc_$m.npz --out results/detection_refcond/$m.json
+  PYTHONPATH=. python -m benchmarks.beans_next.ref_conditioned --background-atoms 8 --model models/bcsc_$m.npz --out results/detection_refcond/${m}_bg8.json; done
+```
+
+Slower-forgetting M-step on 39.6 h (memory grows to 1000 batches after annealing; L = 32):
+
+```bash
+for s in 0 1 2; do
+  n=k64_l32_median_40h_b300_mem1000$([ $s = 0 ] || echo _seed$s)
+  PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --clips results/pretrain_clips_40h.txt --batches 300 --forget-memory 1000 --seed $s --out models/bcsc_$n.npz
+  PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --model models/bcsc_$n.npz --out results/beans_next_$n.json
+done
+PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --clips results/pretrain_clips_40h.txt --batches 1430 --forget-memory 1000 --out models/bcsc_k64_l32_median_40h_b1430_mem1000.npz
+```
+
+PCEN front end (K = 64, L = 32, 8.3 h; the code on PCEN, the baseline statistics on the median log-mel):
+
+```bash
+for s in 0 1 2; do
+  n=k64_l32_pcen$([ $s = 0 ] || echo _s$s)
+  PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background pcen --clips results/pretrain_clips_8h.txt --seed $s --out models/bcsc_$n.npz
+  PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background pcen --baseline-background median --model models/bcsc_$n.npz --out results/beans_next_$n.json
+done
+```
+
+Second-layer CSC pooling on the 39.6 h multi-scale dictionaries (layer 2 trained on the 8.3 h clips; ~5 min each):
+
+```bash
+for s in 0 1 2; do
+  suf=$([ $s = 0 ] || echo _seed$s); n=l2_k64_l16_h4_on_ms8-64_40h_b300$suf
+  PYTHONPATH=. python -m benchmarks.beans_next.train_layer2 --layer1 models/bcsc_k64_ms8-64_median_40h_b300$suf.npz --hop 4 --atoms 64 --atom-len 16 --seed $s --out models/bcsc_$n.npz
+  PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --model models/bcsc_k64_ms8-64_median_40h_b300$suf.npz --layer2 models/bcsc_$n.npz --methods bcsc both bcsc:layer2 bcsc:global+layer2 both:global+layer2 --out results/beans_next_$n.json
+done
+```
+
 Temporal pooling sweep:
 
 ```bash
@@ -778,9 +1177,12 @@ default; set `HF_TOKEN` if Hugging Face throttles them.
 ```
 bcsc/model.py        BayesianCSC: priors, E-steps (greedy CAVI / CG-ARD), ELBOs, online dictionary learning
 bcsc/_kernels.py     numba kernels: windowed greedy CAVI and the sequential CAVI reference
-bcsc/frontend.py     waveform -> log-mel; background removal (median / median_rect / none)
+bcsc/frontend.py     waveform -> log-mel; background removal (median / median_rect / pcen / none)
 bcsc/features.py     chunked batch encoding, global and temporal posterior pooling, log-mel baseline features
-benchmarks/          BEANS-Next download/featurisation, training, evaluation, held-out fit, presence-probe check and nested-CV presence table, efficiency benchmark
+bcsc/hierarchy.py    second CSC layer on the layer-1 code (learned pooling): input map, save/load
+benchmarks/          BEANS-Next download/featurisation, training, evaluation, held-out fit, presence-probe check and
+                     nested-CV presence table, efficiency benchmark
+                     (contrast_detection.py: gibbon/dcase detection against the prompt's background clips)
 tests/               operator/adjoint checks, ELBO monotonicity, noise & sparsity recovery, atom recovery
                      (single and mixed atom lengths)
 models/, results/    trained dictionaries (unrectified and rectified front ends), training logs, evaluation outputs
@@ -792,19 +1194,26 @@ models/, results/    trained dictionaries (unrectified and rectified front ends)
   (6 atoms) with atoms longer than the truth and annealing recovers most true atoms at cosine ≥ 0.93.
   Across 5 seeds the worst-recovered atom scored 0.72–0.87. Split/merge moves or atom re-seeding from residuals would help.
 * **Front end.** The unrectified front end helps, but log-power background is still skewed (a heavier
-  negative tail, hence the −3 floor). PCEN or a heavy-tailed (Student-t) likelihood are the next things to try.
+  negative tail, hence the −3 floor). PCEN with standard parameters (3 seeds) does not clearly help: +0.006 on matching
+  excluding zebra with log-mel statistics, −0.02 mammal AUC. A heavy-tailed (Student-t) likelihood or bioacoustic PCEN
+  parameters are still untried.
 * **Neither bigger dictionaries, temporal pooling nor 4.8× more training data (39.6 h) clearly pay** (see above),
   and retraining with another seed moves results by about ±0.03. Report averages over several dictionary seeds.
   Multi-scale atoms help only in combination with log-mel: +0.020 on the 4-way mean, consistent over 3 seeds
-  but under one test-sample standard error. A uniform L = 64 control gets the same matching gain but loses presence AUC.
+  but under one test-sample standard error. A uniform L = 64 control (3 seeds) gets the same matching gain but
+  lower insect presence AUC, clearly so only without log-mel.
   Multi-scale atoms trained on 39.6 h (3 seeds) do not stack with the data gain. Excluding zebra, with log-mel, they score
-  0.545, the same as on 8.3 h, against 0.555 for L = 32 on 39.6 h. K = 128 on 39.6 h (3 seeds, equal compute) is the best
-  posterior-only matcher (4-way mean 0.540 vs 0.505 for K = 64, about 1.5 standard errors) but adds nothing combined with log-mel
-  (0.562 vs 0.560) or on detection, at half the encoding speed. Not yet tried: a learned (e.g. second-layer CSC) pooling,
-  or a slower-forgetting M-step that could make use of the larger corpus.
-* **Presence results before "K = 128 with more data" use a fixed probe L2 strength (α = 10)**, too weak for 384+ features
-  (K = 128 probes fit the training folds almost perfectly, AUC 0.995). `evaluate.py` now chooses α by nested CV, which raises
-  presence AUC for every dictionary, K = 128 most. The older result files and tables were not regenerated; nested-CV presence
-  for all 21 dictionaries is in `results/presence_nested/`. `--probe-alpha 10` reproduces the old numbers.
+  0.545, the same as on 8.3 h, against 0.555 for L = 32 on 39.6 h. A slower-forgetting M-step
+  (cumulative average after annealing) does not help either: −0.018 on matching excluding zebra and a slightly worse
+  held-out fit, from stale statistics. A learned second-layer CSC pooling does not help either: alone it loses
+  0.07 on matching, and next to layer-1 pooling it changes nothing beyond noise. The remaining levers are layer 1 itself
+  (front end, likelihood) and the evaluation protocol rather than pooling.
+  K = 128 on 39.6 h (3 seeds, equal compute) is the best posterior-only matcher (4-way mean 0.540 vs 0.505 for K = 64,
+  about 1.5 standard errors) but adds nothing combined with log-mel (0.562 vs 0.560) or on detection, at half the encoding speed.
+* **Presence results outside the nested-CV table in "K = 128 with more data" use a fixed probe L2 strength (α = 10)**, too weak
+  for 384+ features (K = 128 probes fit the training folds almost perfectly, AUC 0.995). `evaluate.py` now chooses α by nested
+  CV, which raises presence AUC for every dictionary, K = 128 most. The older result files and tables were not regenerated;
+  nested-CV presence for the 21 K = 64 / K = 128 dictionaries of that section is in `results/presence_nested/`.
+  `--probe-alpha 10` reproduces the old numbers.
 * Long recordings are encoded in independent 30 s chunks to bound FFT memory. Atoms straddling a chunk
   boundary are not represented.
