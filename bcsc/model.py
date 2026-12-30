@@ -272,7 +272,8 @@ class BayesianCSC:
                 Ea, Ela, _, _ = (np.asarray(a, np.float64)[0, :, 0] for a in self._hyper_expectations())
                 v = 1.0 / (self.temperature * beta[:, None] * dn[None, :] + Ea[None, :])
                 Eerr = residual_stats(v)
-                elbos.append(self._elbo_ss(gam, m, v[:, :, None], valid, beta, Eerr, n_obs, learn_hyper))
+                elbos.append(self._elbo_ss(gam, m, v[:, :, None], valid, beta, Eerr, n_obs, learn_hyper,
+                                           per_signal=compute_elbo == "per_signal"))
 
         varz = np.maximum(gam * (m**2 + v[:, :, None]) - Ez**2, 0) * valid
         f32 = lambda a: a.astype(np.float32)
@@ -289,15 +290,20 @@ class BayesianCSC:
         self.qe = self.e0 + sum_g
         self.qf = self.f0 + n_pos - sum_g
 
-    def _elbo_ss(self, gam, m, v, valid, beta, Eerr, n_obs, include_global):
+    def _elbo_ss(self, gam, m, v, valid, beta, Eerr, n_obs, include_global, per_signal: bool = False):
+        """ELBO of the batch; with ``per_signal`` (and no global terms) a (B,) array, one ELBO per signal."""
         Ea, Ela, Elp, El1p = self._hyper_expectations()
         cb, db = self.c0 + 0.5 * n_obs, self.d0 + 0.5 * Eerr
         Elb = digamma(cb) - np.log(db)
-        lik = (0.5 * n_obs * (Elb - _LOG2PI) - 0.5 * (cb / db) * Eerr).sum()
         g = gam.astype(np.float64)
         kl_slab = 0.5 * (Ea * (m**2 + v) - 1 - Ela - np.log(v))
         per = g * Elp + (1 - g) * El1p - xlogy(g, g) - xlogy(1 - g, 1 - g) - g * kl_slab
-        total = lik + (per * valid).sum() + _gamma_kl_terms(self.c0, self.d0, cb, db).sum()
+        each = (0.5 * n_obs * (Elb - _LOG2PI) - 0.5 * (cb / db) * Eerr + (per * valid).sum(axis=(1, 2))
+                + _gamma_kl_terms(self.c0, self.d0, cb, db))
+        if per_signal:
+            assert not include_global
+            return each
+        total = each.sum()
         if include_global:
             total += _gamma_kl_terms(self.a0, self.b0, self.qa, self.qb).sum()
             total += _beta_kl_terms(self.e0, self.f0, self.qe, self.qf).sum()
