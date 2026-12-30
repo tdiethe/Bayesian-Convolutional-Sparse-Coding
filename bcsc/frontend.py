@@ -12,6 +12,10 @@ every variant:
   out as positive excursions; zero padding means "background level".
 * ``"median_rect"``: subtract the per-band median and rectify (the original front end).  Half of
   all background bins stay positive, so the noise is biased and one-sided.
+* ``"pcen"``: per-channel energy normalisation (Wang et al., 2017) instead of the log, computed from the
+  cached log power (mel magnitude = exp(S / 2)), then minus the per-band median. PCEN divides each band by
+  a smoothed (0.4 s) running estimate of its own level before a root compression. That is an adaptive gain,
+  so stationary background and slow level changes map to ~0 while onsets stand out.
 * ``"none"``: raw natural-log power.
 """
 
@@ -22,7 +26,7 @@ from functools import cached_property
 
 import numpy as np
 import soundfile as sf
-from scipy.signal import resample_poly
+from scipy.signal import lfilter, resample_poly
 
 
 def load_audio(path) -> tuple[np.ndarray, int]:
@@ -73,10 +77,29 @@ class LogMel:
         return remove_background(S, self.background, self.floor)
 
 
+def pcen(S: np.ndarray, time_constant: float = 0.4, gain: float = 0.98, bias: float = 2.0, power: float = 0.5,
+         eps: float = 1e-6, hop_seconds: float = 0.01, scale: float = 2.0**31) -> np.ndarray:
+    """PCEN of a natural-log mel *power* spectrogram (n_mels, frames).
+
+    Parameters and conventions follow librosa.pcen: the input is the mel magnitude of audio scaled to the
+    int32 range (``scale``), smoothed by a first-order IIR filter with the given time constant, started in
+    steady state on the first frame:  M = smooth(E),  PCEN = (E / (eps + M)^gain + bias)^power - bias^power.
+    """
+    E = np.exp(0.5 * S.astype(np.float64)) * scale
+    t = time_constant / hop_seconds
+    b = (np.sqrt(1.0 + 4.0 * t**2) - 1.0) / (2.0 * t**2)
+    M, _ = lfilter([b], [1.0, b - 1.0], E, axis=1, zi=(1.0 - b) * E[:, :1])
+    smooth = np.exp(-gain * (np.log(eps) + np.log1p(M / eps)))  # (eps + M)^-gain, stable for large M
+    return ((E * smooth + bias) ** power - bias**power).astype(np.float32)
+
+
 def remove_background(S: np.ndarray, mode: str = "median", floor: float = 3.0) -> np.ndarray:
     """Per-band background removal of a natural-log mel spectrogram (see module docstring)."""
     if mode == "none":
         return S.astype(np.float32)
+    if mode == "pcen":
+        P = pcen(S)
+        return (P - np.median(P, axis=1, keepdims=True)).astype(np.float32)
     S = S - np.median(S, axis=1, keepdims=True)
     if mode == "median":
         return np.maximum(S, -floor).astype(np.float32)

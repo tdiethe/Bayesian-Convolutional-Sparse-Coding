@@ -272,7 +272,8 @@ class BayesianCSC:
                 Ea, Ela, _, _ = (np.asarray(a, np.float64)[0, :, 0] for a in self._hyper_expectations())
                 v = 1.0 / (self.temperature * beta[:, None] * dn[None, :] + Ea[None, :])
                 Eerr = residual_stats(v)
-                elbos.append(self._elbo_ss(gam, m, v[:, :, None], valid, beta, Eerr, n_obs, learn_hyper))
+                elbos.append(self._elbo_ss(gam, m, v[:, :, None], valid, beta, Eerr, n_obs, learn_hyper,
+                                           per_signal=compute_elbo == "per_signal"))
 
         varz = np.maximum(gam * (m**2 + v[:, :, None]) - Ez**2, 0) * valid
         f32 = lambda a: a.astype(np.float32)
@@ -289,15 +290,20 @@ class BayesianCSC:
         self.qe = self.e0 + sum_g
         self.qf = self.f0 + n_pos - sum_g
 
-    def _elbo_ss(self, gam, m, v, valid, beta, Eerr, n_obs, include_global):
+    def _elbo_ss(self, gam, m, v, valid, beta, Eerr, n_obs, include_global, per_signal: bool = False):
+        """ELBO of the batch; with ``per_signal`` (and no global terms) a (B,) array, one ELBO per signal."""
         Ea, Ela, Elp, El1p = self._hyper_expectations()
         cb, db = self.c0 + 0.5 * n_obs, self.d0 + 0.5 * Eerr
         Elb = digamma(cb) - np.log(db)
-        lik = (0.5 * n_obs * (Elb - _LOG2PI) - 0.5 * (cb / db) * Eerr).sum()
         g = gam.astype(np.float64)
         kl_slab = 0.5 * (Ea * (m**2 + v) - 1 - Ela - np.log(v))
         per = g * Elp + (1 - g) * El1p - xlogy(g, g) - xlogy(1 - g, 1 - g) - g * kl_slab
-        total = lik + (per * valid).sum() + _gamma_kl_terms(self.c0, self.d0, cb, db).sum()
+        each = (0.5 * n_obs * (Elb - _LOG2PI) - 0.5 * (cb / db) * Eerr + (per * valid).sum(axis=(1, 2))
+                + _gamma_kl_terms(self.c0, self.d0, cb, db))
+        if per_signal:
+            assert not include_global
+            return each
+        total = each.sum()
         if include_global:
             total += _gamma_kl_terms(self.a0, self.b0, self.qa, self.qb).sum()
             total += _beta_kl_terms(self.e0, self.f0, self.qe, self.qf).sum()
@@ -430,6 +436,7 @@ class BayesianCSC:
         batch_size: int = 32,
         n_batches: int = 200,
         forget: float = 0.9,
+        forget_memory: float | None = None,
         anneal_from: float = 0.1,
         anneal_frac: float = 0.5,
         verbose: bool = True,
@@ -441,6 +448,12 @@ class BayesianCSC:
         with tau rising geometrically from ``anneal_from`` to 1 over the first ``anneal_frac`` of the
         batches, which lets atoms settle on coarse structure before sparsity becomes strict and
         markedly reduces the local optima that plague (VB-)EM dictionary learning.
+
+        The dictionary's sufficient statistics are averaged with forgetting factor ``forget`` (memory of
+        about 1 / (1 - forget) batches). With ``forget_memory`` = M, forgetting slows once annealing ends:
+        the memory grows by one batch per batch, from 1 / (1 - forget) up to M, i.e. a cumulative average
+        over the post-annealing batches (Mairal et al., 2010), capped at M batches. Statistics gathered
+        under the tempered likelihood are still forgotten quickly. Slab hyperparameters always use ``forget``.
         """
         if self.D is None:
             self.init_dictionary(signals)
@@ -455,7 +468,10 @@ class BayesianCSC:
                 batch.append(x[:, t : t + crop])
             post = self.infer(batch, **infer_kw)
             X, _ = _batch(batch, post.mu.shape[-1])
-            self._accumulate(post, X, forget)
+            rho = forget
+            if forget_memory is not None and i >= n_anneal:
+                rho = 1.0 - 1.0 / max(1.0 / (1.0 - forget), min(forget_memory, 1.0 / (1.0 - forget) + i - n_anneal))
+            self._accumulate(post, X, rho)
             if self.prior == "spike_slab":
                 # sum_i gamma_i, sum_i gamma_i E[w_i^2] (= E[z_i^2]), number of positions
                 st = np.stack([(post.pip * post.valid).sum(axis=(0, 2)), post.energy.sum(axis=(0, 2)),

@@ -1,0 +1,73 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+bcsc_k128_l32_median_s1: mean explained variance 0.8091
+  crow-4way                            EV 0.9519  SNR 12.30 dB  active 0.0180
+  giant-otter-4way                     EV 0.8935  SNR  9.24 dB  active 0.0211
+  zebra-4way                           EV 0.6523  SNR  4.30 dB  active 0.0198
+  unseen-species-4way                  EV 0.8680  SNR  6.35 dB  active 0.0136
+  gibbon-fewshot-detection-balanced    EV 0.5841  SNR  3.38 dB  active 0.0123
+  dcase-fewshot-detection-balanced     EV 0.8136  SNR  4.16 dB  active 0.0116
+  mammal-presence                      EV 0.8689  SNR  7.07 dB  active 0.0143
+  insect-presence                      EV 0.8409  SNR  6.36 dB  active 0.0141
+bcsc_k128_l32_median_s2: mean explained variance 0.8104
+  crow-4way                            EV 0.9525  SNR 12.35 dB  active 0.0180
+  giant-otter-4way                     EV 0.8967  SNR  9.37 dB  active 0.0214
+  zebra-4way                           EV 0.6550  SNR  4.35 dB  active 0.0192
+  unseen-species-4way                  EV 0.8687  SNR  6.37 dB  active 0.0137
+  gibbon-fewshot-detection-balanced    EV 0.5860  SNR  3.40 dB  active 0.0125
+  dcase-fewshot-detection-balanced     EV 0.8129  SNR  4.14 dB  active 0.0116
+  mammal-presence                      EV 0.8694  SNR  7.08 dB  active 0.0144
+  insect-presence                      EV 0.8420  SNR  6.38 dB  active 0.0143
+bcsc_k128_l32_median_40h_b400: mean explained variance 0.8117
+  crow-4way                            EV 0.9533  SNR 12.41 dB  active 0.0179
+  giant-otter-4way                     EV 0.8975  SNR  9.41 dB  active 0.0215
+  zebra-4way                           EV 0.6561  SNR  4.35 dB  active 0.0190
+  unseen-species-4way                  EV 0.8699  SNR  6.40 dB  active 0.0139
+  gibbon-fewshot-detection-balanced    EV 0.5875  SNR  3.40 dB  active 0.0126
+  dcase-fewshot-detection-balanced     EV 0.8164  SNR  4.21 dB  active 0.0119
+  mammal-presence                      EV 0.8704  SNR  7.11 dB  active 0.0146
+  insect-presence                      EV 0.8424  SNR  6.38 dB  active 0.0145
+bcsc_k128_l32_median_40h_b400_seed1: mean explained variance 0.8124
+  crow-4way                            EV 0.9536  SNR 12.44 dB  active 0.0180
+  giant-otter-4way                     EV 0.8969  SNR  9.38 dB  active 0.0211
+  zebra-4way                           EV 0.6611  SNR  4.42 dB  active 0.0195
+  unseen-species-4way                  EV 0.8702  SNR  6.41 dB  active 0.0139
+  gibbon-fewshot-detection-balanced    EV 0.5880  SNR  3.42 dB  active 0.0125
+  dcase-fewshot-detection-balanced     EV 0.8159  SNR  4.21 dB  active 0.0119
+  mammal-presence                      EV 0.8706  SNR  7.12 dB  active 0.0145
+  insect-presence                      EV 0.8432  SNR  6.40 dB  active 0.0144
+bcsc_k128_l32_median_40h_b400_seed2: mean explained variance 0.8148
+  crow-4way                            EV 0.9541  SNR 12.49 dB  active 0.0180
+  giant-otter-4way                     EV 0.8985  SNR  9.46 dB  active 0.0214
+  zebra-4way                           EV 0.6695  SNR  4.53 dB  active 0.0202
+  unseen-species-4way                  EV 0.8700  SNR  6.42 dB  active 0.0137
+  gibbon-fewshot-detection-balanced    EV 0.5946  SNR  3.49 dB  active 0.0125
+  dcase-fewshot-detection-balanced     EV 0.8178  SNR  4.25 dB  active 0.0119
+  mammal-presence                      EV 0.8707  SNR  7.13 dB  active 0.0143
+  insect-presence                      EV 0.8430  SNR  6.41 dB  active 0.0142
+bcsc_k128_ms8-64_median_40h_b400: mean explained variance 0.7931
+  crow-4way                            EV 0.9436  SNR 11.73 dB  active 0.0117
+  giant-otter-4way                     EV 0.8836  SNR  9.01 dB  active 0.0142
+  zebra-4way                           EV 0.6491  SNR  4.39 dB  active 0.0151
+  unseen-species-4way                  EV 0.8524  SNR  5.98 dB  active 0.0099
+  gibbon-fewshot-detection-balanced    EV 0.5432  SNR  3.05 dB  active 0.0097
+  dcase-fewshot-detection-balanced     EV 0.7987  SNR  3.94 dB  active 0.0089
+  mammal-presence                      EV 0.8516  SNR  6.66 dB  active 0.0103
+  insect-presence                      EV 0.8225  SNR  5.99 dB  active 0.0104
+bcsc_k128_ms8-64_median_40h_b400_seed1: mean explained variance 0.7903
+  crow-4way                            EV 0.9425  SNR 11.65 dB  active 0.0117
+  giant-otter-4way                     EV 0.8807  SNR  8.89 dB  active 0.0140
+  zebra-4way                           EV 0.6400  SNR  4.24 dB  active 0.0150
+  unseen-species-4way                  EV 0.8511  SNR  5.95 dB  active 0.0098
+  gibbon-fewshot-detection-balanced    EV 0.5398  SNR  3.03 dB  active 0.0095
+  dcase-fewshot-detection-balanced     EV 0.7974  SNR  3.92 dB  active 0.0087
+  mammal-presence                      EV 0.8507  SNR  6.63 dB  active 0.0103
+  insect-presence                      EV 0.8205  SNR  5.95 dB  active 0.0103
+bcsc_k128_ms8-64_median_40h_b400_seed2: mean explained variance 0.7926
+  crow-4way                            EV 0.9425  SNR 11.65 dB  active 0.0117
+  giant-otter-4way                     EV 0.8831  SNR  9.00 dB  active 0.0143
+  zebra-4way                           EV 0.6501  SNR  4.41 dB  active 0.0150
+  unseen-species-4way                  EV 0.8515  SNR  5.96 dB  active 0.0098
+  gibbon-fewshot-detection-balanced    EV 0.5423  SNR  3.05 dB  active 0.0096
+  dcase-fewshot-detection-balanced     EV 0.7988  SNR  3.95 dB  active 0.0088
+  mammal-presence                      EV 0.8511  SNR  6.65 dB  active 0.0103
+  insect-presence                      EV 0.8212  SNR  5.96 dB  active 0.0104

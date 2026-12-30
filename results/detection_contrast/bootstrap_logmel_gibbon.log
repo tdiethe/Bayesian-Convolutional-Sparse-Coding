@@ -1,0 +1,4 @@
+answer counts: {frozenset(): 109, frozenset({'A'}): 79, frozenset({'B'}): 8, frozenset({'C'}): 4}
+shared_cfar0.9: macro-F1 0.326, per letter {'A': 0.784, 'B': 0.114, 'C': 0.079}, fires on 97/200 queries
+always all:     macro-F1 0.227, per letter {'A': 0.566, 'B': 0.077, 'C': 0.039}
+paired bootstrap of the difference: mean 0.099, 95% interval [0.071, 0.132], P(diff <= 0) = 0.0000
