@@ -6,6 +6,56 @@ the [BEANS-Next](https://huggingface.co/datasets/EarthSpeciesProject/BEANS-Next)
 Everything is inferred, including the noise level, sparsity rate and code scale: there is no λ to tune.
 On 4 CPU cores the trained model encodes audio at **~119× real time** (18.7 h of BEANS-Next audio in 9.4 min).
 
+## Results at a glance
+
+An unsupervised 64-atom dictionary, trained on 8–40 h of unlabelled audio and encoding at 80–120× real time on
+4 CPU cores, gives features that match or beat current **zero-shot** audio-language models (ALMs) on 4 of the 5
+BEANS-Next Tier 4 tasks. It also comes close to an ALM **fine-tuned** for those tasks on two of them. Published
+numbers are from the BEANS-Next paper ([arXiv 2610.10663](https://arxiv.org/abs/2610.10663), Tables 4 and 6); details and
+caveats are in "Comparison with published results".
+
+| Task (metric) | Best zero-shot ALM | NatureLM-audio, fine-tuned | Ours (label use) |
+|---|---:|---:|---:|
+| Unseen-species 4-way (accuracy) | 0.480 (Qwen3-Omni) | **0.650** | 0.610 (none) |
+| Giant-otter 4-way (accuracy) | 0.535 (Qwen3-Omni) | **0.645** | 0.545 (none) |
+| Crow 4-way (accuracy) | 0.620 (Qwen3-Omni) | **0.715** | 0.555 (none) |
+| DCASE few-shot detection (macro-F1) | 0.327 (Qwen3-Omni) | **0.452** | 0.437 ± 0.016 (CV threshold) |
+| Gibbon few-shot detection (macro-F1) | 0.176 (NatureLM-audio v1.1) | 0.243 | **0.326** log-mel, 0.320 BCSC (none) |
+| Mammal presence (accuracy, %) | 67.1 (AF-Next) | **87.9** | 77.2 ± 1.0 (CV probe) |
+| Insect presence (accuracy, %) | 75.5 (AF-Next) | **93.4** | 81.8 ± 1.3 (CV probe) |
+
+Each row of "ours" is the best of our configurations, so read it as an upper envelope. 4-way matching is label-free,
+like the ALMs. Detection and presence fit a threshold or a linear probe on the task's own labels by 5-fold CV, so
+those rows are not like-for-like with zero-shot models. The gibbon score comes from a detector that contrasts the
+query with the prompt's background clips and works as well on plain log-mel. Its "answer all references" rule is
+tailored to how that task is built. With n = 200 per task, the standard error of an accuracy near 0.5 is ±0.035.
+
+**What helped, measured against the K = 64, L = 32, 8.3 h dictionary, mean over 3 seeds unless noted:**
+
+| Change | Effect |
+|---|---|
+| Greedy windowed CAVI E-step (vs sequential CAVI) | >10× faster to the same ELBO, sparser and better optimum |
+| Unrectified (median-subtracted) front end | Modest, consistent gain over the rectified one |
+| Re-seeding dead atoms with typical usage statistics | No dead atoms at K = 64 or 128 (was 28 / 128) |
+| Combining code statistics with log-mel statistics | The most consistent gain: +0.03 on matching |
+| Mixed atom lengths {8, 16, 32, 64} with log-mel | +0.020 on matching, every seed; under one standard error |
+| 39.6 h corpus (vs 8.3 h) with log-mel | +0.029 on matching excluding zebra for L = 32; does not stack with mixed lengths |
+| K = 128 on 39.6 h, code alone (vs K = 64 on 39.6 h) | +0.035 on matching (about 1.5 SE); nothing once log-mel is added; half the speed |
+| Label-free contrast detector on gibbon | 0.326 vs 0.227 for "all references" (bootstrap 95% CI of the gain: 0.071–0.132) |
+| Nested-CV choice of the presence probe's L2 strength | Removes K = 128's apparent presence deficit (probe overfitting) |
+
+**What did not help (all within noise or worse):** temporal pooling (multi-scale, modulation and co-occurrence
+statistics), a learned second-layer CSC pooling, a slower-forgetting dictionary update, PCEN, a Student-t likelihood
+(lower insect AUC on every seed), longer training on the larger corpus, uniform 64-frame atoms (same matching gain as mixed
+lengths but lower insect AUC), and, for gibbon, reference-conditioned dictionaries, DTW over code sequences and
+call-type separation.
+
+**Lessons.** Seed-to-seed spread (about ±0.02–0.03) is as large as most effects, so every comparison above
+averages 3 dictionary seeds. Training is deterministic for a given code version. The first detection results used a per-example
+set-F1, which made detection look unsolved. Under the benchmark's label-wise macro-F1, DCASE detection works. The
+default model remains `models/bcsc_k64_l32_median_v2.npz` (K = 64, L = 32, 8.3 h). The best combined configuration
+is K = 64 mixed-length atoms on 39.6 h plus log-mel statistics.
+
 ## Model
 
 A multichannel signal `x_b ∈ R^{C×N}` (here: C = 64 mel bands × N frames of 10 ms) is modelled as
