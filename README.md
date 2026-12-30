@@ -110,7 +110,8 @@ log-mel, within noise. On presence it is *worse* alone (insect AUC 0.853 vs 0.88
 448–636 examples may be overfitting the probe, or the extra atoms split events into less stable statistics.
 Its one notable result is dcase detection combined with log-mel: 0.518 vs 0.45 for always answering `None`,
 about two standard errors and the only detection result clearly above the trivial answer. K = 64 remains the
-better default on cost and consistency.
+better default on cost and consistency. A 3-seed follow-up on both corpora is in "K = 128 with more data" below.
+There the presence deficit turns out to be probe overfitting: with the probe's L2 strength chosen by nested CV, K = 128 ties K = 64.
 
 ### Fixing atom re-seeding
 
@@ -417,6 +418,110 @@ Raw numbers: `results/beans_next_k64_ms8-64_median_40h_b300{,_seed1,_seed2}.json
 `results/beans_next_k64_l32_median_40h_b300_seed2.json` and `results/heldout_fit_ms40h.json`, with matching
 `results/eval_*.log`, `models/train_*.log` and `results/heldout_fit_ms40h.log`.
 
+### K = 128 with more data
+
+Does a bigger dictionary pay off once it has the 39.6 h corpus? The single-seed K = 128, 39.6 h dictionary above used
+1910 batches (5,590 s). Here K = 128, L = 32 is trained on 39.6 h with **400 batches**, the same compute as the 8.3 h
+K = 128 dictionary, so the data is the only change. Seeds 1 and 2 were added to the 8.3 h K = 128 dictionary, and a
+K = 128 multi-scale dictionary (32 atoms each of 8, 16, 32, 64 frames) was trained on 39.6 h. Every cell has 3 seeds.
+The 39.6 h corpus was rebuilt from `results/pretrain_clips_40h.txt`; it gave the same 4,763 clips and 39.56 h.
+The K = 64 cells are the 300-batch ones from the previous section. Mean ± sd over seeds (`seed_table.py`).
+
+*4-way matching (accuracy) and detection (label-wise macro-F1, CV threshold):*
+
+| Features | K | Atoms | Corpus | 4-way mean | excl. zebra | zebra (n=40) | gibbon macro-F1 | dcase macro-F1 |
+|---|---:|---|---|---:|---:|---:|---:|---:|
+| posterior | 64 | L=32 | 8.3 h | 0.496 ± 0.007 | 0.509 ± 0.015 | 0.458 ± 0.029 | 0.235 ± 0.008 | 0.408 ± 0.026 |
+| posterior | 64 | L=32 | 39.6 h | 0.505 ± 0.014 | 0.524 ± 0.010 | 0.450 ± 0.066 | 0.239 ± 0.010 | 0.410 ± 0.018 |
+| posterior | 64 | multi-scale | 39.6 h | 0.503 ± 0.019 | 0.521 ± 0.008 | 0.450 ± 0.100 | 0.237 ± 0.003 | **0.427 ± 0.020** |
+| posterior | 128 | L=32 | 8.3 h | 0.520 ± 0.021 | 0.532 ± 0.002 | 0.483 ± 0.080 | 0.238 ± 0.002 | 0.394 ± 0.006 |
+| posterior | 128 | L=32 | 39.6 h | **0.540 ± 0.012** | **0.542 ± 0.018** | **0.533 ± 0.076** | **0.241 ± 0.008** | 0.412 ± 0.005 |
+| posterior | 128 | multi-scale | 39.6 h | 0.529 ± 0.010 | 0.530 ± 0.006 | 0.525 ± 0.025 | 0.234 ± 0.012 | 0.407 ± 0.035 |
+| + log-mel | 64 | L=32 | 8.3 h | 0.530 ± 0.005 | 0.526 ± 0.012 | 0.542 ± 0.038 | 0.247 ± 0.007 | 0.408 ± 0.005 |
+| + log-mel | 64 | L=32 | 39.6 h | 0.560 ± 0.023 | **0.555 ± 0.012** | 0.575 ± 0.066 | 0.247 ± 0.008 | 0.414 ± 0.010 |
+| + log-mel | 64 | multi-scale | 39.6 h | **0.565 ± 0.017** | 0.545 ± 0.009 | **0.625 ± 0.066** | 0.238 ± 0.003 | **0.439 ± 0.015** |
+| + log-mel | 128 | L=32 | 8.3 h | 0.547 ± 0.010 | 0.540 ± 0.017 | 0.567 ± 0.038 | **0.250 ± 0.002** | 0.408 ± 0.015 |
+| + log-mel | 128 | L=32 | 39.6 h | 0.562 ± 0.012 | 0.549 ± 0.010 | 0.600 ± 0.050 | 0.246 ± 0.016 | 0.382 ± 0.019 |
+| + log-mel | 128 | multi-scale | 39.6 h | 0.556 ± 0.007 | 0.539 ± 0.006 | 0.608 ± 0.029 | 0.243 ± 0.023 | 0.399 ± 0.038 |
+
+Per-seed 4-way means, posterior features alone: K = 128 L = 32 39.6 h 0.532 / 0.534 / 0.554, against K = 64 L = 32 39.6 h
+0.519 / 0.490 / 0.508; K = 128 8.3 h 0.510 / 0.506 / 0.544. Always answering every reference scores 0.227 (gibbon) and 0.269 (dcase).
+
+*Presence (CV AUC of the logistic probe).* The first column per task uses the earlier fixed L2 strength α = 10, as in all
+tables above. The second chooses α by nested CV (`evaluate.py`'s default since this section): within each outer training
+fold, an inner 5-fold CV picks α from {1, 3, 10, 30, 100, 300, 1000} by AUC, so the test fold never influences it.
+Last column: the range of α chosen over outer folds, seeds and both tasks. Summary: `benchmarks/beans_next/presence_table.py`.
+
+| Features | K | Atoms | Corpus | dim | mammal α=10 | mammal nested | insect α=10 | insect nested | α chosen |
+|---|---:|---|---|---:|---:|---:|---:|---:|---|
+| log-mel stats | | | | 192 | 0.801 | 0.803 | 0.881 | 0.880 | 10–300 |
+| posterior | 64 | L=32 | 8.3 h | 192 | 0.831 ± 0.010 | **0.839 ± 0.005** | 0.873 ± 0.020 | 0.873 ± 0.015 | 10–300 |
+| posterior | 64 | L=32 | 39.6 h | 192 | 0.826 ± 0.018 | 0.838 ± 0.007 | 0.852 ± 0.005 | 0.854 ± 0.006 | 30–300 |
+| posterior | 64 | multi-scale | 8.3 h | 192 | 0.816 ± 0.005 | 0.838 ± 0.003 | 0.870 ± 0.007 | 0.870 ± 0.010 | 10–300 |
+| posterior | 64 | multi-scale | 39.6 h | 192 | 0.808 ± 0.006 | 0.831 ± 0.003 | 0.874 ± 0.009 | 0.874 ± 0.008 | 10–300 |
+| posterior | 128 | L=32 | 8.3 h | 384 | 0.804 ± 0.010 | 0.833 ± 0.009 | 0.850 ± 0.011 | 0.861 ± 0.004 | 30–300 |
+| posterior | 128 | L=32 | 39.6 h | 384 | 0.790 ± 0.014 | 0.828 ± 0.004 | 0.875 ± 0.010 | **0.879 ± 0.006** | 30–300 |
+| posterior | 128 | multi-scale | 39.6 h | 384 | 0.811 ± 0.022 | 0.836 ± 0.017 | 0.860 ± 0.009 | 0.872 ± 0.009 | 30–300 |
+| + log-mel | 64 | L=32 | 8.3 h | 384 | 0.832 ± 0.006 | 0.848 ± 0.004 | 0.898 ± 0.011 | 0.897 ± 0.011 | 10–300 |
+| + log-mel | 64 | L=32 | 39.6 h | 384 | 0.826 ± 0.007 | **0.849 ± 0.004** | 0.887 ± 0.001 | 0.889 ± 0.005 | 30–300 |
+| + log-mel | 64 | multi-scale | 8.3 h | 384 | 0.824 ± 0.003 | 0.846 ± 0.005 | 0.896 ± 0.005 | 0.897 ± 0.005 | 30–300 |
+| + log-mel | 64 | multi-scale | 39.6 h | 384 | 0.813 ± 0.011 | 0.845 ± 0.002 | 0.899 ± 0.002 | 0.897 ± 0.004 | 10–300 |
+| + log-mel | 128 | L=32 | 8.3 h | 576 | 0.808 ± 0.013 | 0.842 ± 0.005 | 0.893 ± 0.003 | 0.898 ± 0.003 | 30–1000 |
+| + log-mel | 128 | L=32 | 39.6 h | 576 | 0.800 ± 0.012 | 0.847 ± 0.002 | 0.901 ± 0.010 | **0.904 ± 0.007** | 30–1000 |
+| + log-mel | 128 | multi-scale | 39.6 h | 576 | 0.828 ± 0.015 | **0.849 ± 0.009** | 0.891 ± 0.006 | 0.899 ± 0.003 | 30–300 |
+
+Accuracies with nested α, and fixed α = 1, 10, 100 and 1000 with training-fold AUC and a 64-component PCA variant
+(`benchmarks/beans_next/probe_check.py`), are in `results/presence_nested/` and `results/probe_check.json`.
+
+*Cost and dictionary health* (training on 4 cores; encoding speed measured in one session on the same 1.29 h of insect-presence audio;
+held-out EV as in `heldout_fit.py`; rarely used = inclusion rate π_k < 10⁻³):
+
+| K | Atoms | Corpus | Batches | Training time | Encoding speed | Rarely used atoms | Held-out EV |
+|---:|---|---|---:|---:|---:|---:|---:|
+| 64 | L=32 | 39.6 h | 300 | 488–555 s | 82× real time | 0 | 0.770 ± 0.004 |
+| 64 | multi-scale | 39.6 h | 300 | 542–563 s | 81× | 0 | 0.759 ± 0.003 |
+| 128 | L=32 | 8.3 h | 400 | 1,110–1,447 s | 40× | 0, 1, 2 | 0.810 ± 0.001 |
+| 128 | L=32 | 39.6 h | 400 | 1,294–1,491 s | 40× | 1, 1, 3 | **0.813 ± 0.002** |
+| 128 | multi-scale | 39.6 h | 400 | 1,367–1,639 s | 39× | 0, 0, 4 | 0.792 ± 0.002 |
+| 128 | L=32 | 39.6 h | 1910 | 5,590 s | | 23 | 0.808 |
+
+No run ended with dead atoms. (Encoding speeds in earlier sections, e.g. 112× and 57×, were measured in a faster session; the ratio is the same, about 2×.)
+
+**Noise.** As before: about ±0.035 for one 4-way task (n = 200), ±0.025 for the 4-way mean, ±0.020 excluding zebra, ±0.075 for zebra (n = 40).
+Detection macro-F1 differences under about ±0.03 are noise.
+
+* **Posterior features alone, K = 128 is better at matching.** It gains +0.024 (8.3 h) and +0.035 (39.6 h) on the 4-way mean, and
+  every 39.6 h K = 128 seed beats every 39.6 h K = 64 seed. Excluding zebra the gain is +0.018 to +0.023, within about one
+  standard error; most of it is crow (0.555 ± 0.033 vs 0.508 ± 0.006 on 39.6 h). More data adds +0.020 at K = 128 (0.520 → 0.540)
+  and +0.009 at K = 64. It is the highest seed-averaged 4-way mean from posterior features alone here, but only about 1.5 standard errors above K = 64.
+* **Combined with log-mel, K = 128 adds nothing.** The 4-way mean is 0.562 vs 0.560 for K = 64 on 39.6 h, and 0.549 vs 0.555 excluding zebra.
+  On 8.3 h K = 128 is +0.017 (0.547 vs 0.530), but that gap closes once K = 64 gets the 39.6 h corpus. Whatever the extra atoms capture,
+  log-mel statistics already supply it.
+* **Detection does not improve.** Gibbon is at the "all references" level (0.23–0.25) in every cell. dcase is 0.39–0.41 for K = 128
+  against 0.41–0.44 for K = 64. The K = 64 multi-scale dictionary remains the best on dcase.
+* **The presence probe overfit at K = 128; nested CV fixes it.** With the fixed α = 10 the 384-feature probe reaches a
+  training-fold AUC of 0.995 (0.96 for K = 64), and its mammal CV AUC drops to 0.790–0.811. Choosing α by nested CV
+  picks 30–300 for K = 128 (up to 1000 with log-mel) and lifts every cell, K = 128 most (mammal +0.038 on 39.6 h).
+  The K = 128 presence deficit then mostly disappears. Mammal AUC is 0.828–0.836 vs 0.831–0.839 for K = 64 with posterior
+  features alone, and 0.842–0.849 vs 0.845–0.849 with log-mel, a tie. On insect, K = 128 on 39.6 h is slightly ahead: 0.879 vs 0.854
+  for K = 64 L = 32 on 39.6 h (but 0.873–0.874 for the other K = 64 cells), and 0.904 vs 0.889–0.897 with log-mel. The log-mel
+  baseline barely moves (mammal 0.801 → 0.803). The earlier "K = 128 is worse on presence" finding was a probe artefact.
+* **Held-out fit.** K = 128 explains 0.81 of held-out variance against 0.76–0.77 for K = 64, and 39.6 h adds only +0.003 at K = 128.
+  The extra fit shows up as a small matching gain for features alone and nowhere else.
+* **The rarely used atoms were a schedule effect, not a data effect.** At 400 batches the 39.6 h K = 128 dictionaries have 1–3 atoms
+  with π_k < 10⁻³, like the 8.3 h ones (0–2). The 1910-batch run has 23. Its 4-way mean (0.524 alone, 0.557 with log-mel) is
+  within the spread of the 400-batch seeds, and its held-out EV is lower (0.808 vs 0.812–0.815). Longer training does not help.
+* **Cost.** K = 128 trains 2.5–3× longer than K = 64 and encodes at half the speed (40× vs 82× real time).
+
+Conclusion: with the 39.6 h corpus, K = 128 improves posterior-only matching (0.540 vs 0.505, consistent over seeds but about
+1.5 standard errors) and, with the probe's L2 strength chosen by nested CV, slightly improves insect presence. It does not improve
+the best combined system (posterior + log-mel), and it does not improve detection. It costs twice the encoding time. K = 64 stays the default. K = 128 on 39.6 h is the
+best choice if the posterior features must stand alone.
+Raw numbers: `results/beans_next_k128_l32_median_{s1,s2,40h_b400,40h_b400_seed1,40h_b400_seed2}.json`,
+`results/beans_next_k128_ms8-64_median_40h_b400{,_seed1,_seed2}.json`, `results/detection_macro_f1/`, `results/probe_check.json`,
+`results/presence_nested/` and `results/heldout_fit_k128.json`, with matching `results/eval_*.log`, `models/train_*.log`, `results/probe_check.log`
+and `results/heldout_fit_k128.log`.
+
 ### Slower-forgetting M-step
 
 The training-data section suggested one reason more data did not help: the online M-step forgets. It averages the
@@ -575,15 +680,20 @@ and the CV thresholds by less; see "Gibbon detection".)
 | NatureLM-audio T4 (fine-tuned on Tier 4) | **0.715** | **0.645** | **0.650** |
 | log-mel stats | 0.435 | 0.460 | 0.530 |
 | BCSC L=32, 8.3 h | 0.485 | 0.485 | 0.560 |
+| BCSC K=128 L=32, 39.6 h (3 seeds) | 0.555 ± 0.033 | 0.510 ± 0.013 | 0.562 ± 0.008 |
 | BCSC multi-scale + log-mel, 8.3 h | 0.485 | 0.545 | 0.610 |
 
 Label-free cosine matching beats every zero-shot ALM on unseen species, ties Qwen3-Omni on giant otter (0.545 vs
 0.535 with log-mel; 0.485 alone), and trails Qwen3-Omni on crow. The crow task matches expert call-type descriptions, where a general audio-language model has an edge.
-It trails the fine-tuned NatureLM-audio T4 by 0.04–0.23. (Our crow, otter and unseen numbers here are single seeds;
-see the seed tables above.)
+It trails the fine-tuned NatureLM-audio T4 by 0.04–0.23. (The K = 64 crow, otter and unseen numbers here are single seeds;
+see the seed tables above.) The 128-atom dictionary on 39.6 h, the best posterior-only matcher over 3 seeds (see "K = 128 with
+more data"), narrows the crow gap to Qwen3-Omni (0.555 vs 0.620) but is no better on otter or unseen species. With log-mel it
+scores 0.523 / 0.547 / 0.578, no better than K = 64. K = 128 does not improve detection (gibbon 0.241 ± 0.008, dcase
+0.412 ± 0.005 with the CV threshold), so the detection rows are unchanged.
 
 **Presence** (accuracy, %). These are *not* like-for-like. The ALMs answer zero-shot. NatureLM-audio T2 is
-fine-tuned on Tier 2 training data. Our probe is trained on the task's own labels by 5-fold CV.
+fine-tuned on Tier 2 training data. Our probe is trained on the task's own labels by 5-fold CV, with its L2 strength
+chosen by nested CV (mean ± sd over 3 dictionary seeds; `results/presence_nested/`).
 
 | Method | mammal | insect |
 |---|---:|---:|
@@ -591,9 +701,10 @@ fine-tuned on Tier 2 training data. Our probe is trained on the task's own label
 | Qwen3-Omni | 65.0 | 73.4 |
 | NatureLM-audio v1.1 | 65.2 | 59.3 |
 | NatureLM-audio T2 (fine-tuned on Tier 2) | **87.9** | **93.4** |
-| log-mel stats, CV probe | 74.3 | 79.9 |
-| BCSC L=32, CV probe | 77.2 | 80.2 |
-| BCSC L=32 + log-mel, CV probe | 74.1 | 80.7 |
+| log-mel stats, CV probe | 75.2 | 79.9 |
+| BCSC L=32, 8.3 h, CV probe | **77.2 ± 1.0** | 79.8 ± 1.3 |
+| BCSC L=32, 8.3 h + log-mel, CV probe | 76.6 ± 0.7 | 81.2 ± 1.1 |
+| BCSC K=128 L=32, 39.6 h + log-mel, CV probe | 76.4 ± 1.5 | **81.8 ± 1.3** |
 
 A linear probe on a few hundred labelled clips beats the best zero-shot ALM by 7–10 points on mammal and 4–5 on insect but is far below the
 supervised NatureLM-audio T2, which was trained on a large labelled corpus.
@@ -978,6 +1089,31 @@ for m in models/bcsc_*_median*.npz; do s=$(basename $m .npz); PYTHONPATH=. pytho
 PYTHONPATH=. python -m benchmarks.beans_next.detection_table
 ```
 
+K = 128 on both corpora with equal compute (400 batches, seeds 0–2; ~22–27 min each to train, ~1 h each to evaluate), the presence-probe
+check over all cells, and held-out fit:
+
+```bash
+for s in 0 1 2; do
+  sfx=$([ $s = 0 ] || echo _seed$s)
+  for spec in "k128_l32_median_40h_b400$sfx" "k128_ms8-64_median_40h_b400$sfx --atom-lens 8 16 32 64"; do
+    set -- $spec; n=$1; shift
+    PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --atoms 128 --clips results/pretrain_clips_40h.txt --batches 400 --seed $s "$@" --out models/bcsc_$n.npz
+    PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --model models/bcsc_$n.npz --out results/beans_next_$n.json
+  done
+done
+for s in 1 2; do
+  PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --atoms 128 --clips results/pretrain_clips_8h.txt --batches 400 --seed $s --out models/bcsc_k128_l32_median_s$s.npz
+  PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --model models/bcsc_k128_l32_median_s$s.npz --out results/beans_next_k128_l32_median_s$s.json
+done
+PYTHONPATH=. python -m benchmarks.beans_next.probe_check models/bcsc_k64_l32_median_{v2,s1,s2,40h_b300,40h_b300_seed1,40h_b300_seed2}.npz models/bcsc_k64_ms8-64_median{,_s1,_s2,_40h_b300,_40h_b300_seed1,_40h_b300_seed2}.npz models/bcsc_k128_l32_median{,_s1,_s2,_40h_b400,_40h_b400_seed1,_40h_b400_seed2}.npz models/bcsc_k128_ms8-64_median_40h_b400{,_seed1,_seed2}.npz --out results/probe_check.json
+PYTHONPATH=. python -m benchmarks.beans_next.probe_check --table
+for m in models/bcsc_k64_l32_median_{v2,s1,s2,40h_b300,40h_b300_seed1,40h_b300_seed2}.npz models/bcsc_k64_ms8-64_median{,_s1,_s2,_40h_b300,_40h_b300_seed1,_40h_b300_seed2}.npz models/bcsc_k128_l32_median{,_s1,_s2,_40h_b400,_40h_b400_seed1,_40h_b400_seed2}.npz models/bcsc_k128_ms8-64_median_40h_b400{,_seed1,_seed2}.npz; do
+  s=$(basename $m .npz); PYTHONPATH=. python -m benchmarks.beans_next.evaluate --tasks mammal-presence insect-presence --model $m --out results/presence_nested/${s#bcsc_}.json
+done
+PYTHONPATH=. python -m benchmarks.beans_next.presence_table
+PYTHONPATH=. python -m benchmarks.beans_next.heldout_fit models/bcsc_k128_l32_median_{s1,s2,40h_b400,40h_b400_seed1,40h_b400_seed2}.npz models/bcsc_k128_ms8-64_median_40h_b400{,_seed1,_seed2}.npz --out results/heldout_fit_k128.json
+```
+
 Gibbon detection (contrast detector and background-null thresholds; about 1 min per dictionary):
 
 ```bash
@@ -1044,7 +1180,8 @@ bcsc/_kernels.py     numba kernels: windowed greedy CAVI and the sequential CAVI
 bcsc/frontend.py     waveform -> log-mel; background removal (median / median_rect / pcen / none)
 bcsc/features.py     chunked batch encoding, global and temporal posterior pooling, log-mel baseline features
 bcsc/hierarchy.py    second CSC layer on the layer-1 code (learned pooling): input map, save/load
-benchmarks/          BEANS-Next download/featurisation, training, evaluation, held-out fit, efficiency benchmark
+benchmarks/          BEANS-Next download/featurisation, training, evaluation, held-out fit, presence-probe check and
+                     nested-CV presence table, efficiency benchmark
                      (contrast_detection.py: gibbon/dcase detection against the prompt's background clips)
 tests/               operator/adjoint checks, ELBO monotonicity, noise & sparsity recovery, atom recovery
                      (single and mixed atom lengths)
@@ -1071,5 +1208,12 @@ models/, results/    trained dictionaries (unrectified and rectified front ends)
   held-out fit, from stale statistics. A learned second-layer CSC pooling does not help either: alone it loses
   0.07 on matching, and next to layer-1 pooling it changes nothing beyond noise. The remaining levers are layer 1 itself
   (front end, likelihood) and the evaluation protocol rather than pooling.
+  K = 128 on 39.6 h (3 seeds, equal compute) is the best posterior-only matcher (4-way mean 0.540 vs 0.505 for K = 64,
+  about 1.5 standard errors) but adds nothing combined with log-mel (0.562 vs 0.560) or on detection, at half the encoding speed.
+* **Presence results outside the nested-CV table in "K = 128 with more data" use a fixed probe L2 strength (α = 10)**, too weak
+  for 384+ features (K = 128 probes fit the training folds almost perfectly, AUC 0.995). `evaluate.py` now chooses α by nested
+  CV, which raises presence AUC for every dictionary, K = 128 most. The older result files and tables were not regenerated;
+  nested-CV presence for the 21 K = 64 / K = 128 dictionaries of that section is in `results/presence_nested/`.
+  `--probe-alpha 10` reproduces the old numbers.
 * Long recordings are encoded in independent 30 s chunks to bound FFT memory. Atoms straddling a chunk
   boundary are not represented.
