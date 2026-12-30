@@ -795,7 +795,46 @@ fixed beforehand; this is a single configuration, not tuned.
 * **The best variant still does not beat the simpler detectors.** Multi-scale, `maxz`, CFAR scores 0.319 ± 0.011,
   level with log-mel contrast (0.326) and reconstruction contrast (0.320 ± 0.001), which need no adaptation at all.
 
-Not tried yet: DTW over code sequences, and separating the three call types. With 8 and 4 positives, gains on
+#### DTW over code sequences
+
+`benchmarks/beans_next/dtw_detection.py` (results: `results/detection_dtw/`). Pooled features throw away temporal
+order, and DTW keeps it. Frames come from the same channels as the contrast detector (BCSC atom log-energies, BCSC
+reconstruction bands, or log-mel bands). They are averaged over 40 ms bins and z-scored per channel against all
+background-clip frames of the task (no labels); frames are compared by cosine distance. Two variants, both fixed
+before running:
+
+* **whole**: DTW between the whole reference and the whole query, scored by accumulated cost / path length;
+* **event**: the reference's 1 s window that stands out most from background (largest mean positive z), aligned
+  anywhere in the query by subsequence DTW (free start and end).
+
+The pooled score is the max over letters of null-standardised scores (`maxz`), declared in advance this time.
+Thresholds are as above. A run takes seconds.
+
+| Frames | Variant | AUC "A" | AUC "any" (maxz) | rank (chance 2.0) | per letter, CFAR 0.9 | shared, CFAR 0.9 | shared, CV |
+|---|---|---:|---:|---:|---:|---:|---:|
+| log-mel | whole | 0.645 | 0.688 | 1.87 | 0.150 | 0.199 | 0.228 |
+| log-mel | event | 0.691 | 0.825 | 1.90 | 0.245 | 0.271 | 0.264 |
+| BCSC atoms, L=32 ×3 | whole | 0.541 ± 0.032 | 0.635 ± 0.025 | 1.98 ± 0.12 | 0.089 ± 0.042 | 0.147 ± 0.046 | 0.235 ± 0.006 |
+| BCSC atoms, L=32 ×3 | event | 0.609 ± 0.016 | 0.665 ± 0.027 | 1.85 ± 0.08 | 0.160 ± 0.018 | 0.177 ± 0.033 | 0.238 ± 0.010 |
+| BCSC atoms, multi-scale ×3 | whole | 0.548 ± 0.019 | 0.609 ± 0.007 | 2.00 ± 0.02 | 0.105 ± 0.031 | 0.146 ± 0.024 | 0.222 ± 0.015 |
+| BCSC atoms, multi-scale ×3 | event | 0.612 ± 0.018 | 0.680 ± 0.059 | 1.88 ± 0.09 | 0.185 ± 0.024 | 0.173 ± 0.037 | 0.238 ± 0.014 |
+| BCSC reconstruction, L=32 ×3 | whole | 0.673 ± 0.012 | 0.758 ± 0.009 | 1.94 ± 0.02 | 0.173 ± 0.016 | 0.246 ± 0.003 | 0.250 ± 0.006 |
+| BCSC reconstruction, L=32 ×3 | event | 0.651 ± 0.015 | 0.845 ± 0.019 | 1.99 ± 0.05 | 0.219 ± 0.003 | 0.285 ± 0.014 | 0.273 ± 0.018 |
+| BCSC reconstruction, multi-scale ×3 | whole | 0.656 ± 0.029 | 0.770 ± 0.007 | 1.96 ± 0.05 | 0.165 ± 0.012 | 0.232 ± 0.017 | 0.253 ± 0.004 |
+| BCSC reconstruction, multi-scale ×3 | event | 0.638 ± 0.014 | 0.813 ± 0.045 | 1.96 ± 0.02 | 0.241 ± 0.006 | 0.269 ± 0.022 | 0.271 ± 0.017 |
+
+* **DTW over BCSC code sequences does not work on gibbon.** On atom energies it stays at or below "all references"
+  (0.147–0.238), with AUC for A 0.54–0.61, no better than cosine similarity of pooled codes (0.58).
+* **Event-level alignment beats whole-clip alignment.** Reconstruction or log-mel frames reach 0.27–0.29 (shared, CFAR).
+  That is still below the contrast detector on the same frames (0.32–0.33) and below the ELBO gain of
+  reference-conditioned atoms (0.30–0.32).
+* **Temporal order adds no call-type information.** The true reference ranks at chance (1.85–2.00). The sequences
+  that DTW compares are dominated by the same loud non-gibbon sounds as the pooled features, and the faint calls
+  barely change the frame-to-frame cosine distance. Whole-clip DTW mostly aligns birds and insects. In the event
+  variant, the most salient 1 s of a reference is not reliably the gibbon call. This is our reading, not something
+  we checked separately.
+
+Not tried yet: separating the three call types. With 8 and 4 positives, gains on
 B and C cannot be measured on this task.
 
 ### Front-end comparison
@@ -990,6 +1029,9 @@ PYTHONPATH=. python -m benchmarks.beans_next.contrast_bootstrap
 for m in k64_l32_median_v2 k64_l32_median_s1 k64_l32_median_s2 k64_ms8-64_median k64_ms8-64_median_s1 k64_ms8-64_median_s2; do
   PYTHONPATH=. python -m benchmarks.beans_next.ref_conditioned --model models/bcsc_$m.npz --out results/detection_refcond/$m.json
   PYTHONPATH=. python -m benchmarks.beans_next.ref_conditioned --background-atoms 8 --model models/bcsc_$m.npz --out results/detection_refcond/${m}_bg8.json; done
+for m in k64_l32_median_v2 k64_l32_median_s1 k64_l32_median_s2 k64_ms8-64_median k64_ms8-64_median_s1 k64_ms8-64_median_s2; do
+  PYTHONPATH=. python -m benchmarks.beans_next.dtw_detection --model models/bcsc_$m.npz --out results/detection_dtw/$m.json; done
+PYTHONPATH=. python -m benchmarks.beans_next.dtw_detection --out results/detection_dtw/logmel.json
 ```
 
 Slower-forgetting M-step on 39.6 h (memory grows to 1000 batches after annealing; L = 32):
