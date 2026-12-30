@@ -6,7 +6,7 @@
 For mammal- and insect-presence, with the features and protocol of evaluate.py (methods bcsc and both, plus the
 log-mel baseline once under the key "logmel"; 5-fold stratified CV, fixed folds), report for each L2 strength alpha the training-fold AUC, the held-out (CV) AUC,
 and the CV AUC after reducing the features to their first 64 principal components (fit inside each fold).
-evaluate.py uses alpha = 10. Posterior codes come from the code cache written by evaluate.py.
+evaluate.py used a fixed alpha = 10 until it switched to a nested-CV choice (see presence_table.py). Posterior codes come from the code cache written by evaluate.py.
 """
 
 from __future__ import annotations

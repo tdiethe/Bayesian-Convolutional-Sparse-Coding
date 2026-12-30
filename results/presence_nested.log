@@ -1,0 +1,292 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7678571428571429, "auc": 0.8329878826530613, "n": 448, "alpha": [100.0, 30.0, 300.0, 30.0, 100.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.8066037735849056, "auc": 0.8815118072861042, "n": 636, "alpha": [10.0, 30.0, 10.0, 30.0, 10.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7633928571428571, "auc": 0.8508649553571428, "n": 448, "alpha": [300.0, 100.0, 300.0, 300.0, 300.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8144654088050315, "auc": 0.9021102804477671, "n": 636, "alpha": [30.0, 30.0, 30.0, 100.0, 30.0]}
+wrote results/presence_nested/k64_l32_median_v2.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.765625, "auc": 0.8429727359693878, "n": 448, "alpha": [100.0, 100.0, 100.0, 300.0, 300.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.7830188679245284, "auc": 0.8558106878683598, "n": 636, "alpha": [30.0, 30.0, 30.0, 30.0, 30.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7745535714285714, "auc": 0.8509247448979592, "n": 448, "alpha": [300.0, 100.0, 100.0, 300.0, 100.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.800314465408805, "auc": 0.8847751275661564, "n": 636, "alpha": [30.0, 100.0, 100.0, 300.0, 30.0]}
+wrote results/presence_nested/k64_l32_median_s1.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7834821428571429, "auc": 0.8414580676020409, "n": 448, "alpha": [100.0, 30.0, 300.0, 30.0, 30.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.8034591194968553, "auc": 0.8831533562754637, "n": 636, "alpha": [30.0, 30.0, 10.0, 30.0, 30.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7611607142857143, "auc": 0.8431521045918366, "n": 448, "alpha": [300.0, 100.0, 300.0, 300.0, 30.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8223270440251572, "auc": 0.9052549345358174, "n": 636, "alpha": [10.0, 30.0, 30.0, 30.0, 30.0]}
+wrote results/presence_nested/k64_l32_median_s2.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7946428571428571, "auc": 0.8386479591836735, "n": 448, "alpha": [100.0, 30.0, 100.0, 100.0, 30.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.7625786163522013, "auc": 0.8561172421976979, "n": 636, "alpha": [30.0, 30.0, 30.0, 30.0, 30.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.765625, "auc": 0.8456034757653063, "n": 448, "alpha": [300.0, 100.0, 300.0, 300.0, 100.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8066037735849056, "auc": 0.8902931054942448, "n": 636, "alpha": [30.0, 30.0, 30.0, 100.0, 30.0]}
+wrote results/presence_nested/k64_l32_median_40h_b300.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.78125, "auc": 0.8305165816326531, "n": 448, "alpha": [100.0, 100.0, 300.0, 100.0, 100.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.7657232704402516, "auc": 0.8476326094695621, "n": 636, "alpha": [30.0, 30.0, 30.0, 30.0, 30.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.765625, "auc": 0.8494897959183674, "n": 448, "alpha": [300.0, 300.0, 300.0, 100.0, 300.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.7845911949685535, "auc": 0.882975356987461, "n": 636, "alpha": [30.0, 100.0, 100.0, 100.0, 100.0]}
+wrote results/presence_nested/k64_l32_median_40h_b300_seed1.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7767857142857143, "auc": 0.8439094387755103, "n": 448, "alpha": [100.0, 100.0, 100.0, 100.0, 100.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.779874213836478, "auc": 0.8597167833550888, "n": 636, "alpha": [30.0, 30.0, 30.0, 30.0, 30.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.765625, "auc": 0.8533163265306123, "n": 448, "alpha": [300.0, 100.0, 300.0, 300.0, 300.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8034591194968553, "auc": 0.8928345397729521, "n": 636, "alpha": [30.0, 100.0, 100.0, 100.0, 100.0]}
+wrote results/presence_nested/k64_l32_median_40h_b300_seed2.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7857142857142857, "auc": 0.8408203125, "n": 448, "alpha": [100.0, 100.0, 30.0, 100.0, 100.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.7735849056603774, "auc": 0.8808986986274276, "n": 636, "alpha": [30.0, 30.0, 30.0, 30.0, 30.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7700892857142857, "auc": 0.8492904974489796, "n": 448, "alpha": [100.0, 100.0, 100.0, 300.0, 100.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8081761006289309, "auc": 0.9025355009691073, "n": 636, "alpha": [30.0, 30.0, 30.0, 100.0, 30.0]}
+wrote results/presence_nested/k64_ms8-64_median.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7700892857142857, "auc": 0.8348014987244898, "n": 448, "alpha": [100.0, 300.0, 300.0, 100.0, 100.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.7877358490566038, "auc": 0.8674103081365452, "n": 636, "alpha": [30.0, 30.0, 10.0, 30.0, 30.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7700892857142857, "auc": 0.8479950573979593, "n": 448, "alpha": [300.0, 100.0, 300.0, 300.0, 100.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8113207547169812, "auc": 0.8916182113049326, "n": 636, "alpha": [30.0, 30.0, 30.0, 100.0, 100.0]}
+wrote results/presence_nested/k64_ms8-64_median_s1.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7767857142857143, "auc": 0.8374720982142856, "n": 448, "alpha": [100.0, 30.0, 100.0, 100.0, 30.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.7814465408805031, "auc": 0.8620604406471263, "n": 636, "alpha": [30.0, 30.0, 30.0, 100.0, 100.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7723214285714286, "auc": 0.8401626275510204, "n": 448, "alpha": [300.0, 30.0, 30.0, 100.0, 100.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8034591194968553, "auc": 0.8962363039436732, "n": 636, "alpha": [30.0, 30.0, 30.0, 100.0, 100.0]}
+wrote results/presence_nested/k64_ms8-64_median_s2.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7544642857142857, "auc": 0.8292610012755103, "n": 448, "alpha": [100.0, 300.0, 300.0, 300.0, 100.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.7877358490566038, "auc": 0.8666192001898658, "n": 636, "alpha": [30.0, 100.0, 30.0, 30.0, 30.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7566964285714286, "auc": 0.8435307716836735, "n": 448, "alpha": [300.0, 100.0, 300.0, 300.0, 100.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8034591194968553, "auc": 0.9004291760610735, "n": 636, "alpha": [30.0, 30.0, 30.0, 100.0, 100.0]}
+wrote results/presence_nested/k64_ms8-64_median_40h_b300.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8288225446428572, "n": 448, "alpha": [100.0, 300.0, 300.0, 100.0, 100.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.8050314465408805, "auc": 0.8822633598354496, "n": 636, "alpha": [30.0, 30.0, 30.0, 30.0, 30.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7611607142857143, "auc": 0.8436304209183674, "n": 448, "alpha": [300.0, 100.0, 300.0, 100.0, 300.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8018867924528302, "auc": 0.8925972073889481, "n": 636, "alpha": [10.0, 100.0, 30.0, 100.0, 30.0]}
+wrote results/presence_nested/k64_ms8-64_median_40h_b300_seed1.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7700892857142857, "auc": 0.8345424107142857, "n": 448, "alpha": [100.0, 100.0, 100.0, 100.0, 100.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.7877358490566038, "auc": 0.8730172857086349, "n": 636, "alpha": [30.0, 30.0, 30.0, 10.0, 30.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7723214285714286, "auc": 0.8466398278061225, "n": 448, "alpha": [300.0, 100.0, 100.0, 300.0, 100.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8066037735849056, "auc": 0.8979965191250346, "n": 636, "alpha": [10.0, 30.0, 30.0, 30.0, 100.0]}
+wrote results/presence_nested/k64_ms8-64_median_40h_b300_seed2.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7745535714285714, "auc": 0.8423150510204082, "n": 448, "alpha": [100.0, 100.0, 100.0, 100.0, 100.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.779874213836478, "auc": 0.8626834381551363, "n": 636, "alpha": [100.0, 100.0, 100.0, 30.0, 100.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7589285714285714, "auc": 0.8465999681122449, "n": 448, "alpha": [300.0, 100.0, 100.0, 300.0, 100.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8034591194968553, "auc": 0.8967703018076817, "n": 636, "alpha": [30.0, 100.0, 100.0, 100.0, 100.0]}
+wrote results/presence_nested/k128_l32_median.json
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7611607142857143, "auc": 0.8240593112244897, "n": 448, "alpha": [300.0, 100.0, 300.0, 300.0, 100.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.7908805031446541, "auc": 0.8638206558284878, "n": 636, "alpha": [100.0, 30.0, 30.0, 100.0, 30.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.765625, "auc": 0.8365951849489797, "n": 448, "alpha": [300.0, 100.0, 1000.0, 300.0, 300.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8176100628930818, "auc": 0.8952573078596575, "n": 636, "alpha": [100.0, 30.0, 30.0, 100.0, 100.0]}
+wrote results/presence_nested/k128_l32_median_s1.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7589285714285714, "auc": 0.832290338010204, "n": 448, "alpha": [100.0, 300.0, 300.0, 300.0, 100.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.7908805031446541, "auc": 0.8571456825283811, "n": 636, "alpha": [100.0, 100.0, 100.0, 100.0, 100.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7633928571428571, "auc": 0.8419563137755102, "n": 448, "alpha": [300.0, 300.0, 300.0, 300.0, 100.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8128930817610063, "auc": 0.9014378386930896, "n": 636, "alpha": [100.0, 100.0, 100.0, 100.0, 100.0]}
+wrote results/presence_nested/k128_l32_median_s2.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7678571428571429, "auc": 0.8325693558673469, "n": 448, "alpha": [300.0, 100.0, 300.0, 100.0, 300.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.7924528301886793, "auc": 0.8738479490526483, "n": 636, "alpha": [30.0, 30.0, 100.0, 100.0, 100.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7790178571428571, "auc": 0.849788743622449, "n": 448, "alpha": [1000.0, 300.0, 300.0, 300.0, 1000.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8081761006289309, "auc": 0.9018136149677622, "n": 636, "alpha": [30.0, 100.0, 100.0, 100.0, 100.0]}
+wrote results/presence_nested/k128_l32_median_40h_b400.json
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.765625, "auc": 0.825095663265306, "n": 448, "alpha": [300.0, 300.0, 300.0, 100.0, 300.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.8850322376488271, "n": 636, "alpha": [100.0, 30.0, 30.0, 30.0, 100.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.75, "auc": 0.8454241071428572, "n": 448, "alpha": [300.0, 300.0, 300.0, 300.0, 300.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8333333333333334, "auc": 0.9123946837545984, "n": 636, "alpha": [30.0, 30.0, 30.0, 100.0, 100.0]}
+wrote results/presence_nested/k128_l32_median_40h_b400_seed1.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7589285714285714, "auc": 0.826171875, "n": 448, "alpha": [300.0, 300.0, 100.0, 300.0, 100.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.7955974842767296, "auc": 0.8777144891420433, "n": 636, "alpha": [30.0, 30.0, 30.0, 30.0, 30.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7633928571428571, "auc": 0.8469985650510204, "n": 448, "alpha": [300.0, 300.0, 300.0, 300.0, 300.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8128930817610063, "auc": 0.8989359598117164, "n": 636, "alpha": [100.0, 30.0, 100.0, 100.0, 100.0]}
+wrote results/presence_nested/k128_l32_median_40h_b400_seed2.json
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7700892857142857, "auc": 0.8490911989795917, "n": 448, "alpha": [300.0, 300.0, 100.0, 100.0, 100.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.7940251572327044, "auc": 0.8778727107313794, "n": 636, "alpha": [100.0, 100.0, 30.0, 100.0, 100.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.765625, "auc": 0.8515226403061226, "n": 448, "alpha": [300.0, 300.0, 300.0, 100.0, 100.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8050314465408805, "auc": 0.9020212808037658, "n": 636, "alpha": [100.0, 100.0, 30.0, 100.0, 100.0]}
+wrote results/presence_nested/k128_ms8-64_median_40h_b400.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.734375, "auc": 0.8162268813775511, "n": 448, "alpha": [300.0, 100.0, 300.0, 300.0, 100.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.7830188679245284, "auc": 0.8625647719631344, "n": 636, "alpha": [100.0, 100.0, 30.0, 100.0, 100.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7544642857142857, "auc": 0.8388273278061225, "n": 448, "alpha": [300.0, 300.0, 300.0, 300.0, 100.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.809748427672956, "auc": 0.9003599541157391, "n": 636, "alpha": [30.0, 100.0, 100.0, 100.0, 100.0]}
+wrote results/presence_nested/k128_ms8-64_median_40h_b400_seed1.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7834821428571429, "auc": 0.8419762436224489, "n": 448, "alpha": [100.0, 300.0, 100.0, 100.0, 100.0]}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.7924528301886793, "auc": 0.8766959376606939, "n": 636, "alpha": [100.0, 100.0, 100.0, 100.0, 100.0]}
+[logmel] mammal-presence (448 examples)
+    {"accuracy": 0.7522321428571429, "auc": 0.8028938137755102, "n": 448, "alpha": [100.0, 30.0, 100.0, 300.0, 30.0]}
+[logmel] insect-presence (636 examples)
+    {"accuracy": 0.7987421383647799, "auc": 0.879959257940746, "n": 636, "alpha": [30.0, 100.0, 10.0, 30.0, 10.0]}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7723214285714286, "auc": 0.8556281887755102, "n": 448, "alpha": [100.0, 100.0, 300.0, 300.0, 300.0]}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8034591194968553, "auc": 0.8959890827103358, "n": 636, "alpha": [100.0, 100.0, 100.0, 300.0, 100.0]}
+wrote results/presence_nested/k128_ms8-64_median_40h_b400_seed2.json
+NESTED DONE
