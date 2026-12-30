@@ -275,10 +275,18 @@ for L = 32 (seeds 1, 2) and 634–711 s for L = 64.
   slowest to train.
 * **Features alone, multi-scale is still a wash** against L = 32: slightly better matching excluding zebra
   (+0.010), slightly worse mammal AUC (−0.015), all within noise.
-* **Training is not bit-reproducible.** The L = 32 seed-1 run here and the 8.3 h seed-1 run under
-  "Training data size" use the same corpus, settings and seed. Their training logs agree up to batch 50 and then
-  drift apart, and features alone give 4-way means of 0.489 and 0.465. So the seed spreads above also include
-  run-to-run variation from the parallel E-step, not only the seed.
+* **Same seed, different code, different dictionary.** The L = 32 seed-1 run here and the 8.3 h seed-1 run under
+  "Training data size" use the same corpus, settings and seed, but were trained before and after the multi-scale
+  change. Their training logs agree up to batch 50 and then drift apart, and features alone give 4-way means of
+  0.489 and 0.465. The cause was a dtype slip: the multi-scale initialisation left the slab scale `qb` in float32,
+  so E[log α] was off by about 6·10⁻⁸ until the first hyperparameter update. Online VB-EM amplifies that
+  round-off (dictionary differences of 2·10⁻⁷ after batch 1 and 10⁻² after batch 4). It is now fixed, and the
+  current code reproduces the old single-length training bit for bit over 80 batches. Training was always
+  deterministic for a given code version: the E-step's parallel windows write disjoint ranges, and repeated runs
+  give identical dictionaries. The two runs are therefore a clean measure of how far a perturbation at round-off
+  level moves the results, which is about as far as a change of seed. The multi-scale, L = 32 (seeds 1, 2) and
+  L = 64 models above were trained with the float32 `qb`. They are valid draws, but the fixed code will not
+  reproduce them exactly.
 
 Raw numbers: `results/beans_next_k64_{l32_median,ms8-64_median,l64_median}_s{1,2}.json` and
 `results/beans_next_k64_l64_median.json`, with matching `results/eval_*.log`, `models/train_*.log` and models.
