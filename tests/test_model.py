@@ -228,3 +228,50 @@ def test_pcen_adaptive_gain():
     assert np.abs(np.median(loud[:, :290]) - np.median(P[:, :290])) < 0.2 * np.median(P[:, :290]) + 1e-3
     Q = remove_background(S, "pcen")
     assert np.allclose(np.median(Q, axis=1), 0, atol=1e-6) and Q.dtype == np.float32
+
+
+# ------------------------------------------------------------------ Student-t likelihood
+def test_student_t_default_path_unchanged_and_roundtrip(tmp_path):
+    sigs, D = make_data(n=8, seed=3)
+    m = model_with(D, "spike_slab")
+    p0 = m.infer(sigs)
+    assert p0.target is None and p0.beta_eff is None
+    m.nu = 8.0
+    p1 = m.infer(sigs)
+    assert p1.target is not None and np.isfinite(p1.mu).all() and (p1.beta_eff >= p1.beta).all()
+    m.save(tmp_path / "t.npz")
+    assert BayesianCSC.load(tmp_path / "t.npz").nu == 8.0
+    m.nu = None
+    m.save(tmp_path / "g.npz")
+    assert BayesianCSC.load(tmp_path / "g.npz").nu is None
+    assert np.array_equal(m.infer(sigs).mu, p0.mu)  # Gaussian path is deterministic and untouched
+
+
+def test_student_t_robust_to_outliers():
+    # true atoms plus sparse large outliers (10% of cells, +-12 noise sd): under a Gaussian likelihood the
+    # outliers inflate the noise estimate, so true activations no longer pay for themselves and are lost;
+    # the Student-t likelihood down-weights the outliers and keeps (nearly) the clean-data activations
+    sigs, D = make_data(n=12, seed=5, noise=0.1)
+    rng = np.random.default_rng(0)
+    noisy = []
+    for x in sigs:
+        mask = rng.random(x.shape) < 0.1
+        noisy.append(x + (mask * rng.choice([-1.2, 1.2], x.shape)).astype(np.float32))
+    act = {}
+    for nu in (None, 3.0):
+        m = model_with(D, "spike_slab")
+        m.nu = nu
+        post = m.infer(noisy)
+        act[nu] = float((post.pip > 0.5).sum())
+    clean = float((model_with(D, "spike_slab").infer(sigs).pip > 0.5).sum())
+    assert abs(act[3.0] - clean) < abs(act[None] - clean), (act, clean)
+
+
+def test_student_t_dictionary_learning_recovers_atoms():
+    # Gaussian synthetic noise: the Student-t model (nu = 8) should learn about as well as the Gaussian one
+    sigs, D = make_data(n=60, seed=4)
+    match = {}
+    for nu in (None, 8.0):
+        match[nu] = np.array([atom_match(BayesianCSC(n_atoms=6, atom_len=18, seed=s, nu=nu).fit(
+            sigs, crop=300, batch_size=16, n_batches=80, verbose=False).D, D) for s in range(3)])
+    assert match[8.0].mean() > match[None].mean() - 0.03 and match[8.0].min() > 0.75, match
