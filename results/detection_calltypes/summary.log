@@ -1,0 +1,29 @@
+{'n_calls': 91, 'detector_fires': 97, 'macro_f1_detector_all_letters': 0.326, 'macro_f1_detector_always_A': 0.261}
+  logmel_contrast_argmax: conf [[27, 4, 48], [2, 2, 4], [1, 0, 3]] macro-recall 0.447 single-letter macro-F1 0.275
+  logmel_gibbon_cosine: conf [[35, 6, 38], [2, 2, 4], [4, 0, 0]] macro-recall 0.231 single-letter macro-F1 0.265
+  logmel_envelope: conf [[14, 34, 31], [1, 5, 2], [1, 1, 2]] macro-recall 0.434 single-letter macro-F1 0.155
+  recon_L=32_contrast_argmax: conf [[29, 14, 36], [1, 3, 4], [2, 0, 2]] macro-recall 0.414 single-letter macro-F1 0.236
+  recon_L=32_gibbon_cosine: conf [[35, 10, 34], [1, 3, 4], [2, 0, 2]] macro-recall 0.439 single-letter macro-F1 0.245
+  recon_L=32_envelope: conf [[16, 31, 32], [1, 5, 2], [2, 1, 1]] macro-recall 0.359 single-letter macro-F1 0.157
+  refcond_L=32_elbo_gain_argmax: conf [[41, 4, 34], [2, 3, 3], [4, 0, 0]] macro-recall 0.298 single-letter macro-F1 0.257
+  recon_L=32_contrast_argmax: conf [[23, 17, 39], [0, 3, 5], [1, 0, 3]] macro-recall 0.472 single-letter macro-F1 0.196
+  recon_L=32_gibbon_cosine: conf [[37, 7, 35], [0, 3, 5], [3, 0, 1]] macro-recall 0.364 single-letter macro-F1 0.258
+  recon_L=32_envelope: conf [[11, 32, 36], [1, 5, 2], [2, 1, 1]] macro-recall 0.338 single-letter macro-F1 0.121
+  refcond_L=32_elbo_gain_argmax: conf [[24, 7, 48], [0, 2, 6], [2, 0, 2]] macro-recall 0.351 single-letter macro-F1 0.193
+  recon_L=32_contrast_argmax: conf [[24, 21, 34], [2, 3, 3], [1, 0, 3]] macro-recall 0.476 single-letter macro-F1 0.223
+  recon_L=32_gibbon_cosine: conf [[32, 11, 36], [1, 3, 4], [2, 0, 2]] macro-recall 0.427 single-letter macro-F1 0.241
+  recon_L=32_envelope: conf [[16, 32, 31], [1, 5, 2], [2, 1, 1]] macro-recall 0.359 single-letter macro-F1 0.156
+  refcond_L=32_elbo_gain_argmax: conf [[30, 11, 38], [2, 4, 2], [3, 0, 1]] macro-recall 0.377 single-letter macro-F1 0.214
+  recon_multi-scale_contrast_argmax: conf [[27, 12, 40], [2, 2, 4], [2, 0, 2]] macro-recall 0.364 single-letter macro-F1 0.204
+  recon_multi-scale_gibbon_cosine: conf [[29, 11, 39], [2, 2, 4], [2, 0, 2]] macro-recall 0.372 single-letter macro-F1 0.235
+  recon_multi-scale_envelope: conf [[14, 35, 30], [1, 5, 2], [2, 1, 1]] macro-recall 0.351 single-letter macro-F1 0.139
+  refcond_multi-scale_elbo_gain_argmax: conf [[29, 7, 43], [1, 3, 4], [4, 0, 0]] macro-recall 0.247 single-letter macro-F1 0.214
+  recon_multi-scale_contrast_argmax: conf [[23, 15, 41], [1, 2, 5], [2, 0, 2]] macro-recall 0.347 single-letter macro-F1 0.185
+  recon_multi-scale_gibbon_cosine: conf [[28, 12, 39], [2, 2, 4], [2, 0, 2]] macro-recall 0.368 single-letter macro-F1 0.22
+  recon_multi-scale_envelope: conf [[16, 31, 32], [1, 5, 2], [2, 0, 2]] macro-recall 0.443 single-letter macro-F1 0.171
+  refcond_multi-scale_elbo_gain_argmax: conf [[27, 13, 39], [3, 2, 3], [2, 0, 2]] macro-recall 0.364 single-letter macro-F1 0.204
+  recon_multi-scale_contrast_argmax: conf [[38, 4, 37], [1, 0, 7], [4, 0, 0]] macro-recall 0.16 single-letter macro-F1 0.179
+  recon_multi-scale_gibbon_cosine: conf [[37, 5, 37], [0, 2, 6], [3, 0, 1]] macro-recall 0.323 single-letter macro-F1 0.258
+  recon_multi-scale_envelope: conf [[15, 30, 34], [2, 4, 2], [1, 1, 2]] macro-recall 0.397 single-letter macro-F1 0.15
+  refcond_multi-scale_elbo_gain_argmax: conf [[24, 6, 49], [4, 1, 3], [2, 0, 2]] macro-recall 0.31 single-letter macro-F1 0.183
+wrote results/detection_calltypes/summary.json

@@ -834,8 +834,63 @@ Thresholds are as above. A run takes seconds.
   variant, the most salient 1 s of a reference is not reliably the gibbon call. This is our reading, not something
   we checked separately.
 
-Not tried yet: separating the three call types. With 8 and 4 positives, gains on
-B and C cannot be measured on this task.
+#### Separating the three call types
+
+`benchmarks/beans_next/call_types.py` (results: `results/detection_calltypes/`). Measured on the 91 queries that
+contain a call (79 A, 8 B, 4 C): given a call, which reference does it match? What the spectrograms show:
+
+* One A reference is a clear rising sweep at about 1–1.5 kHz; the other is faint.
+* One B reference is nearly empty; the other is a faint flat tone.
+* One C reference is a loud, dense duet; the other is a single tonal sweep.
+* Most B queries look like the faint tonal A queries. Two C queries are dense duets and two are faint.
+
+Four label-free assignments, all fixed before running:
+
+* **contrast argmax**: the letter with the highest contrast score.
+* **gibbon cosine**: cosine to each reference's background-z profile, on the channels the references jointly
+  stand out in.
+* **envelope**: nearest reference by gibbon-band envelope shape (peak, fraction of time above the background
+  95th percentile, number of onsets, longest run).
+* **ELBO-gain argmax**: from the reference-conditioned dictionaries.
+
+"Assigned share" is the fraction of the 91 calls given to each letter. If an assignment carried no information,
+each type's recall would be about its assigned share.
+
+| Channels | Assignment | dictionaries | recall A (n=79) | recall B (n=8) | recall C (n=4) | assigned share A/B/C | macro-recall (chance 0.33) | macro-F1, detector + one letter |
+|---|---|---|---:|---:|---:|---|---:|---:|
+| log-mel | contrast argmax | none | 0.34 | 0.25 | 0.75 | 0.33 / 0.07 / 0.60 | 0.447 | 0.275 |
+| log-mel | gibbon cosine | none | 0.44 | 0.25 | 0.00 | 0.45 / 0.09 / 0.46 | 0.231 | 0.265 |
+| log-mel | envelope | none | 0.18 | 0.62 | 0.50 | 0.18 / 0.44 / 0.38 | 0.434 | 0.155 |
+| BCSC reconstruction | contrast argmax | L=32 ×3 | 0.32 | 0.38 | 0.67 | 0.30 / 0.22 / 0.47 | 0.454 ± 0.035 | 0.218 ± 0.020 |
+| BCSC reconstruction | gibbon cosine | L=32 ×3 | 0.44 | 0.38 | 0.42 | 0.41 / 0.14 / 0.45 | 0.410 ± 0.040 | 0.248 ± 0.009 |
+| BCSC reconstruction | envelope | L=32 ×3 | 0.18 | 0.62 | 0.25 | 0.19 / 0.41 / 0.40 | 0.352 ± 0.012 | 0.145 ± 0.021 |
+| BCSC reconstruction | contrast argmax | multi-scale ×3 | 0.37 | 0.17 | 0.33 | 0.37 / 0.13 / 0.51 | 0.290 ± 0.113 | 0.189 ± 0.013 |
+| BCSC reconstruction | gibbon cosine | multi-scale ×3 | 0.40 | 0.25 | 0.42 | 0.38 / 0.12 / 0.49 | 0.354 ± 0.027 | 0.238 ± 0.019 |
+| BCSC reconstruction | envelope | multi-scale ×3 | 0.19 | 0.58 | 0.42 | 0.20 / 0.41 / 0.39 | 0.397 ± 0.046 | 0.153 ± 0.016 |
+| reference-adapted atoms | ELBO-gain argmax | L=32 ×3 | 0.40 | 0.38 | 0.25 | 0.40 / 0.11 / 0.49 | 0.342 ± 0.040 | 0.221 ± 0.033 |
+| reference-adapted atoms | ELBO-gain argmax | multi-scale ×3 | 0.34 | 0.25 | 0.33 | 0.35 / 0.12 / 0.53 | 0.307 ± 0.059 | 0.200 ± 0.016 |
+
+Recalls for the seeded rows are averaged over the 3 dictionaries. The last column is the full benchmark answer:
+when the log-mel contrast detector fires (97 queries), answer the single assigned letter. For comparison:
+detector + all letters scores **0.326**, detector + always A 0.261.
+
+* **No assignment separates the call types.** Macro-recall ranges from 0.23 to 0.45 against 0.33 for chance. Each
+  type's recall tracks how often the method picks that letter at all, the signature of an uninformative
+  assignment. Examples: envelope assigns 41–44% of calls to B and recovers 58–62% of B; contrast argmax assigns 60%
+  to C and recovers 3 of 4 C.
+* **The sample cannot show a real effect anyway.** The Wilson 95% interval for 5 of 8 is [0.31, 0.86] and for 3 of 4
+  is [0.30, 0.95]. Even a perfect B/C separator would be indistinguishable from chance at these sizes.
+* **Many A calls are assigned to C.** 34–49 of the 79 A calls go to C under contrast, cosine and ELBO gain. One of the
+  two C references is a single tonal sweep, much like a multiple-pulse call, so C "wins" whenever that reference
+  is drawn.
+* **Answering one letter costs macro-F1.** Every single-letter answer scores 0.12–0.28, below detector + all letters
+  (0.326), and all but one below detector + always A (0.261). With B and C this rare, label-wise macro-F1 pays more
+  for leaving them out than it loses on false positives. Answering all letters stays the best rule until the types
+  can be told apart reliably.
+
+Conclusion: within what this task can measure, the three call types are not separable with these unsupervised
+features. The 2 references per type are too few, and too unlike each other (one A and one B reference are nearly
+empty), to define the types. Settling this would need a call-type corpus with more than a handful of B and C examples.
 
 ### Front-end comparison
 
@@ -1032,6 +1087,7 @@ for m in k64_l32_median_v2 k64_l32_median_s1 k64_l32_median_s2 k64_ms8-64_median
 for m in k64_l32_median_v2 k64_l32_median_s1 k64_l32_median_s2 k64_ms8-64_median k64_ms8-64_median_s1 k64_ms8-64_median_s2; do
   PYTHONPATH=. python -m benchmarks.beans_next.dtw_detection --model models/bcsc_$m.npz --out results/detection_dtw/$m.json; done
 PYTHONPATH=. python -m benchmarks.beans_next.dtw_detection --out results/detection_dtw/logmel.json
+PYTHONPATH=. python -m benchmarks.beans_next.call_types --out results/detection_calltypes/summary.json
 ```
 
 Slower-forgetting M-step on 39.6 h (memory grows to 1000 batches after annealing; L = 32):
