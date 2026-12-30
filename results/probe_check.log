@@ -1,0 +1,347 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+logmel logmel mammal-presence {"full_alpha1": 0.771, "pca64_alpha1": 0.777, "full_alpha10": 0.801, "pca64_alpha10": 0.8, "full_alpha100": 0.817, "pca64_alpha100": 0.817, "full_alpha1000": 0.815, "pca64_alpha1000": 0.815}
+logmel logmel insect-presence {"full_alpha1": 0.858, "pca64_alpha1": 0.877, "full_alpha10": 0.881, "pca64_alpha10": 0.884, "full_alpha100": 0.879, "pca64_alpha100": 0.879, "full_alpha1000": 0.862, "pca64_alpha1000": 0.862}
+  encoded 73/676 pieces  (4s)
+  encoded 139/676 pieces  (10s)
+  encoded 210/676 pieces  (17s)
+  encoded 274/676 pieces  (26s)
+  encoded 343/676 pieces  (39s)
+  encoded 408/676 pieces  (55s)
+  encoded 474/676 pieces  (76s)
+  encoded 544/676 pieces  (101s)
+  encoded 609/676 pieces  (125s)
+  encoded 676/676 pieces  (147s)
+bcsc_k64_l32_median_v2 bcsc mammal-presence {"full_alpha1": 0.78, "pca64_alpha1": 0.816, "full_alpha10": 0.822, "pca64_alpha10": 0.831, "full_alpha100": 0.843, "pca64_alpha100": 0.842, "full_alpha1000": 0.831, "pca64_alpha1000": 0.831}
+  encoded 104/1003 pieces  (5s)
+  encoded 202/1003 pieces  (14s)
+  encoded 301/1003 pieces  (23s)
+  encoded 408/1003 pieces  (37s)
+  encoded 503/1003 pieces  (56s)
+  encoded 605/1003 pieces  (87s)
+  encoded 705/1003 pieces  (126s)
+  encoded 805/1003 pieces  (158s)
+  encoded 905/1003 pieces  (191s)
+  encoded 1003/1003 pieces  (225s)
+bcsc_k64_l32_median_v2 bcsc insect-presence {"full_alpha1": 0.871, "pca64_alpha1": 0.855, "full_alpha10": 0.885, "pca64_alpha10": 0.861, "full_alpha100": 0.869, "pca64_alpha100": 0.857, "full_alpha1000": 0.822, "pca64_alpha1000": 0.819}
+bcsc_k64_l32_median_v2 both mammal-presence {"full_alpha1": 0.792, "pca64_alpha1": 0.824, "full_alpha10": 0.825, "pca64_alpha10": 0.834, "full_alpha100": 0.848, "pca64_alpha100": 0.849, "full_alpha1000": 0.85, "pca64_alpha1000": 0.85}
+bcsc_k64_l32_median_v2 both insect-presence {"full_alpha1": 0.879, "pca64_alpha1": 0.888, "full_alpha10": 0.9, "pca64_alpha10": 0.894, "full_alpha100": 0.901, "pca64_alpha100": 0.895, "full_alpha1000": 0.877, "pca64_alpha1000": 0.875}
+  encoded 73/676 pieces  (3s)
+  encoded 139/676 pieces  (8s)
+  encoded 210/676 pieces  (15s)
+  encoded 274/676 pieces  (22s)
+  encoded 343/676 pieces  (32s)
+  encoded 408/676 pieces  (45s)
+  encoded 474/676 pieces  (63s)
+  encoded 544/676 pieces  (84s)
+  encoded 609/676 pieces  (103s)
+  encoded 676/676 pieces  (123s)
+bcsc_k64_l32_median_s1 bcsc mammal-presence {"full_alpha1": 0.799, "pca64_alpha1": 0.821, "full_alpha10": 0.829, "pca64_alpha10": 0.834, "full_alpha100": 0.842, "pca64_alpha100": 0.841, "full_alpha1000": 0.83, "pca64_alpha1000": 0.83}
+  encoded 104/1003 pieces  (5s)
+  encoded 202/1003 pieces  (15s)
+  encoded 301/1003 pieces  (24s)
+  encoded 408/1003 pieces  (37s)
+  encoded 503/1003 pieces  (54s)
+  encoded 605/1003 pieces  (82s)
+  encoded 705/1003 pieces  (116s)
+  encoded 805/1003 pieces  (153s)
+  encoded 905/1003 pieces  (189s)
+  encoded 1003/1003 pieces  (231s)
+bcsc_k64_l32_median_s1 bcsc insect-presence {"full_alpha1": 0.831, "pca64_alpha1": 0.841, "full_alpha10": 0.85, "pca64_alpha10": 0.847, "full_alpha100": 0.851, "pca64_alpha100": 0.847, "full_alpha1000": 0.814, "pca64_alpha1000": 0.812}
+bcsc_k64_l32_median_s1 both mammal-presence {"full_alpha1": 0.815, "pca64_alpha1": 0.828, "full_alpha10": 0.835, "pca64_alpha10": 0.84, "full_alpha100": 0.852, "pca64_alpha100": 0.851, "full_alpha1000": 0.852, "pca64_alpha1000": 0.851}
+bcsc_k64_l32_median_s1 both insect-presence {"full_alpha1": 0.87, "pca64_alpha1": 0.871, "full_alpha10": 0.886, "pca64_alpha10": 0.878, "full_alpha100": 0.889, "pca64_alpha100": 0.884, "full_alpha1000": 0.87, "pca64_alpha1000": 0.869}
+  encoded 73/676 pieces  (3s)
+  encoded 139/676 pieces  (8s)
+  encoded 210/676 pieces  (15s)
+  encoded 274/676 pieces  (26s)
+  encoded 343/676 pieces  (43s)
+  encoded 408/676 pieces  (59s)
+  encoded 474/676 pieces  (80s)
+  encoded 544/676 pieces  (104s)
+  encoded 609/676 pieces  (124s)
+  encoded 676/676 pieces  (146s)
+bcsc_k64_l32_median_s2 bcsc mammal-presence {"full_alpha1": 0.818, "pca64_alpha1": 0.815, "full_alpha10": 0.841, "pca64_alpha10": 0.827, "full_alpha100": 0.845, "pca64_alpha100": 0.84, "full_alpha1000": 0.831, "pca64_alpha1000": 0.83}
+  encoded 104/1003 pieces  (5s)
+  encoded 202/1003 pieces  (15s)
+  encoded 301/1003 pieces  (24s)
+  encoded 408/1003 pieces  (38s)
+  encoded 503/1003 pieces  (55s)
+  encoded 605/1003 pieces  (86s)
+  encoded 705/1003 pieces  (119s)
+  encoded 805/1003 pieces  (152s)
+  encoded 905/1003 pieces  (187s)
+  encoded 1003/1003 pieces  (225s)
+bcsc_k64_l32_median_s2 bcsc insect-presence {"full_alpha1": 0.872, "pca64_alpha1": 0.871, "full_alpha10": 0.885, "pca64_alpha10": 0.873, "full_alpha100": 0.872, "pca64_alpha100": 0.865, "full_alpha1000": 0.826, "pca64_alpha1000": 0.824}
+bcsc_k64_l32_median_s2 both mammal-presence {"full_alpha1": 0.817, "pca64_alpha1": 0.82, "full_alpha10": 0.835, "pca64_alpha10": 0.831, "full_alpha100": 0.851, "pca64_alpha100": 0.85, "full_alpha1000": 0.852, "pca64_alpha1000": 0.851}
+bcsc_k64_l32_median_s2 both insect-presence {"full_alpha1": 0.898, "pca64_alpha1": 0.881, "full_alpha10": 0.907, "pca64_alpha10": 0.887, "full_alpha100": 0.902, "pca64_alpha100": 0.889, "full_alpha1000": 0.876, "pca64_alpha1000": 0.872}
+  encoded 73/676 pieces  (3s)
+  encoded 139/676 pieces  (9s)
+  encoded 210/676 pieces  (16s)
+  encoded 274/676 pieces  (25s)
+  encoded 343/676 pieces  (37s)
+  encoded 408/676 pieces  (54s)
+  encoded 474/676 pieces  (78s)
+  encoded 544/676 pieces  (102s)
+  encoded 609/676 pieces  (123s)
+  encoded 676/676 pieces  (145s)
+bcsc_k64_l32_median_40h_b300 bcsc mammal-presence {"full_alpha1": 0.815, "pca64_alpha1": 0.825, "full_alpha10": 0.836, "pca64_alpha10": 0.839, "full_alpha100": 0.844, "pca64_alpha100": 0.843, "full_alpha1000": 0.83, "pca64_alpha1000": 0.83}
+  encoded 104/1003 pieces  (5s)
+  encoded 202/1003 pieces  (15s)
+  encoded 301/1003 pieces  (25s)
+  encoded 408/1003 pieces  (40s)
+  encoded 503/1003 pieces  (59s)
+  encoded 605/1003 pieces  (91s)
+  encoded 705/1003 pieces  (129s)
+  encoded 805/1003 pieces  (166s)
+  encoded 905/1003 pieces  (200s)
+  encoded 1003/1003 pieces  (236s)
+bcsc_k64_l32_median_40h_b300 bcsc insect-presence {"full_alpha1": 0.823, "pca64_alpha1": 0.842, "full_alpha10": 0.849, "pca64_alpha10": 0.852, "full_alpha100": 0.852, "pca64_alpha100": 0.852, "full_alpha1000": 0.81, "pca64_alpha1000": 0.81}
+bcsc_k64_l32_median_40h_b300 both mammal-presence {"full_alpha1": 0.813, "pca64_alpha1": 0.834, "full_alpha10": 0.832, "pca64_alpha10": 0.843, "full_alpha100": 0.85, "pca64_alpha100": 0.853, "full_alpha1000": 0.851, "pca64_alpha1000": 0.851}
+bcsc_k64_l32_median_40h_b300 both insect-presence {"full_alpha1": 0.87, "pca64_alpha1": 0.87, "full_alpha10": 0.888, "pca64_alpha10": 0.878, "full_alpha100": 0.89, "pca64_alpha100": 0.885, "full_alpha1000": 0.868, "pca64_alpha1000": 0.867}
+  encoded 73/676 pieces  (4s)
+  encoded 139/676 pieces  (10s)
+  encoded 210/676 pieces  (17s)
+  encoded 274/676 pieces  (27s)
+  encoded 343/676 pieces  (38s)
+  encoded 408/676 pieces  (56s)
+  encoded 474/676 pieces  (80s)
+  encoded 544/676 pieces  (107s)
+  encoded 609/676 pieces  (130s)
+  encoded 676/676 pieces  (155s)
+bcsc_k64_l32_median_40h_b300_seed1 bcsc mammal-presence {"full_alpha1": 0.762, "pca64_alpha1": 0.8, "full_alpha10": 0.806, "pca64_alpha10": 0.812, "full_alpha100": 0.833, "pca64_alpha100": 0.832, "full_alpha1000": 0.825, "pca64_alpha1000": 0.824}
+  encoded 104/1003 pieces  (6s)
+  encoded 202/1003 pieces  (16s)
+  encoded 301/1003 pieces  (28s)
+  encoded 408/1003 pieces  (45s)
+  encoded 503/1003 pieces  (64s)
+  encoded 605/1003 pieces  (98s)
+  encoded 705/1003 pieces  (137s)
+  encoded 805/1003 pieces  (174s)
+  encoded 905/1003 pieces  (210s)
+  encoded 1003/1003 pieces  (244s)
+bcsc_k64_l32_median_40h_b300_seed1 bcsc insect-presence {"full_alpha1": 0.841, "pca64_alpha1": 0.834, "full_alpha10": 0.848, "pca64_alpha10": 0.838, "full_alpha100": 0.844, "pca64_alpha100": 0.837, "full_alpha1000": 0.806, "pca64_alpha1000": 0.805}
+bcsc_k64_l32_median_40h_b300_seed1 both mammal-presence {"full_alpha1": 0.782, "pca64_alpha1": 0.824, "full_alpha10": 0.819, "pca64_alpha10": 0.834, "full_alpha100": 0.848, "pca64_alpha100": 0.85, "full_alpha1000": 0.848, "pca64_alpha1000": 0.848}
+bcsc_k64_l32_median_40h_b300_seed1 both insect-presence {"full_alpha1": 0.873, "pca64_alpha1": 0.858, "full_alpha10": 0.886, "pca64_alpha10": 0.865, "full_alpha100": 0.882, "pca64_alpha100": 0.876, "full_alpha1000": 0.868, "pca64_alpha1000": 0.866}
+  encoded 73/676 pieces  (3s)
+  encoded 139/676 pieces  (9s)
+  encoded 210/676 pieces  (16s)
+  encoded 274/676 pieces  (24s)
+  encoded 343/676 pieces  (36s)
+  encoded 408/676 pieces  (50s)
+  encoded 474/676 pieces  (70s)
+  encoded 544/676 pieces  (91s)
+  encoded 609/676 pieces  (113s)
+  encoded 676/676 pieces  (133s)
+bcsc_k64_l32_median_40h_b300_seed2 bcsc mammal-presence {"full_alpha1": 0.804, "pca64_alpha1": 0.832, "full_alpha10": 0.837, "pca64_alpha10": 0.838, "full_alpha100": 0.844, "pca64_alpha100": 0.842, "full_alpha1000": 0.828, "pca64_alpha1000": 0.828}
+  encoded 104/1003 pieces  (5s)
+  encoded 202/1003 pieces  (13s)
+  encoded 301/1003 pieces  (22s)
+  encoded 408/1003 pieces  (34s)
+  encoded 503/1003 pieces  (50s)
+  encoded 605/1003 pieces  (79s)
+  encoded 705/1003 pieces  (116s)
+  encoded 805/1003 pieces  (153s)
+  encoded 905/1003 pieces  (208s)
+  encoded 1003/1003 pieces  (241s)
+bcsc_k64_l32_median_40h_b300_seed2 bcsc insect-presence {"full_alpha1": 0.833, "pca64_alpha1": 0.854, "full_alpha10": 0.857, "pca64_alpha10": 0.858, "full_alpha100": 0.852, "pca64_alpha100": 0.851, "full_alpha1000": 0.808, "pca64_alpha1000": 0.808}
+bcsc_k64_l32_median_40h_b300_seed2 both mammal-presence {"full_alpha1": 0.798, "pca64_alpha1": 0.835, "full_alpha10": 0.827, "pca64_alpha10": 0.842, "full_alpha100": 0.851, "pca64_alpha100": 0.854, "full_alpha1000": 0.85, "pca64_alpha1000": 0.85}
+bcsc_k64_l32_median_40h_b300_seed2 both insect-presence {"full_alpha1": 0.868, "pca64_alpha1": 0.876, "full_alpha10": 0.887, "pca64_alpha10": 0.883, "full_alpha100": 0.892, "pca64_alpha100": 0.888, "full_alpha1000": 0.868, "pca64_alpha1000": 0.868}
+  encoded 71/674 pieces  (6s)
+  encoded 137/674 pieces  (11s)
+  encoded 208/674 pieces  (18s)
+  encoded 272/674 pieces  (27s)
+  encoded 341/674 pieces  (40s)
+  encoded 406/674 pieces  (60s)
+  encoded 472/674 pieces  (84s)
+  encoded 542/674 pieces  (109s)
+  encoded 607/674 pieces  (137s)
+  encoded 674/674 pieces  (163s)
+bcsc_k64_ms8-64_median bcsc mammal-presence {"full_alpha1": 0.763, "pca64_alpha1": 0.811, "full_alpha10": 0.813, "pca64_alpha10": 0.829, "full_alpha100": 0.84, "pca64_alpha100": 0.841, "full_alpha1000": 0.826, "pca64_alpha1000": 0.826}
+  encoded 101/998 pieces  (5s)
+  encoded 215/998 pieces  (19s)
+  encoded 309/998 pieces  (30s)
+  encoded 404/998 pieces  (44s)
+  encoded 499/998 pieces  (65s)
+  encoded 601/998 pieces  (101s)
+  encoded 701/998 pieces  (140s)
+  encoded 801/998 pieces  (181s)
+  encoded 901/998 pieces  (220s)
+  encoded 998/998 pieces  (257s)
+bcsc_k64_ms8-64_median bcsc insect-presence {"full_alpha1": 0.853, "pca64_alpha1": 0.874, "full_alpha10": 0.877, "pca64_alpha10": 0.878, "full_alpha100": 0.876, "pca64_alpha100": 0.873, "full_alpha1000": 0.824, "pca64_alpha1000": 0.823}
+bcsc_k64_ms8-64_median both mammal-presence {"full_alpha1": 0.803, "pca64_alpha1": 0.832, "full_alpha10": 0.823, "pca64_alpha10": 0.841, "full_alpha100": 0.846, "pca64_alpha100": 0.85, "full_alpha1000": 0.847, "pca64_alpha1000": 0.848}
+bcsc_k64_ms8-64_median both insect-presence {"full_alpha1": 0.886, "pca64_alpha1": 0.888, "full_alpha10": 0.901, "pca64_alpha10": 0.892, "full_alpha100": 0.901, "pca64_alpha100": 0.894, "full_alpha1000": 0.877, "pca64_alpha1000": 0.874}
+  encoded 71/674 pieces  (4s)
+  encoded 137/674 pieces  (9s)
+  encoded 208/674 pieces  (17s)
+  encoded 272/674 pieces  (26s)
+  encoded 341/674 pieces  (38s)
+  encoded 406/674 pieces  (54s)
+  encoded 472/674 pieces  (77s)
+  encoded 542/674 pieces  (101s)
+  encoded 607/674 pieces  (126s)
+  encoded 674/674 pieces  (150s)
+bcsc_k64_ms8-64_median_s1 bcsc mammal-presence {"full_alpha1": 0.781, "pca64_alpha1": 0.821, "full_alpha10": 0.814, "pca64_alpha10": 0.831, "full_alpha100": 0.837, "pca64_alpha100": 0.84, "full_alpha1000": 0.828, "pca64_alpha1000": 0.828}
+  encoded 101/998 pieces  (6s)
+  encoded 215/998 pieces  (16s)
+  encoded 309/998 pieces  (25s)
+  encoded 404/998 pieces  (35s)
+  encoded 499/998 pieces  (51s)
+  encoded 601/998 pieces  (77s)
+  encoded 701/998 pieces  (107s)
+  encoded 801/998 pieces  (142s)
+  encoded 901/998 pieces  (182s)
+  encoded 998/998 pieces  (222s)
+bcsc_k64_ms8-64_median_s1 bcsc insect-presence {"full_alpha1": 0.848, "pca64_alpha1": 0.841, "full_alpha10": 0.87, "pca64_alpha10": 0.848, "full_alpha100": 0.861, "pca64_alpha100": 0.85, "full_alpha1000": 0.819, "pca64_alpha1000": 0.816}
+bcsc_k64_ms8-64_median_s1 both mammal-presence {"full_alpha1": 0.788, "pca64_alpha1": 0.816, "full_alpha10": 0.822, "pca64_alpha10": 0.829, "full_alpha100": 0.848, "pca64_alpha100": 0.848, "full_alpha1000": 0.851, "pca64_alpha1000": 0.851}
+bcsc_k64_ms8-64_median_s1 both insect-presence {"full_alpha1": 0.88, "pca64_alpha1": 0.872, "full_alpha10": 0.891, "pca64_alpha10": 0.876, "full_alpha100": 0.891, "pca64_alpha100": 0.88, "full_alpha1000": 0.872, "pca64_alpha1000": 0.868}
+  encoded 71/674 pieces  (3s)
+  encoded 137/674 pieces  (9s)
+  encoded 208/674 pieces  (17s)
+  encoded 272/674 pieces  (26s)
+  encoded 341/674 pieces  (39s)
+  encoded 406/674 pieces  (56s)
+  encoded 472/674 pieces  (79s)
+  encoded 542/674 pieces  (105s)
+  encoded 607/674 pieces  (128s)
+  encoded 674/674 pieces  (156s)
+bcsc_k64_ms8-64_median_s2 bcsc mammal-presence {"full_alpha1": 0.776, "pca64_alpha1": 0.824, "full_alpha10": 0.823, "pca64_alpha10": 0.836, "full_alpha100": 0.842, "pca64_alpha100": 0.843, "full_alpha1000": 0.831, "pca64_alpha1000": 0.832}
+  encoded 101/998 pieces  (6s)
+  encoded 215/998 pieces  (18s)
+  encoded 309/998 pieces  (29s)
+  encoded 404/998 pieces  (44s)
+  encoded 499/998 pieces  (66s)
+  encoded 601/998 pieces  (100s)
+  encoded 701/998 pieces  (139s)
+  encoded 801/998 pieces  (173s)
+  encoded 901/998 pieces  (208s)
+  encoded 998/998 pieces  (245s)
+bcsc_k64_ms8-64_median_s2 bcsc insect-presence {"full_alpha1": 0.849, "pca64_alpha1": 0.826, "full_alpha10": 0.863, "pca64_alpha10": 0.835, "full_alpha100": 0.857, "pca64_alpha100": 0.844, "full_alpha1000": 0.817, "pca64_alpha1000": 0.814}
+bcsc_k64_ms8-64_median_s2 both mammal-presence {"full_alpha1": 0.802, "pca64_alpha1": 0.821, "full_alpha10": 0.827, "pca64_alpha10": 0.835, "full_alpha100": 0.851, "pca64_alpha100": 0.852, "full_alpha1000": 0.853, "pca64_alpha1000": 0.853}
+bcsc_k64_ms8-64_median_s2 both insect-presence {"full_alpha1": 0.886, "pca64_alpha1": 0.867, "full_alpha10": 0.896, "pca64_alpha10": 0.873, "full_alpha100": 0.895, "pca64_alpha100": 0.882, "full_alpha1000": 0.873, "pca64_alpha1000": 0.87}
+  encoded 71/674 pieces  (3s)
+  encoded 137/674 pieces  (9s)
+  encoded 208/674 pieces  (17s)
+  encoded 272/674 pieces  (27s)
+  encoded 341/674 pieces  (39s)
+  encoded 406/674 pieces  (55s)
+  encoded 472/674 pieces  (75s)
+  encoded 542/674 pieces  (98s)
+  encoded 607/674 pieces  (121s)
+  encoded 674/674 pieces  (145s)
+bcsc_k64_ms8-64_median_40h_b300 bcsc mammal-presence {"full_alpha1": 0.76, "pca64_alpha1": 0.796, "full_alpha10": 0.807, "pca64_alpha10": 0.813, "full_alpha100": 0.83, "pca64_alpha100": 0.828, "full_alpha1000": 0.826, "pca64_alpha1000": 0.825}
+  encoded 101/998 pieces  (6s)
+  encoded 215/998 pieces  (17s)
+  encoded 309/998 pieces  (28s)
+  encoded 404/998 pieces  (42s)
+  encoded 499/998 pieces  (61s)
+  encoded 601/998 pieces  (93s)
+  encoded 701/998 pieces  (127s)
+  encoded 801/998 pieces  (166s)
+  encoded 901/998 pieces  (206s)
+  encoded 998/998 pieces  (244s)
+bcsc_k64_ms8-64_median_40h_b300 bcsc insect-presence {"full_alpha1": 0.842, "pca64_alpha1": 0.858, "full_alpha10": 0.865, "pca64_alpha10": 0.864, "full_alpha100": 0.865, "pca64_alpha100": 0.861, "full_alpha1000": 0.823, "pca64_alpha1000": 0.822}
+bcsc_k64_ms8-64_median_40h_b300 both mammal-presence {"full_alpha1": 0.78, "pca64_alpha1": 0.82, "full_alpha10": 0.815, "pca64_alpha10": 0.829, "full_alpha100": 0.845, "pca64_alpha100": 0.844, "full_alpha1000": 0.849, "pca64_alpha1000": 0.848}
+bcsc_k64_ms8-64_median_40h_b300 both insect-presence {"full_alpha1": 0.889, "pca64_alpha1": 0.881, "full_alpha10": 0.901, "pca64_alpha10": 0.886, "full_alpha100": 0.9, "pca64_alpha100": 0.891, "full_alpha1000": 0.875, "pca64_alpha1000": 0.873}
+  encoded 71/674 pieces  (4s)
+  encoded 137/674 pieces  (9s)
+  encoded 208/674 pieces  (17s)
+  encoded 272/674 pieces  (25s)
+  encoded 341/674 pieces  (37s)
+  encoded 406/674 pieces  (52s)
+  encoded 472/674 pieces  (73s)
+  encoded 542/674 pieces  (96s)
+  encoded 607/674 pieces  (117s)
+  encoded 674/674 pieces  (138s)
+bcsc_k64_ms8-64_median_40h_b300_seed1 bcsc mammal-presence {"full_alpha1": 0.764, "pca64_alpha1": 0.795, "full_alpha10": 0.803, "pca64_alpha10": 0.813, "full_alpha100": 0.833, "pca64_alpha100": 0.836, "full_alpha1000": 0.826, "pca64_alpha1000": 0.827}
+  encoded 101/998 pieces  (5s)
+  encoded 215/998 pieces  (16s)
+  encoded 309/998 pieces  (24s)
+  encoded 404/998 pieces  (35s)
+  encoded 499/998 pieces  (51s)
+  encoded 601/998 pieces  (81s)
+  encoded 701/998 pieces  (116s)
+  encoded 801/998 pieces  (154s)
+  encoded 901/998 pieces  (193s)
+  encoded 998/998 pieces  (230s)
+bcsc_k64_ms8-64_median_40h_b300_seed1 bcsc insect-presence {"full_alpha1": 0.866, "pca64_alpha1": 0.865, "full_alpha10": 0.882, "pca64_alpha10": 0.869, "full_alpha100": 0.87, "pca64_alpha100": 0.861, "full_alpha1000": 0.816, "pca64_alpha1000": 0.813}
+bcsc_k64_ms8-64_median_40h_b300_seed1 both mammal-presence {"full_alpha1": 0.772, "pca64_alpha1": 0.814, "full_alpha10": 0.802, "pca64_alpha10": 0.828, "full_alpha100": 0.842, "pca64_alpha100": 0.849, "full_alpha1000": 0.849, "pca64_alpha1000": 0.85}
+bcsc_k64_ms8-64_median_40h_b300_seed1 both insect-presence {"full_alpha1": 0.888, "pca64_alpha1": 0.881, "full_alpha10": 0.898, "pca64_alpha10": 0.887, "full_alpha100": 0.898, "pca64_alpha100": 0.889, "full_alpha1000": 0.871, "pca64_alpha1000": 0.869}
+  encoded 71/674 pieces  (4s)
+  encoded 137/674 pieces  (10s)
+  encoded 208/674 pieces  (19s)
+  encoded 272/674 pieces  (29s)
+  encoded 341/674 pieces  (44s)
+  encoded 406/674 pieces  (63s)
+  encoded 472/674 pieces  (89s)
+  encoded 542/674 pieces  (114s)
+  encoded 607/674 pieces  (134s)
+  encoded 674/674 pieces  (158s)
+bcsc_k64_ms8-64_median_40h_b300_seed2 bcsc mammal-presence {"full_alpha1": 0.78, "pca64_alpha1": 0.802, "full_alpha10": 0.815, "pca64_alpha10": 0.816, "full_alpha100": 0.835, "pca64_alpha100": 0.834, "full_alpha1000": 0.828, "pca64_alpha1000": 0.828}
+  encoded 101/998 pieces  (6s)
+  encoded 215/998 pieces  (19s)
+  encoded 309/998 pieces  (31s)
+  encoded 404/998 pieces  (46s)
+  encoded 499/998 pieces  (64s)
+  encoded 601/998 pieces  (96s)
+  encoded 701/998 pieces  (129s)
+  encoded 801/998 pieces  (163s)
+  encoded 901/998 pieces  (198s)
+  encoded 998/998 pieces  (233s)
+bcsc_k64_ms8-64_median_40h_b300_seed2 bcsc insect-presence {"full_alpha1": 0.859, "pca64_alpha1": 0.872, "full_alpha10": 0.877, "pca64_alpha10": 0.874, "full_alpha100": 0.867, "pca64_alpha100": 0.862, "full_alpha1000": 0.817, "pca64_alpha1000": 0.815}
+bcsc_k64_ms8-64_median_40h_b300_seed2 both mammal-presence {"full_alpha1": 0.795, "pca64_alpha1": 0.827, "full_alpha10": 0.823, "pca64_alpha10": 0.836, "full_alpha100": 0.848, "pca64_alpha100": 0.85, "full_alpha1000": 0.85, "pca64_alpha1000": 0.851}
+bcsc_k64_ms8-64_median_40h_b300_seed2 both insect-presence {"full_alpha1": 0.886, "pca64_alpha1": 0.883, "full_alpha10": 0.899, "pca64_alpha10": 0.887, "full_alpha100": 0.896, "pca64_alpha100": 0.889, "full_alpha1000": 0.873, "pca64_alpha1000": 0.871}
+  encoded 73/676 pieces  (5s)
+  encoded 139/676 pieces  (14s)
+  encoded 210/676 pieces  (30s)
+  encoded 274/676 pieces  (51s)
+  encoded 343/676 pieces  (81s)
+  encoded 408/676 pieces  (116s)
+  encoded 474/676 pieces  (163s)
+  encoded 544/676 pieces  (215s)
+  encoded 609/676 pieces  (268s)
+  encoded 676/676 pieces  (321s)
+bcsc_k128_l32_median bcsc mammal-presence {"full_alpha1": 0.774, "pca64_alpha1": 0.834, "full_alpha10": 0.808, "pca64_alpha10": 0.842, "full_alpha100": 0.842, "pca64_alpha100": 0.85, "full_alpha1000": 0.834, "pca64_alpha1000": 0.834}
+  encoded 104/1003 pieces  (8s)
+  encoded 202/1003 pieces  (21s)
+  encoded 301/1003 pieces  (40s)
+  encoded 408/1003 pieces  (69s)
+  encoded 503/1003 pieces  (107s)
+  encoded 605/1003 pieces  (164s)
+  encoded 705/1003 pieces  (229s)
+  encoded 805/1003 pieces  (290s)
+  encoded 905/1003 pieces  (352s)
+  encoded 1003/1003 pieces  (424s)
+bcsc_k128_l32_median bcsc insect-presence {"full_alpha1": 0.835, "pca64_alpha1": 0.865, "full_alpha10": 0.853, "pca64_alpha10": 0.869, "full_alpha100": 0.868, "pca64_alpha100": 0.868, "full_alpha1000": 0.83, "pca64_alpha1000": 0.827}
+bcsc_k128_l32_median both mammal-presence {"full_alpha1": 0.794, "pca64_alpha1": 0.823, "full_alpha10": 0.816, "pca64_alpha10": 0.833, "full_alpha100": 0.847, "pca64_alpha100": 0.85, "full_alpha1000": 0.852, "pca64_alpha1000": 0.852}
+bcsc_k128_l32_median both insect-presence {"full_alpha1": 0.883, "pca64_alpha1": 0.879, "full_alpha10": 0.893, "pca64_alpha10": 0.884, "full_alpha100": 0.9, "pca64_alpha100": 0.892, "full_alpha1000": 0.88, "pca64_alpha1000": 0.877}
+bcsc_k128_l32_median_s1 bcsc mammal-presence {"full_alpha1": 0.756, "pca64_alpha1": 0.803, "full_alpha10": 0.793, "pca64_alpha10": 0.812, "full_alpha100": 0.824, "pca64_alpha100": 0.827, "full_alpha1000": 0.824, "pca64_alpha1000": 0.824}
+bcsc_k128_l32_median_s1 bcsc insect-presence {"full_alpha1": 0.839, "pca64_alpha1": 0.861, "full_alpha10": 0.859, "pca64_alpha10": 0.864, "full_alpha100": 0.87, "pca64_alpha100": 0.866, "full_alpha1000": 0.833, "pca64_alpha1000": 0.829}
+bcsc_k128_l32_median_s1 both mammal-presence {"full_alpha1": 0.771, "pca64_alpha1": 0.81, "full_alpha10": 0.793, "pca64_alpha10": 0.82, "full_alpha100": 0.831, "pca64_alpha100": 0.84, "full_alpha1000": 0.845, "pca64_alpha1000": 0.848}
+bcsc_k128_l32_median_s1 both insect-presence {"full_alpha1": 0.876, "pca64_alpha1": 0.877, "full_alpha10": 0.891, "pca64_alpha10": 0.884, "full_alpha100": 0.9, "pca64_alpha100": 0.892, "full_alpha1000": 0.88, "pca64_alpha1000": 0.877}
+bcsc_k128_l32_median_s2 bcsc mammal-presence {"full_alpha1": 0.794, "pca64_alpha1": 0.818, "full_alpha10": 0.811, "pca64_alpha10": 0.824, "full_alpha100": 0.831, "pca64_alpha100": 0.835, "full_alpha1000": 0.831, "pca64_alpha1000": 0.831}
+bcsc_k128_l32_median_s2 bcsc insect-presence {"full_alpha1": 0.811, "pca64_alpha1": 0.851, "full_alpha10": 0.838, "pca64_alpha10": 0.854, "full_alpha100": 0.857, "pca64_alpha100": 0.858, "full_alpha1000": 0.834, "pca64_alpha1000": 0.832}
+bcsc_k128_l32_median_s2 both mammal-presence {"full_alpha1": 0.799, "pca64_alpha1": 0.831, "full_alpha10": 0.815, "pca64_alpha10": 0.837, "full_alpha100": 0.839, "pca64_alpha100": 0.849, "full_alpha1000": 0.849, "pca64_alpha1000": 0.851}
+bcsc_k128_l32_median_s2 both insect-presence {"full_alpha1": 0.883, "pca64_alpha1": 0.881, "full_alpha10": 0.896, "pca64_alpha10": 0.887, "full_alpha100": 0.901, "pca64_alpha100": 0.893, "full_alpha1000": 0.882, "pca64_alpha1000": 0.879}
+bcsc_k128_l32_median_40h_b400 bcsc mammal-presence {"full_alpha1": 0.777, "pca64_alpha1": 0.812, "full_alpha10": 0.806, "pca64_alpha10": 0.82, "full_alpha100": 0.833, "pca64_alpha100": 0.832, "full_alpha1000": 0.832, "pca64_alpha1000": 0.831}
+bcsc_k128_l32_median_40h_b400 bcsc insect-presence {"full_alpha1": 0.839, "pca64_alpha1": 0.867, "full_alpha10": 0.865, "pca64_alpha10": 0.871, "full_alpha100": 0.878, "pca64_alpha100": 0.87, "full_alpha1000": 0.838, "pca64_alpha1000": 0.836}
+bcsc_k128_l32_median_40h_b400 both mammal-presence {"full_alpha1": 0.78, "pca64_alpha1": 0.819, "full_alpha10": 0.802, "pca64_alpha10": 0.826, "full_alpha100": 0.837, "pca64_alpha100": 0.842, "full_alpha1000": 0.85, "pca64_alpha1000": 0.85}
+bcsc_k128_l32_median_40h_b400 both insect-presence {"full_alpha1": 0.879, "pca64_alpha1": 0.884, "full_alpha10": 0.894, "pca64_alpha10": 0.89, "full_alpha100": 0.904, "pca64_alpha100": 0.895, "full_alpha1000": 0.883, "pca64_alpha1000": 0.879}
+bcsc_k128_l32_median_40h_b400_seed1 bcsc mammal-presence {"full_alpha1": 0.759, "pca64_alpha1": 0.814, "full_alpha10": 0.784, "pca64_alpha10": 0.822, "full_alpha100": 0.823, "pca64_alpha100": 0.835, "full_alpha1000": 0.827, "pca64_alpha1000": 0.829}
+bcsc_k128_l32_median_40h_b400_seed1 bcsc insect-presence {"full_alpha1": 0.861, "pca64_alpha1": 0.87, "full_alpha10": 0.885, "pca64_alpha10": 0.872, "full_alpha100": 0.885, "pca64_alpha100": 0.867, "full_alpha1000": 0.838, "pca64_alpha1000": 0.83}
+bcsc_k128_l32_median_40h_b400_seed1 both mammal-presence {"full_alpha1": 0.797, "pca64_alpha1": 0.807, "full_alpha10": 0.81, "pca64_alpha10": 0.817, "full_alpha100": 0.835, "pca64_alpha100": 0.84, "full_alpha1000": 0.848, "pca64_alpha1000": 0.849}
+bcsc_k128_l32_median_40h_b400_seed1 both insect-presence {"full_alpha1": 0.897, "pca64_alpha1": 0.894, "full_alpha10": 0.912, "pca64_alpha10": 0.896, "full_alpha100": 0.912, "pca64_alpha100": 0.897, "full_alpha1000": 0.884, "pca64_alpha1000": 0.879}
+bcsc_k128_l32_median_40h_b400_seed2 bcsc mammal-presence {"full_alpha1": 0.743, "pca64_alpha1": 0.822, "full_alpha10": 0.779, "pca64_alpha10": 0.831, "full_alpha100": 0.825, "pca64_alpha100": 0.84, "full_alpha1000": 0.828, "pca64_alpha1000": 0.829}
+bcsc_k128_l32_median_40h_b400_seed2 bcsc insect-presence {"full_alpha1": 0.858, "pca64_alpha1": 0.868, "full_alpha10": 0.875, "pca64_alpha10": 0.869, "full_alpha100": 0.873, "pca64_alpha100": 0.863, "full_alpha1000": 0.828, "pca64_alpha1000": 0.824}
+bcsc_k128_l32_median_40h_b400_seed2 both mammal-presence {"full_alpha1": 0.761, "pca64_alpha1": 0.82, "full_alpha10": 0.786, "pca64_alpha10": 0.831, "full_alpha100": 0.835, "pca64_alpha100": 0.847, "full_alpha1000": 0.849, "pca64_alpha1000": 0.851}
+bcsc_k128_l32_median_40h_b400_seed2 both insect-presence {"full_alpha1": 0.885, "pca64_alpha1": 0.886, "full_alpha10": 0.898, "pca64_alpha10": 0.888, "full_alpha100": 0.902, "pca64_alpha100": 0.888, "full_alpha1000": 0.879, "pca64_alpha1000": 0.874}
+bcsc_k128_ms8-64_median_40h_b400 bcsc mammal-presence {"full_alpha1": 0.788, "pca64_alpha1": 0.832, "full_alpha10": 0.827, "pca64_alpha10": 0.842, "full_alpha100": 0.851, "pca64_alpha100": 0.85, "full_alpha1000": 0.838, "pca64_alpha1000": 0.838}
+bcsc_k128_ms8-64_median_40h_b400 bcsc insect-presence {"full_alpha1": 0.843, "pca64_alpha1": 0.875, "full_alpha10": 0.87, "pca64_alpha10": 0.879, "full_alpha100": 0.883, "pca64_alpha100": 0.878, "full_alpha1000": 0.844, "pca64_alpha1000": 0.839}
+bcsc_k128_ms8-64_median_40h_b400 both mammal-presence {"full_alpha1": 0.828, "pca64_alpha1": 0.849, "full_alpha10": 0.839, "pca64_alpha10": 0.851, "full_alpha100": 0.853, "pca64_alpha100": 0.855, "full_alpha1000": 0.854, "pca64_alpha1000": 0.855}
+bcsc_k128_ms8-64_median_40h_b400 both insect-presence {"full_alpha1": 0.876, "pca64_alpha1": 0.901, "full_alpha10": 0.893, "pca64_alpha10": 0.904, "full_alpha100": 0.904, "pca64_alpha100": 0.902, "full_alpha1000": 0.884, "pca64_alpha1000": 0.882}
+bcsc_k128_ms8-64_median_40h_b400_seed1 bcsc mammal-presence {"full_alpha1": 0.759, "pca64_alpha1": 0.795, "full_alpha10": 0.786, "pca64_alpha10": 0.805, "full_alpha100": 0.816, "pca64_alpha100": 0.824, "full_alpha1000": 0.824, "pca64_alpha1000": 0.826}
+bcsc_k128_ms8-64_median_40h_b400_seed1 bcsc insect-presence {"full_alpha1": 0.826, "pca64_alpha1": 0.844, "full_alpha10": 0.854, "pca64_alpha10": 0.847, "full_alpha100": 0.867, "pca64_alpha100": 0.851, "full_alpha1000": 0.831, "pca64_alpha1000": 0.825}
+bcsc_k128_ms8-64_median_40h_b400_seed1 both mammal-presence {"full_alpha1": 0.801, "pca64_alpha1": 0.822, "full_alpha10": 0.811, "pca64_alpha10": 0.829, "full_alpha100": 0.836, "pca64_alpha100": 0.842, "full_alpha1000": 0.847, "pca64_alpha1000": 0.848}
+bcsc_k128_ms8-64_median_40h_b400_seed1 both insect-presence {"full_alpha1": 0.88, "pca64_alpha1": 0.88, "full_alpha10": 0.894, "pca64_alpha10": 0.882, "full_alpha100": 0.9, "pca64_alpha100": 0.885, "full_alpha1000": 0.88, "pca64_alpha1000": 0.875}
+bcsc_k128_ms8-64_median_40h_b400_seed2 bcsc mammal-presence {"full_alpha1": 0.787, "pca64_alpha1": 0.834, "full_alpha10": 0.82, "pca64_alpha10": 0.84, "full_alpha100": 0.843, "pca64_alpha100": 0.843, "full_alpha1000": 0.833, "pca64_alpha1000": 0.833}
+bcsc_k128_ms8-64_median_40h_b400_seed2 bcsc insect-presence {"full_alpha1": 0.822, "pca64_alpha1": 0.86, "full_alpha10": 0.856, "pca64_alpha10": 0.865, "full_alpha100": 0.877, "pca64_alpha100": 0.869, "full_alpha1000": 0.846, "pca64_alpha1000": 0.841}
+bcsc_k128_ms8-64_median_40h_b400_seed2 both mammal-presence {"full_alpha1": 0.82, "pca64_alpha1": 0.846, "full_alpha10": 0.835, "pca64_alpha10": 0.851, "full_alpha100": 0.855, "pca64_alpha100": 0.857, "full_alpha1000": 0.853, "pca64_alpha1000": 0.853}
+bcsc_k128_ms8-64_median_40h_b400_seed2 both insect-presence {"full_alpha1": 0.866, "pca64_alpha1": 0.874, "full_alpha10": 0.884, "pca64_alpha10": 0.881, "full_alpha100": 0.899, "pca64_alpha100": 0.889, "full_alpha1000": 0.884, "pca64_alpha1000": 0.88}
