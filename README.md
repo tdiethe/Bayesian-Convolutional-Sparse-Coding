@@ -39,7 +39,7 @@ tailored to how that task is built. With n = 200 per task, the standard error of
 | Re-seeding dead atoms with typical usage statistics | No dead atoms at K = 64 or 128 (was 28 / 128) |
 | Combining code statistics with log-mel statistics | The most consistent gain: +0.03 on matching |
 | Mixed atom lengths {8, 16, 32, 64} with log-mel | +0.020 on matching, every seed; under one standard error |
-| 39.6 h corpus (vs 8.3 h) with log-mel | +0.029 on matching excluding zebra for L = 32; does not stack with mixed lengths |
+| 39.6 h corpus (vs 8.3 h), equal compute | +0.024 on matching with log-mel (2 seeds, about one SE); insect AUC slightly lower; does not stack with mixed lengths |
 | K = 128 on 39.6 h, code alone (vs K = 64 on 39.6 h) | +0.035 on matching (about 1.5 SE); nothing once log-mel is added; half the speed |
 | Label-free contrast detector on gibbon | 0.326 vs 0.227 for "all references" (bootstrap 95% CI of the gain: 0.071–0.132) |
 | Nested-CV choice of the presence probe's L2 strength | Removes K = 128's apparent presence deficit (probe overfitting) |
