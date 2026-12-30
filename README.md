@@ -278,6 +278,10 @@ for L = 32 (seeds 1, 2) and 634–711 s for L = 64.
   slowest to train.
 * **Features alone, multi-scale is still a wash** against L = 32: slightly better matching excluding zebra
   (+0.010), slightly worse mammal AUC (−0.015), all within noise.
+* **Training is not bit-reproducible.** The L = 32 seed-1 run here and the 8.3 h seed-1 run under
+  "Training data size" use the same corpus, settings and seed. Their training logs agree up to batch 50 and then
+  drift apart, and features alone give 4-way means of 0.489 and 0.465. So the seed spreads above also include
+  run-to-run variation from the parallel E-step, not only the seed.
 
 Raw numbers: `results/beans_next_k64_{l32_median,ms8-64_median,l64_median}_s{1,2}.json` and
 `results/beans_next_k64_l64_median.json`, with matching `results/eval_*.log`, `models/train_*.log` and models.
