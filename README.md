@@ -600,6 +600,59 @@ Raw numbers: `results/beans_next_k64_l32_pcen{,_s1,_s2}.json` (code on PCEN, log
 `results/beans_next_k64_l32_pcen{,_s1,_s2}_pcenstats.json` (PCEN statistics), with matching `results/eval_*.log`,
 `models/train_k64_l32_pcen*.log` and models.
 
+### Student-t likelihood
+
+The Gaussian noise model is checked against the data first. Residuals of the main-table model on 64 pretraining
+crops, standardised by E[β], have excess kurtosis 1.37 and skew −0.08. Their 0.1% and 99.9% quantiles are −3.76 and
++3.58, against ±3.09 for a Gaussian. A Student-t fit gives ν ≈ 8.7 and only +0.012 nats per cell of
+log-likelihood. So the noise is mildly heavy-tailed, nearly symmetric, and the −3 floor is hit by only 0.5% of cells.
+
+`BayesianCSC(..., nu=ν)` (`train_dictionary --nu`) makes the likelihood Student-t, as a scale mixture
+x ~ N(Dz, (β λ)⁻¹) with λ ~ Gamma(ν/2, ν/2) per cell and q(λ) in closed form:
+E[λ] = (ν + 1) / (ν + β E[(x − Dz)²]). Per-cell precisions break the convolutional Gram that the fast greedy E-step
+relies on. Each E-step round therefore uses an exact bound. With w = λ̄ / λ_max ≤ 1 and the current fit a₀,
+w(x − a)² ≤ (x̃ − a)² + const with x̃ = w x + (1 − w) a₀, tight at a = a₀. The unchanged sweeps run on x̃ at
+precision β λ_max, so they maximise a lower bound on the Student-t ELBO. β is then updated from the λ-weighted
+residual, and the dictionary M-step uses the same x̃. The first round stays Gaussian. The weights use the tempered
+precision during annealing, so structure the dictionary has not yet learned is not discarded as outliers: with untempered
+weights, synthetic atom recovery dropped from 0.95 to 0.88. Tests check that the default path is unchanged and that
+synthetic atoms are recovered as well as with the Gaussian likelihood. With 10% large outliers, the Gaussian model keeps 50
+active positions against 72 on the clean data (outliers inflate its noise estimate); the Student-t keeps 71.
+
+Same configuration as the main table (K = 64, L = 32, 8.3 h, median front end). ν = 8 (the fitted value) uses seeds 0–2,
+compared with the Gaussian seeds `v2`, `s1`, `s2`; ν = 3 uses seed 0 only. Training took 670–755 s (Gaussian
+476–598 s). Encoding ran at 61–74× real time, against ~90×.
+
+| Features | Seeds | 4-way mean | excl. zebra | zebra (n=40) | dcase F1 | mammal AUC | insect AUC | Held-out EV | Active |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| BCSC, Gaussian | 3 | **0.496 ± 0.007** | **0.509 ± 0.015** | **0.458 ± 0.029** | **0.483 ± 0.008** | **0.831 ± 0.010** | **0.872 ± 0.019** | **0.763 ± 0.003** | 2.2% |
+| BCSC, Student-t ν = 8 | 3 | 0.488 ± 0.002 | 0.506 ± 0.003 | 0.433 ± 0.014 | 0.463 ± 0.055 | 0.822 ± 0.014 | 0.844 ± 0.012 | 0.719 ± 0.001 | 1.3% |
+| BCSC, Student-t ν = 3 | 1 | 0.499 | 0.507 | 0.475 | 0.472 | 0.814 | 0.814 | 0.685 | 0.9% |
+| + log-mel, Gaussian | 3 | **0.530 ± 0.005** | **0.526 ± 0.012** | 0.542 ± 0.038 | 0.484 ± 0.022 | **0.831 ± 0.006** | **0.897 ± 0.011** | | |
+| + log-mel, Student-t ν = 8 | 3 | 0.523 ± 0.010 | 0.514 ± 0.006 | 0.550 ± 0.025 | 0.470 ± 0.009 | 0.821 ± 0.018 | 0.880 ± 0.006 | | |
+| + log-mel, Student-t ν = 3 | 1 | 0.545 | 0.535 | 0.575 | 0.495 | 0.807 | 0.875 | | |
+
+"Active" is the fraction of code positions with inclusion probability > 0.5 at the end of training.
+
+* **The Student-t likelihood does not help, and it costs insect presence.** With ν = 8, matching is unchanged or
+  slightly worse: 0.506 vs 0.509 alone and 0.514 vs 0.526 with log-mel, excluding zebra. Insect AUC is lower on every
+  seed, by 0.019–0.040 alone and 0.012–0.023 with log-mel. Heavier tails make it worse: on seed 0, insect AUC is 0.882
+  (Gaussian), 0.855 (ν = 8) and 0.814 (ν = 3). The ν = 3 run ties the Gaussian on matching with log-mel (0.535) and has a
+  higher dcase F1 (0.495 vs 0.460, under one standard error), but it is a single seed.
+* **What it changes is the code.** Codes get much sparser (2.2% → 1.3% → 0.9% of positions active) and the fit by
+  squared error drops (held-out explained variance 0.763 → 0.719 → 0.685). That is by design: cells the model treats
+  as outliers are no longer explained. Explained variance is a squared-error measure, which the Student-t model does not
+  minimise, so the lower value is not itself a defect.
+* **A plausible reason for the insect cost (not tested).** Insect stridulation is often loud, narrowband and
+  sustained. Atoms fitted to bird-heavy pretraining audio explain it poorly, so its cells are large residuals, and a
+  robust likelihood down-weights exactly those. The Gaussian model spends activations on them, and those activations
+  are what the presence probe uses. Here an "outlier" is often signal the dictionary does not cover.
+
+Conclusion: the residuals are only mildly heavy-tailed, and a Student-t likelihood trades a sparser code for less
+coverage of rare sounds, at a net cost on these tasks. The main table keeps the Gaussian likelihood. Raw numbers:
+`results/beans_next_k64_l32_t{8,8_s1,8_s2,3}.json` and `results/heldout_fit_t.json`, with matching `results/eval_*.log`,
+`models/train_k64_l32_t*.log` and models.
+
 ## Usage
 
 ```python
@@ -701,6 +754,16 @@ done
 PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --clips results/pretrain_clips_40h.txt --batches 1430 --forget-memory 1000 --out models/bcsc_k64_l32_median_40h_b1430_mem1000.npz
 ```
 
+Student-t likelihood (K = 64, L = 32, 8.3 h, ν = 8):
+
+```bash
+for s in 0 1 2; do
+  n=k64_l32_t8$([ $s = 0 ] || echo _s$s)
+  PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --clips results/pretrain_clips_8h.txt --nu 8 --seed $s --out models/bcsc_$n.npz
+  PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --model models/bcsc_$n.npz --out results/beans_next_$n.json
+done
+```
+
 PCEN front end (K = 64, L = 32, 8.3 h; the code on PCEN, the baseline statistics on the median log-mel):
 
 ```bash
@@ -737,7 +800,7 @@ default; set `HF_TOKEN` if Hugging Face throttles them.
 ## Layout
 
 ```
-bcsc/model.py        BayesianCSC: priors, E-steps (greedy CAVI / CG-ARD), ELBOs, online dictionary learning
+bcsc/model.py        BayesianCSC: priors, Gaussian / Student-t noise, E-steps (greedy CAVI / CG-ARD), ELBOs, online dictionary learning
 bcsc/_kernels.py     numba kernels: windowed greedy CAVI and the sequential CAVI reference
 bcsc/frontend.py     waveform -> log-mel; background removal (median / median_rect / pcen / none)
 bcsc/features.py     chunked batch encoding, global and temporal posterior pooling, log-mel baseline features
@@ -755,8 +818,9 @@ models/, results/    trained dictionaries (unrectified and rectified front ends)
   Across 5 seeds the worst-recovered atom scored 0.72–0.87. Split/merge moves or atom re-seeding from residuals would help.
 * **Front end.** The unrectified front end helps, but log-power background is still skewed (a heavier
   negative tail, hence the −3 floor). PCEN with standard parameters (3 seeds) does not clearly help: +0.006 on matching
-  excluding zebra with log-mel statistics, −0.02 mammal AUC. A heavy-tailed (Student-t) likelihood or bioacoustic PCEN
-  parameters are still untried.
+  excluding zebra with log-mel statistics, −0.02 mammal AUC. Bioacoustic PCEN parameters are untried. A Student-t
+  likelihood (ν = 8, 3 seeds) does not help either: matching is unchanged or slightly lower, and insect AUC is lower
+  on every seed, more so with heavier tails.
 * **Neither bigger dictionaries, temporal pooling nor 4.8× more training data (39.6 h) clearly pay** (see above),
   and retraining with another seed moves results by about ±0.03. Report averages over several dictionary seeds.
   Multi-scale atoms help only in combination with log-mel: +0.020 on the 4-way mean, consistent over 3 seeds
