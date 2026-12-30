@@ -1,0 +1,35 @@
+800 clips, 8.29 h of audio
+Student-t likelihood, nu = 3
+  batch    0  tau 0.100  E[beta]-SNR   4.4 dB  active 0.0009  dead 0
+  batch   10  tau 0.117  E[beta]-SNR   4.0 dB  active 0.0016  dead 0
+  batch   20  tau 0.136  E[beta]-SNR   4.2 dB  active 0.0021  dead 0
+  batch   30  tau 0.158  E[beta]-SNR   4.9 dB  active 0.0023  dead 0
+  batch   40  tau 0.185  E[beta]-SNR   4.9 dB  active 0.0023  dead 0
+  batch   50  tau 0.215  E[beta]-SNR   5.2 dB  active 0.0031  dead 0
+  batch   60  tau 0.251  E[beta]-SNR   5.3 dB  active 0.0034  dead 0
+  batch   70  tau 0.293  E[beta]-SNR   6.5 dB  active 0.0042  dead 0
+  batch   80  tau 0.341  E[beta]-SNR   7.0 dB  active 0.0049  dead 0
+  batch   90  tau 0.398  E[beta]-SNR   6.6 dB  active 0.0061  dead 0
+  batch  100  tau 0.464  E[beta]-SNR   7.5 dB  active 0.0062  dead 0
+  batch  110  tau 0.541  E[beta]-SNR   7.7 dB  active 0.0069  dead 0
+  batch  120  tau 0.631  E[beta]-SNR   8.9 dB  active 0.0076  dead 0
+  batch  130  tau 0.736  E[beta]-SNR   8.9 dB  active 0.0081  dead 0
+  batch  140  tau 0.858  E[beta]-SNR   9.2 dB  active 0.0087  dead 0
+  batch  150  tau 1.000  E[beta]-SNR  10.0 dB  active 0.0088  dead 0
+  batch  160  tau 1.000  E[beta]-SNR   8.1 dB  active 0.0087  dead 0
+  batch  170  tau 1.000  E[beta]-SNR   9.2 dB  active 0.0090  dead 0
+  batch  180  tau 1.000  E[beta]-SNR   9.3 dB  active 0.0089  dead 0
+  batch  190  tau 1.000  E[beta]-SNR  10.5 dB  active 0.0092  dead 0
+  batch  200  tau 1.000  E[beta]-SNR  10.1 dB  active 0.0093  dead 0
+  batch  210  tau 1.000  E[beta]-SNR   9.2 dB  active 0.0093  dead 0
+  batch  220  tau 1.000  E[beta]-SNR   9.4 dB  active 0.0089  dead 0
+  batch  230  tau 1.000  E[beta]-SNR  10.8 dB  active 0.0094  dead 0
+  batch  240  tau 1.000  E[beta]-SNR   9.8 dB  active 0.0096  dead 0
+  batch  250  tau 1.000  E[beta]-SNR   9.7 dB  active 0.0094  dead 0
+  batch  260  tau 1.000  E[beta]-SNR   9.0 dB  active 0.0092  dead 0
+  batch  270  tau 1.000  E[beta]-SNR   9.1 dB  active 0.0092  dead 0
+  batch  280  tau 1.000  E[beta]-SNR  10.5 dB  active 0.0094  dead 0
+  batch  290  tau 1.000  E[beta]-SNR   9.8 dB  active 0.0093  dead 0
+  batch  299  tau 1.000  E[beta]-SNR  10.5 dB  active 0.0088  dead 0
+trained in 681s
+saved models/bcsc_k64_l32_t3.npz

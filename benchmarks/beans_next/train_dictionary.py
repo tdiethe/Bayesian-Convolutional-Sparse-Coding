@@ -30,6 +30,8 @@ def main() -> None:
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--crop", type=int, default=400)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--nu", type=float, default=None,
+                    help="Student-t likelihood with nu degrees of freedom (default: Gaussian)")
     ap.add_argument("--forget-memory", type=float, default=None,
                     help="after annealing, grow the M-step memory by one batch per batch up to this many batches "
                          "(default: fixed forgetting factor 0.9, i.e. ~10 batches)")
@@ -46,7 +48,9 @@ def main() -> None:
         assert args.atoms % len(args.atom_lens) == 0, "--atoms must be divisible by the number of lengths"
         lens = np.repeat(args.atom_lens, args.atoms // len(args.atom_lens))
         print(f"multi-scale atoms: {args.atoms // len(args.atom_lens)} each of lengths {args.atom_lens}")
-    model = BayesianCSC(args.atoms, lens, prior=args.prior, seed=args.seed)
+    model = BayesianCSC(args.atoms, lens, prior=args.prior, seed=args.seed, nu=args.nu)
+    if args.nu:
+        print(f"Student-t likelihood, nu = {args.nu:g}")
     t0 = time.time()
     if args.forget_memory:
         print(f"M-step memory grows to {args.forget_memory:g} batches after annealing")

@@ -14,6 +14,12 @@ sparse priors on the codes:
 ``prior="ard"``
     z_{bkt} ~ N(0, alpha_{bkt}^{-1}),  alpha_{bkt} ~ Gamma(a0, b0)  (Student-t; q(z_i) = N(mu_i, s_i)).
 
+Noise: Gaussian by default. With ``nu`` set (spike-slab only) the likelihood is Student-t, as a scale mixture
+e_bcn ~ N(0, (beta_b lambda_bcn)^{-1}), lambda ~ Gamma(nu/2, nu/2), with q(lambda) updated in closed form. Per-cell
+precisions break the convolutional Gram the greedy E-step relies on, so each round bounds the weighted quadratic by
+an unweighted one on surrogate data (see ``_infer_ss``); the existing sweeps then maximise a lower bound on the
+Student-t ELBO that is tight at the current fit, and the dictionary M-step uses the same surrogate.
+
 Why the two engines are fast
 ----------------------------
 Both keep every operator in the Fourier domain and restrict codes to "valid" positions
@@ -76,6 +82,10 @@ class Posterior:
     valid: np.ndarray  # (B, K, P) bool, code support (per atom: t <= N_b - L_k)
     lengths: np.ndarray  # (B,) observed lengths N_b
     elbo: list[float] = field(default_factory=list)
+    # Student-t likelihood only: the surrogate data and precision of the last E-step round (see _infer_ss);
+    # the dictionary M-step uses them in place of (x, E[beta]).
+    target: np.ndarray | None = None  # (B, C, P)
+    beta_eff: np.ndarray | None = None  # (B,)
 
     @property
     def energy(self) -> np.ndarray:
@@ -121,6 +131,7 @@ class BayesianCSC:
         cg_steps: int = 5,
         dict_ridge: float = 1e-3,
         seed: int = 0,
+        nu: float | None = None,
     ):
         assert prior in ("spike_slab", "ard")
         Lk = np.broadcast_to(np.asarray(atom_len, np.int64), (n_atoms,)).copy()
@@ -136,6 +147,8 @@ class BayesianCSC:
         self.qa = self.qb = self.qe = self.qf = None
         self._A = self._Bstat = self._hyp = None  # running sufficient statistics
         self.temperature = 1.0  # likelihood tempering used by the spike-slab E-step during annealed fitting
+        # noise model: None = Gaussian; a number = Student-t with nu degrees of freedom (spike-slab E-step only)
+        self.nu = None if nu is None else float(nu)
 
     # ------------------------------------------------------------------ atom supports
     @property
@@ -231,9 +244,17 @@ class BayesianCSC:
         sweep_fn = greedy_cavi if engine == "greedy" else full_cavi
 
         X, lengths = _batch(signals)
+        X0 = X  # the observed data; X becomes the surrogate data in Student-t rounds
         B, C, P = X.shape
         K, L = self.K, self.L
         Dhat, _ = self._fft_ops(P)
+        student = self.nu is not None and self.prior == "spike_slab"
+        if student:
+            D2pad = np.zeros((K, C, P), np.float32)
+            D2pad[:, :, :L] = self.D**2
+            D2hat = np.ascontiguousarray(np.moveaxis(sfft.rfft(D2pad, axis=-1, workers=-1), -1, 0))
+            obs = (np.arange(P)[None, :] < lengths[:, None])[:, None, :]  # (B,1,P) observed frames
+        lam_max = np.ones(B)
         Om = self.atom_xcorr().astype(np.float64)  # (K,K,2L-1)
         dn = (self.D.astype(np.float64) ** 2).sum(axis=(1, 2))
         n_valid = self.n_valid(lengths)  # (B,K)
@@ -251,20 +272,43 @@ class BayesianCSC:
 
         def residual_stats(v):
             """Exact c = D^T (x - D E[z]) by FFT, and E||x - Dz||^2 per signal."""
-            R = X - self.reconstruct(Ez.astype(np.float32), Dhat)
+            R = X - self.reconstruct(Ez.astype(np.float32), Dhat)  # X: data, or surrogate data (Student-t)
             cpad[:, :, L - 1 : L - 1 + P] = self._Dt(R, Dhat, P) * valid
             varz = (gam * (m**2 + v[:, :, None]) - Ez**2) * valid
             return (R.astype(np.float64) ** 2).sum(axis=(1, 2)) + (varz * dn[None, :, None]).sum(axis=(1, 2))
 
+        def cell_err(v):
+            """Per-cell E[(x - Dz)^2] under q(z): squared mean residual + sum_k Var[z_k] * d_k^2 (by FFT)."""
+            A0 = self.reconstruct(Ez.astype(np.float32), Dhat)
+            varz = np.maximum(gam * (m**2 + v[:, :, None]) - Ez**2, 0) * valid
+            Vz = self._irfft(D2hat.transpose(0, 2, 1) @ self._rfft(varz.astype(np.float32)), P)
+            return A0, ((X0 - A0).astype(np.float64) ** 2 + np.maximum(Vz, 0)) * obs
+
         for rnd in range(n_rounds):
             Ea, Ela, Elp, El1p = (np.asarray(a, np.float64)[0, :, 0] for a in self._hyper_expectations())
-            bb = self.temperature * beta  # tempered likelihood (annealing); 1 = exact VB
+            if student and rnd > 0:
+                # q(lambda_cn) = Gamma((nu + 1) / 2, (nu + beta E[e^2]) / 2). The weighted quadratic
+                # sum lam (x - a)^2 is bounded by lam_max * sum (x~ - a)^2 + const, x~ = w x + (1 - w) a0,
+                # w = lam / lam_max, tight at the current fit a0: the Gaussian sweeps on x~ at precision
+                # beta * lam_max maximise a lower bound on the Student-t ELBO (round 0 stays Gaussian).
+                v = 1.0 / (self.temperature * beta[:, None] * lam_max[:, None] * dn[None, :] + Ea[None, :])
+                A0, E2 = cell_err(v)
+                # tempered like the rest of the likelihood: near-uniform weights while annealing, so structure
+                # the dictionary has not learned yet is not discarded as outliers
+                lam = (self.nu + 1.0) / (self.nu + self.temperature * beta[:, None, None] * E2)
+                lam_max = np.where(obs, lam, 0).max(axis=(1, 2))
+                w = lam / lam_max[:, None, None]
+                X = np.where(obs, w * X0 + (1.0 - w) * A0, 0).astype(np.float32)
+            bb = self.temperature * beta * lam_max  # tempered likelihood (annealing); 1 = exact VB
             v = 1.0 / (bb[:, None] * dn[None, :] + Ea[None, :])  # optimal slab variances (B,K)
             residual_stats(v)
             sweep_fn(cpad, Ez, gam, m, n_valid, bb, v, dn, Ea, Ela, Elp, El1p, Om, jlo, jhi, L, n_sweeps, max_rep,
                      tol)
             # ---- exact CAVI updates of q(beta) and (optionally) the global q(alpha), q(pi)
             Eerr = residual_stats(v)
+            if student and rnd > 0:
+                _, E2 = cell_err(v)
+                Eerr = (lam * E2).sum(axis=(1, 2))  # E[sum lam (x - Dz)^2] with the observed data
             beta = (self.c0 + 0.5 * n_obs) / (self.d0 + 0.5 * Eerr)
             if learn_hyper:
                 self._update_slab_hyper(*self._ss_stats(gam, m, v[:, :, None], valid))
@@ -277,7 +321,10 @@ class BayesianCSC:
 
         varz = np.maximum(gam * (m**2 + v[:, :, None]) - Ez**2, 0) * valid
         f32 = lambda a: a.astype(np.float32)
-        return Posterior(f32(Ez), f32(varz), f32(gam), f32(beta), valid, lengths, elbos)
+        post = Posterior(f32(Ez), f32(varz), f32(gam), f32(beta), valid, lengths, elbos)
+        if student and n_rounds > 1:
+            post.target, post.beta_eff = X, f32(beta * lam_max)
+        return post
 
     def _ss_stats(self, gam, m, v, valid):
         g = gam * valid
@@ -370,7 +417,7 @@ class BayesianCSC:
         """Add this batch's expected sufficient statistics (weighted by E[beta]) to the running ones."""
         B, C, P = X.shape
         K, L = self.K, self.L
-        w = np.sqrt(post.beta)[:, None, None]
+        w = np.sqrt(post.beta if post.beta_eff is None else post.beta_eff)[:, None, None]
         Zh = self._rfft(post.mu * w)  # (F,K,B)
         Xh = np.moveaxis(sfft.rfft(X * w, axis=-1, workers=-1), (0, 2), (2, 0))  # (F,C,B)
         # R[tau]_{kk'} = sum_b beta_b sum_n mu_k[n] mu_k'[n+tau]
@@ -379,7 +426,7 @@ class BayesianCSC:
         # only the supported (k, l), l < L_k, are unknowns: A[(k,l),(k',l')] = R[l - l']_{kk'}
         ks, ls = np.nonzero(self.support)
         A = Rl[ls[:, None] - ls[None, :] + L - 1, ks[:, None], ks[None, :]]
-        A[np.diag_indices(len(ks))] += (post.s * post.beta[:, None, None]).sum(axis=(0, 2))[ks]
+        A[np.diag_indices(len(ks))] += (post.s * (w**2)).sum(axis=(0, 2))[ks]
         # b[(k,l), c] = sum_b beta_b sum_m mu_k[m] x_c[m + l]
         Cxz = sfft.irfft(Zh.conj() @ Xh.transpose(0, 2, 1), n=P, axis=0, workers=-1)[:L]  # (L,K,C)
         Bst = Cxz[ls, ks]
@@ -468,7 +515,7 @@ class BayesianCSC:
                 t = self.rng.integers(0, max(1, x.shape[1] - crop + 1))
                 batch.append(x[:, t : t + crop])
             post = self.infer(batch, **infer_kw)
-            X, _ = _batch(batch, post.mu.shape[-1])
+            X = post.target if post.target is not None else _batch(batch, post.mu.shape[-1])[0]
             rho = forget
             if forget_memory is not None and i >= n_anneal:
                 rho = 1.0 - 1.0 / max(1.0 / (1.0 - forget), min(forget_memory, 1.0 / (1.0 - forget) + i - n_anneal))
@@ -505,7 +552,8 @@ class BayesianCSC:
     def save(self, path) -> None:
         np.savez(path, D=self.D, K=self.K, L=self.L, Lk=self.Lk, prior=self.prior,
                  hyper=np.array([self.a0, self.b0, self.c0, self.d0, self.e0, self.f0]),
-                 qa=self.qa, qb=self.qb, qe=self.qe, qf=self.qf, cg_steps=self.cg_steps)
+                 qa=self.qa, qb=self.qb, qe=self.qe, qf=self.qf, cg_steps=self.cg_steps,
+                 nu=np.nan if self.nu is None else self.nu)
 
     @classmethod
     def load(cls, path) -> "BayesianCSC":
@@ -515,4 +563,6 @@ class BayesianCSC:
         m = cls(int(z["K"]), Lk, str(z["prior"]), a0, b0, c0, d0, e0, f0, int(z["cg_steps"]))
         m.D, m.C = z["D"], z["D"].shape[1]
         m.qa, m.qb, m.qe, m.qf = z["qa"], z["qb"], z["qe"], z["qf"]
+        if "nu" in z.files and np.isfinite(z["nu"]):
+            m.nu = float(z["nu"])
         return m
