@@ -1,0 +1,5 @@
+[logmel_whole] {"auc_A": 0.6445234857202635, "auc_B": 0.68359375, "auc_C": 0.43750000000000006, "auc_any_pooled": 0.6883758443391471, "auc_any_max": 0.6961387236616594, "mean_rank_true": 1.8681318681318682, "chance_rank": 2.0}
+    {'always_all': 0.227, 'top1': 0.178, 'letter_cfar0.8': 0.162, 'shared_cfar0.8': 0.217, 'letter_cfar0.9': 0.15, 'shared_cfar0.9': 0.199, 'letter_cfar0.95': 0.138, 'shared_cfar0.95': 0.195, 'letter_cv': 0.217, 'shared_cv': 0.228}
+[logmel_event] {"auc_A": 0.6912856993409354, "auc_B": 0.451171875, "auc_C": 0.8316326530612245, "auc_any_pooled": 0.8247807238632927, "auc_any_max": 0.7850589777195282, "mean_rank_true": 1.901098901098901, "chance_rank": 2.0}
+    {'always_all': 0.227, 'top1': 0.199, 'letter_cfar0.8': 0.25, 'shared_cfar0.8': 0.278, 'letter_cfar0.9': 0.245, 'shared_cfar0.9': 0.271, 'letter_cfar0.95': 0.209, 'shared_cfar0.95': 0.251, 'letter_cv': 0.228, 'shared_cv': 0.264}
+wrote results/detection_dtw/logmel.json

@@ -1,0 +1,1299 @@
+{
+ "n_calls": 91,
+ "detector_fires": 97,
+ "macro_f1_detector_all_letters": 0.326,
+ "macro_f1_detector_always_A": 0.261,
+ "methods": {
+  "logmel_contrast_argmax": [
+   {
+    "confusion_true_by_assigned": [
+     [
+      27,
+      4,
+      48
+     ],
+     [
+      2,
+      2,
+      4
+     ],
+     [
+      1,
+      0,
+      3
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.342,
+      "n": 79,
+      "wilson95": [
+       0.247,
+       0.452
+      ]
+     },
+     "B": {
+      "recall": 0.25,
+      "n": 8,
+      "wilson95": [
+       0.071,
+       0.591
+      ]
+     },
+     "C": {
+      "recall": 0.75,
+      "n": 4,
+      "wilson95": [
+       0.301,
+       0.954
+      ]
+     }
+    },
+    "macro_recall": 0.447,
+    "macro_f1_detector_single_letter": 0.275
+   }
+  ],
+  "logmel_gibbon_cosine": [
+   {
+    "confusion_true_by_assigned": [
+     [
+      35,
+      6,
+      38
+     ],
+     [
+      2,
+      2,
+      4
+     ],
+     [
+      4,
+      0,
+      0
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.443,
+      "n": 79,
+      "wilson95": [
+       0.339,
+       0.553
+      ]
+     },
+     "B": {
+      "recall": 0.25,
+      "n": 8,
+      "wilson95": [
+       0.071,
+       0.591
+      ]
+     },
+     "C": {
+      "recall": 0.0,
+      "n": 4,
+      "wilson95": [
+       0.0,
+       0.49
+      ]
+     }
+    },
+    "macro_recall": 0.231,
+    "macro_f1_detector_single_letter": 0.265
+   }
+  ],
+  "logmel_envelope": [
+   {
+    "confusion_true_by_assigned": [
+     [
+      14,
+      34,
+      31
+     ],
+     [
+      1,
+      5,
+      2
+     ],
+     [
+      1,
+      1,
+      2
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.177,
+      "n": 79,
+      "wilson95": [
+       0.109,
+       0.276
+      ]
+     },
+     "B": {
+      "recall": 0.625,
+      "n": 8,
+      "wilson95": [
+       0.306,
+       0.863
+      ]
+     },
+     "C": {
+      "recall": 0.5,
+      "n": 4,
+      "wilson95": [
+       0.15,
+       0.85
+      ]
+     }
+    },
+    "macro_recall": 0.434,
+    "macro_f1_detector_single_letter": 0.155
+   }
+  ],
+  "recon_L=32_contrast_argmax": [
+   {
+    "confusion_true_by_assigned": [
+     [
+      29,
+      14,
+      36
+     ],
+     [
+      1,
+      3,
+      4
+     ],
+     [
+      2,
+      0,
+      2
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.367,
+      "n": 79,
+      "wilson95": [
+       0.269,
+       0.477
+      ]
+     },
+     "B": {
+      "recall": 0.375,
+      "n": 8,
+      "wilson95": [
+       0.137,
+       0.694
+      ]
+     },
+     "C": {
+      "recall": 0.5,
+      "n": 4,
+      "wilson95": [
+       0.15,
+       0.85
+      ]
+     }
+    },
+    "macro_recall": 0.414,
+    "macro_f1_detector_single_letter": 0.236
+   },
+   {
+    "confusion_true_by_assigned": [
+     [
+      23,
+      17,
+      39
+     ],
+     [
+      0,
+      3,
+      5
+     ],
+     [
+      1,
+      0,
+      3
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.291,
+      "n": 79,
+      "wilson95": [
+       0.203,
+       0.399
+      ]
+     },
+     "B": {
+      "recall": 0.375,
+      "n": 8,
+      "wilson95": [
+       0.137,
+       0.694
+      ]
+     },
+     "C": {
+      "recall": 0.75,
+      "n": 4,
+      "wilson95": [
+       0.301,
+       0.954
+      ]
+     }
+    },
+    "macro_recall": 0.472,
+    "macro_f1_detector_single_letter": 0.196
+   },
+   {
+    "confusion_true_by_assigned": [
+     [
+      24,
+      21,
+      34
+     ],
+     [
+      2,
+      3,
+      3
+     ],
+     [
+      1,
+      0,
+      3
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.304,
+      "n": 79,
+      "wilson95": [
+       0.213,
+       0.412
+      ]
+     },
+     "B": {
+      "recall": 0.375,
+      "n": 8,
+      "wilson95": [
+       0.137,
+       0.694
+      ]
+     },
+     "C": {
+      "recall": 0.75,
+      "n": 4,
+      "wilson95": [
+       0.301,
+       0.954
+      ]
+     }
+    },
+    "macro_recall": 0.476,
+    "macro_f1_detector_single_letter": 0.223
+   }
+  ],
+  "recon_L=32_gibbon_cosine": [
+   {
+    "confusion_true_by_assigned": [
+     [
+      35,
+      10,
+      34
+     ],
+     [
+      1,
+      3,
+      4
+     ],
+     [
+      2,
+      0,
+      2
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.443,
+      "n": 79,
+      "wilson95": [
+       0.339,
+       0.553
+      ]
+     },
+     "B": {
+      "recall": 0.375,
+      "n": 8,
+      "wilson95": [
+       0.137,
+       0.694
+      ]
+     },
+     "C": {
+      "recall": 0.5,
+      "n": 4,
+      "wilson95": [
+       0.15,
+       0.85
+      ]
+     }
+    },
+    "macro_recall": 0.439,
+    "macro_f1_detector_single_letter": 0.245
+   },
+   {
+    "confusion_true_by_assigned": [
+     [
+      37,
+      7,
+      35
+     ],
+     [
+      0,
+      3,
+      5
+     ],
+     [
+      3,
+      0,
+      1
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.468,
+      "n": 79,
+      "wilson95": [
+       0.362,
+       0.577
+      ]
+     },
+     "B": {
+      "recall": 0.375,
+      "n": 8,
+      "wilson95": [
+       0.137,
+       0.694
+      ]
+     },
+     "C": {
+      "recall": 0.25,
+      "n": 4,
+      "wilson95": [
+       0.046,
+       0.699
+      ]
+     }
+    },
+    "macro_recall": 0.364,
+    "macro_f1_detector_single_letter": 0.258
+   },
+   {
+    "confusion_true_by_assigned": [
+     [
+      32,
+      11,
+      36
+     ],
+     [
+      1,
+      3,
+      4
+     ],
+     [
+      2,
+      0,
+      2
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.405,
+      "n": 79,
+      "wilson95": [
+       0.304,
+       0.515
+      ]
+     },
+     "B": {
+      "recall": 0.375,
+      "n": 8,
+      "wilson95": [
+       0.137,
+       0.694
+      ]
+     },
+     "C": {
+      "recall": 0.5,
+      "n": 4,
+      "wilson95": [
+       0.15,
+       0.85
+      ]
+     }
+    },
+    "macro_recall": 0.427,
+    "macro_f1_detector_single_letter": 0.241
+   }
+  ],
+  "recon_L=32_envelope": [
+   {
+    "confusion_true_by_assigned": [
+     [
+      16,
+      31,
+      32
+     ],
+     [
+      1,
+      5,
+      2
+     ],
+     [
+      2,
+      1,
+      1
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.203,
+      "n": 79,
+      "wilson95": [
+       0.129,
+       0.304
+      ]
+     },
+     "B": {
+      "recall": 0.625,
+      "n": 8,
+      "wilson95": [
+       0.306,
+       0.863
+      ]
+     },
+     "C": {
+      "recall": 0.25,
+      "n": 4,
+      "wilson95": [
+       0.046,
+       0.699
+      ]
+     }
+    },
+    "macro_recall": 0.359,
+    "macro_f1_detector_single_letter": 0.157
+   },
+   {
+    "confusion_true_by_assigned": [
+     [
+      11,
+      32,
+      36
+     ],
+     [
+      1,
+      5,
+      2
+     ],
+     [
+      2,
+      1,
+      1
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.139,
+      "n": 79,
+      "wilson95": [
+       0.08,
+       0.232
+      ]
+     },
+     "B": {
+      "recall": 0.625,
+      "n": 8,
+      "wilson95": [
+       0.306,
+       0.863
+      ]
+     },
+     "C": {
+      "recall": 0.25,
+      "n": 4,
+      "wilson95": [
+       0.046,
+       0.699
+      ]
+     }
+    },
+    "macro_recall": 0.338,
+    "macro_f1_detector_single_letter": 0.121
+   },
+   {
+    "confusion_true_by_assigned": [
+     [
+      16,
+      32,
+      31
+     ],
+     [
+      1,
+      5,
+      2
+     ],
+     [
+      2,
+      1,
+      1
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.203,
+      "n": 79,
+      "wilson95": [
+       0.129,
+       0.304
+      ]
+     },
+     "B": {
+      "recall": 0.625,
+      "n": 8,
+      "wilson95": [
+       0.306,
+       0.863
+      ]
+     },
+     "C": {
+      "recall": 0.25,
+      "n": 4,
+      "wilson95": [
+       0.046,
+       0.699
+      ]
+     }
+    },
+    "macro_recall": 0.359,
+    "macro_f1_detector_single_letter": 0.156
+   }
+  ],
+  "refcond_L=32_elbo_gain_argmax": [
+   {
+    "confusion_true_by_assigned": [
+     [
+      41,
+      4,
+      34
+     ],
+     [
+      2,
+      3,
+      3
+     ],
+     [
+      4,
+      0,
+      0
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.519,
+      "n": 79,
+      "wilson95": [
+       0.411,
+       0.626
+      ]
+     },
+     "B": {
+      "recall": 0.375,
+      "n": 8,
+      "wilson95": [
+       0.137,
+       0.694
+      ]
+     },
+     "C": {
+      "recall": 0.0,
+      "n": 4,
+      "wilson95": [
+       0.0,
+       0.49
+      ]
+     }
+    },
+    "macro_recall": 0.298,
+    "macro_f1_detector_single_letter": 0.257
+   },
+   {
+    "confusion_true_by_assigned": [
+     [
+      24,
+      7,
+      48
+     ],
+     [
+      0,
+      2,
+      6
+     ],
+     [
+      2,
+      0,
+      2
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.304,
+      "n": 79,
+      "wilson95": [
+       0.213,
+       0.412
+      ]
+     },
+     "B": {
+      "recall": 0.25,
+      "n": 8,
+      "wilson95": [
+       0.071,
+       0.591
+      ]
+     },
+     "C": {
+      "recall": 0.5,
+      "n": 4,
+      "wilson95": [
+       0.15,
+       0.85
+      ]
+     }
+    },
+    "macro_recall": 0.351,
+    "macro_f1_detector_single_letter": 0.193
+   },
+   {
+    "confusion_true_by_assigned": [
+     [
+      30,
+      11,
+      38
+     ],
+     [
+      2,
+      4,
+      2
+     ],
+     [
+      3,
+      0,
+      1
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.38,
+      "n": 79,
+      "wilson95": [
+       0.281,
+       0.49
+      ]
+     },
+     "B": {
+      "recall": 0.5,
+      "n": 8,
+      "wilson95": [
+       0.215,
+       0.785
+      ]
+     },
+     "C": {
+      "recall": 0.25,
+      "n": 4,
+      "wilson95": [
+       0.046,
+       0.699
+      ]
+     }
+    },
+    "macro_recall": 0.377,
+    "macro_f1_detector_single_letter": 0.214
+   }
+  ],
+  "recon_multi-scale_contrast_argmax": [
+   {
+    "confusion_true_by_assigned": [
+     [
+      27,
+      12,
+      40
+     ],
+     [
+      2,
+      2,
+      4
+     ],
+     [
+      2,
+      0,
+      2
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.342,
+      "n": 79,
+      "wilson95": [
+       0.247,
+       0.452
+      ]
+     },
+     "B": {
+      "recall": 0.25,
+      "n": 8,
+      "wilson95": [
+       0.071,
+       0.591
+      ]
+     },
+     "C": {
+      "recall": 0.5,
+      "n": 4,
+      "wilson95": [
+       0.15,
+       0.85
+      ]
+     }
+    },
+    "macro_recall": 0.364,
+    "macro_f1_detector_single_letter": 0.204
+   },
+   {
+    "confusion_true_by_assigned": [
+     [
+      23,
+      15,
+      41
+     ],
+     [
+      1,
+      2,
+      5
+     ],
+     [
+      2,
+      0,
+      2
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.291,
+      "n": 79,
+      "wilson95": [
+       0.203,
+       0.399
+      ]
+     },
+     "B": {
+      "recall": 0.25,
+      "n": 8,
+      "wilson95": [
+       0.071,
+       0.591
+      ]
+     },
+     "C": {
+      "recall": 0.5,
+      "n": 4,
+      "wilson95": [
+       0.15,
+       0.85
+      ]
+     }
+    },
+    "macro_recall": 0.347,
+    "macro_f1_detector_single_letter": 0.185
+   },
+   {
+    "confusion_true_by_assigned": [
+     [
+      38,
+      4,
+      37
+     ],
+     [
+      1,
+      0,
+      7
+     ],
+     [
+      4,
+      0,
+      0
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.481,
+      "n": 79,
+      "wilson95": [
+       0.374,
+       0.589
+      ]
+     },
+     "B": {
+      "recall": 0.0,
+      "n": 8,
+      "wilson95": [
+       0.0,
+       0.324
+      ]
+     },
+     "C": {
+      "recall": 0.0,
+      "n": 4,
+      "wilson95": [
+       0.0,
+       0.49
+      ]
+     }
+    },
+    "macro_recall": 0.16,
+    "macro_f1_detector_single_letter": 0.179
+   }
+  ],
+  "recon_multi-scale_gibbon_cosine": [
+   {
+    "confusion_true_by_assigned": [
+     [
+      29,
+      11,
+      39
+     ],
+     [
+      2,
+      2,
+      4
+     ],
+     [
+      2,
+      0,
+      2
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.367,
+      "n": 79,
+      "wilson95": [
+       0.269,
+       0.477
+      ]
+     },
+     "B": {
+      "recall": 0.25,
+      "n": 8,
+      "wilson95": [
+       0.071,
+       0.591
+      ]
+     },
+     "C": {
+      "recall": 0.5,
+      "n": 4,
+      "wilson95": [
+       0.15,
+       0.85
+      ]
+     }
+    },
+    "macro_recall": 0.372,
+    "macro_f1_detector_single_letter": 0.235
+   },
+   {
+    "confusion_true_by_assigned": [
+     [
+      28,
+      12,
+      39
+     ],
+     [
+      2,
+      2,
+      4
+     ],
+     [
+      2,
+      0,
+      2
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.354,
+      "n": 79,
+      "wilson95": [
+       0.258,
+       0.464
+      ]
+     },
+     "B": {
+      "recall": 0.25,
+      "n": 8,
+      "wilson95": [
+       0.071,
+       0.591
+      ]
+     },
+     "C": {
+      "recall": 0.5,
+      "n": 4,
+      "wilson95": [
+       0.15,
+       0.85
+      ]
+     }
+    },
+    "macro_recall": 0.368,
+    "macro_f1_detector_single_letter": 0.22
+   },
+   {
+    "confusion_true_by_assigned": [
+     [
+      37,
+      5,
+      37
+     ],
+     [
+      0,
+      2,
+      6
+     ],
+     [
+      3,
+      0,
+      1
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.468,
+      "n": 79,
+      "wilson95": [
+       0.362,
+       0.577
+      ]
+     },
+     "B": {
+      "recall": 0.25,
+      "n": 8,
+      "wilson95": [
+       0.071,
+       0.591
+      ]
+     },
+     "C": {
+      "recall": 0.25,
+      "n": 4,
+      "wilson95": [
+       0.046,
+       0.699
+      ]
+     }
+    },
+    "macro_recall": 0.323,
+    "macro_f1_detector_single_letter": 0.258
+   }
+  ],
+  "recon_multi-scale_envelope": [
+   {
+    "confusion_true_by_assigned": [
+     [
+      14,
+      35,
+      30
+     ],
+     [
+      1,
+      5,
+      2
+     ],
+     [
+      2,
+      1,
+      1
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.177,
+      "n": 79,
+      "wilson95": [
+       0.109,
+       0.276
+      ]
+     },
+     "B": {
+      "recall": 0.625,
+      "n": 8,
+      "wilson95": [
+       0.306,
+       0.863
+      ]
+     },
+     "C": {
+      "recall": 0.25,
+      "n": 4,
+      "wilson95": [
+       0.046,
+       0.699
+      ]
+     }
+    },
+    "macro_recall": 0.351,
+    "macro_f1_detector_single_letter": 0.139
+   },
+   {
+    "confusion_true_by_assigned": [
+     [
+      16,
+      31,
+      32
+     ],
+     [
+      1,
+      5,
+      2
+     ],
+     [
+      2,
+      0,
+      2
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.203,
+      "n": 79,
+      "wilson95": [
+       0.129,
+       0.304
+      ]
+     },
+     "B": {
+      "recall": 0.625,
+      "n": 8,
+      "wilson95": [
+       0.306,
+       0.863
+      ]
+     },
+     "C": {
+      "recall": 0.5,
+      "n": 4,
+      "wilson95": [
+       0.15,
+       0.85
+      ]
+     }
+    },
+    "macro_recall": 0.443,
+    "macro_f1_detector_single_letter": 0.171
+   },
+   {
+    "confusion_true_by_assigned": [
+     [
+      15,
+      30,
+      34
+     ],
+     [
+      2,
+      4,
+      2
+     ],
+     [
+      1,
+      1,
+      2
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.19,
+      "n": 79,
+      "wilson95": [
+       0.119,
+       0.29
+      ]
+     },
+     "B": {
+      "recall": 0.5,
+      "n": 8,
+      "wilson95": [
+       0.215,
+       0.785
+      ]
+     },
+     "C": {
+      "recall": 0.5,
+      "n": 4,
+      "wilson95": [
+       0.15,
+       0.85
+      ]
+     }
+    },
+    "macro_recall": 0.397,
+    "macro_f1_detector_single_letter": 0.15
+   }
+  ],
+  "refcond_multi-scale_elbo_gain_argmax": [
+   {
+    "confusion_true_by_assigned": [
+     [
+      29,
+      7,
+      43
+     ],
+     [
+      1,
+      3,
+      4
+     ],
+     [
+      4,
+      0,
+      0
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.367,
+      "n": 79,
+      "wilson95": [
+       0.269,
+       0.477
+      ]
+     },
+     "B": {
+      "recall": 0.375,
+      "n": 8,
+      "wilson95": [
+       0.137,
+       0.694
+      ]
+     },
+     "C": {
+      "recall": 0.0,
+      "n": 4,
+      "wilson95": [
+       0.0,
+       0.49
+      ]
+     }
+    },
+    "macro_recall": 0.247,
+    "macro_f1_detector_single_letter": 0.214
+   },
+   {
+    "confusion_true_by_assigned": [
+     [
+      27,
+      13,
+      39
+     ],
+     [
+      3,
+      2,
+      3
+     ],
+     [
+      2,
+      0,
+      2
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.342,
+      "n": 79,
+      "wilson95": [
+       0.247,
+       0.452
+      ]
+     },
+     "B": {
+      "recall": 0.25,
+      "n": 8,
+      "wilson95": [
+       0.071,
+       0.591
+      ]
+     },
+     "C": {
+      "recall": 0.5,
+      "n": 4,
+      "wilson95": [
+       0.15,
+       0.85
+      ]
+     }
+    },
+    "macro_recall": 0.364,
+    "macro_f1_detector_single_letter": 0.204
+   },
+   {
+    "confusion_true_by_assigned": [
+     [
+      24,
+      6,
+      49
+     ],
+     [
+      4,
+      1,
+      3
+     ],
+     [
+      2,
+      0,
+      2
+     ]
+    ],
+    "per_type": {
+     "A": {
+      "recall": 0.304,
+      "n": 79,
+      "wilson95": [
+       0.213,
+       0.412
+      ]
+     },
+     "B": {
+      "recall": 0.125,
+      "n": 8,
+      "wilson95": [
+       0.022,
+       0.471
+      ]
+     },
+     "C": {
+      "recall": 0.5,
+      "n": 4,
+      "wilson95": [
+       0.15,
+       0.85
+      ]
+     }
+    },
+    "macro_recall": 0.31,
+    "macro_f1_detector_single_letter": 0.183
+   }
+  ]
+ }
+}
