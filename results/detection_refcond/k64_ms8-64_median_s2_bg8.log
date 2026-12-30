@@ -1,0 +1,24 @@
+  8 background atoms fitted to 52 clips (model K 64 -> 72)  42s
+  reference set 1/14 (1 clips)  82s
+  reference set 2/14 (1 clips)  109s
+  reference set 3/14 (3 clips)  134s
+  reference set 4/14 (3 clips)  160s
+  reference set 5/14 (3 clips)  184s
+  reference set 6/14 (3 clips)  209s
+  reference set 7/14 (1 clips)  234s
+  reference set 8/14 (3 clips)  257s
+  reference set 9/14 (3 clips)  281s
+  reference set 10/14 (3 clips)  305s
+  reference set 11/14 (3 clips)  329s
+  reference set 12/14 (1 clips)  352s
+  reference set 13/14 (1 clips)  378s
+  reference set 14/14 (1 clips)  404s
+[elbo_gain] {"auc_A": 0.7221466680615128, "auc_B": 0.5638020833333334, "auc_C": 0.5650510204081632, "auc_any_pooled": 0.7799173303760459, "auc_any_max": 0.8700473838088517, "mean_rank_true": 1.89010989010989, "chance_rank": 2.0}
+    {'always_all': 0.227, 'top1': 0.127, 'letter_cfar0.8': 0.253, 'shared_cfar0.8': 0.268, 'letter_cfar0.9': 0.239, 'shared_cfar0.9': 0.278, 'letter_cfar0.95': 0.216, 'shared_cfar0.95': 0.286, 'letter_cv': 0.219, 'shared_cv': 0.268}
+[elbo_gain_maxz] {"auc_A": 0.7221466680615128, "auc_B": 0.5638020833333334, "auc_C": 0.5650510204081632, "auc_any_pooled": 0.8700473838088517, "auc_any_max": 0.8700473838088517, "mean_rank_true": 1.89010989010989, "chance_rank": 2.0}
+    {'always_all': 0.227, 'top1': 0.127, 'letter_cfar0.8': 0.253, 'shared_cfar0.8': 0.295, 'letter_cfar0.9': 0.239, 'shared_cfar0.9': 0.311, 'letter_cfar0.95': 0.216, 'shared_cfar0.95': 0.305, 'letter_cv': 0.219, 'shared_cv': 0.31}
+[new_atom_energy] {"auc_A": 0.7585521498064651, "auc_B": 0.537109375, "auc_C": 0.6135204081632654, "auc_any_pooled": 0.7352555701179554, "auc_any_max": 0.8646032866216352, "mean_rank_true": 1.934065934065934, "chance_rank": 2.0}
+    {'always_all': 0.227, 'top1': 0.136, 'letter_cfar0.8': 0.254, 'shared_cfar0.8': 0.27, 'letter_cfar0.9': 0.237, 'shared_cfar0.9': 0.282, 'letter_cfar0.95': 0.228, 'shared_cfar0.95': 0.279, 'letter_cv': 0.238, 'shared_cv': 0.272}
+[new_atom_energy_maxz] {"auc_A": 0.7585521498064651, "auc_B": 0.537109375, "auc_C": 0.6135204081632654, "auc_any_pooled": 0.8669220687569311, "auc_any_max": 0.8646032866216352, "mean_rank_true": 1.934065934065934, "chance_rank": 2.0}
+    {'always_all': 0.227, 'top1': 0.136, 'letter_cfar0.8': 0.254, 'shared_cfar0.8': 0.297, 'letter_cfar0.9': 0.237, 'shared_cfar0.9': 0.298, 'letter_cfar0.95': 0.228, 'shared_cfar0.95': 0.312, 'letter_cv': 0.225, 'shared_cv': 0.308}
+wrote results/detection_refcond/k64_ms8-64_median_s2_bg8.json
