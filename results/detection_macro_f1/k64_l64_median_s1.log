@@ -1,0 +1,23 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] gibbon-fewshot-detection-balanced (200 examples)
+  encoded 40/310 pieces  (11s)
+  encoded 80/310 pieces  (12s)
+  encoded 120/310 pieces  (14s)
+  encoded 160/310 pieces  (15s)
+  encoded 200/310 pieces  (17s)
+  encoded 240/310 pieces  (18s)
+  encoded 280/310 pieces  (19s)
+  encoded 310/310 pieces  (21s)
+    {"n": 200, "always_none": {"macro_f1": 0.0, "f1": 0.545, "exact_set_accuracy": 0.545}, "always_all": {"macro_f1": 0.2274823356417284, "f1": 0.2275, "exact_set_accuracy": 0.0}, "top1": {"macro_f1": 0.13522704864242788, "f1": 0.125, "exact_set_accuracy": 0.125}, "cv_threshold": {"macro_f1": 0.008230452674897118, "f1": 0.54, "exact_set_accuracy": 0.54}, "cv_threshold_macro": {"macro_f1": 0.2310598000213997, "f1": 0.2425, "exact_set_accuracy": 0.03}}
+[bcsc] dcase-fewshot-detection-balanced (200 examples)
+  encoded 81/321 pieces  (1s)
+  encoded 162/321 pieces  (3s)
+  encoded 243/321 pieces  (4s)
+  encoded 321/321 pieces  (5s)
+    {"n": 200, "always_none": {"macro_f1": 0.0, "f1": 0.45, "exact_set_accuracy": 0.45}, "always_all": {"macro_f1": 0.2689877403410519, "f1": 0.23923809523809525, "exact_set_accuracy": 0.0}, "top1": {"macro_f1": 0.43747135217723454, "f1": 0.34333333333333327, "exact_set_accuracy": 0.315}, "cv_threshold": {"macro_f1": 0.39306734302879276, "f1": 0.5041666666666667, "exact_set_accuracy": 0.465}, "cv_threshold_macro": {"macro_f1": 0.446727395411606, "f1": 0.5216666666666667, "exact_set_accuracy": 0.46}}
+    encoding: {"audio_hours": 0.5157666666666666, "encode_seconds": 25.752067804336548, "realtime_factor": 72.10139450189428}
+[both] gibbon-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"macro_f1": 0.0, "f1": 0.545, "exact_set_accuracy": 0.545}, "always_all": {"macro_f1": 0.2274823356417284, "f1": 0.2275, "exact_set_accuracy": 0.0}, "top1": {"macro_f1": 0.15575316496369127, "f1": 0.145, "exact_set_accuracy": 0.145}, "cv_threshold": {"macro_f1": 0.008230452674897118, "f1": 0.53, "exact_set_accuracy": 0.53}, "cv_threshold_macro": {"macro_f1": 0.24861335971697548, "f1": 0.295, "exact_set_accuracy": 0.095}}
+[both] dcase-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"macro_f1": 0.0, "f1": 0.45, "exact_set_accuracy": 0.45}, "always_all": {"macro_f1": 0.2689877403410519, "f1": 0.23923809523809525, "exact_set_accuracy": 0.0}, "top1": {"macro_f1": 0.4216039261990639, "f1": 0.33, "exact_set_accuracy": 0.305}, "cv_threshold": {"macro_f1": 0.3133474576271187, "f1": 0.4425, "exact_set_accuracy": 0.41}, "cv_threshold_macro": {"macro_f1": 0.43180717004246416, "f1": 0.4691666666666666, "exact_set_accuracy": 0.4}}
+wrote results/detection_macro_f1/k64_l64_median_s1.json

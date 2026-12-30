@@ -124,10 +124,5 @@
  "prior": "spike_slab",
  "atom_lens": [
   32
- ],
- "encode_speed": {
-  "audio_hours": 0.5157666666666666,
-  "encode_seconds": 28.855088233947754,
-  "realtime_factor": 64.34774986463351
- }
+ ]
 }

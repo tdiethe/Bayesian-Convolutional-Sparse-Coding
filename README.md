@@ -431,22 +431,22 @@ K = 128 multi-scale dictionary (32 atoms each of 8, 16, 32, 64 frames) was train
 The 39.6 h corpus was rebuilt from `results/pretrain_clips_40h.txt`; it gave the same 4,763 clips and 39.56 h.
 The K = 64 cells are the 300-batch ones from the previous section. Mean ± sd over seeds (`seed_table.py`).
 
-*4-way matching (accuracy) and detection (label-wise macro-F1, CV threshold):*
+*4-way matching (accuracy) and detection (label-wise macro-F1, CV threshold): The detection columns were rescored after merging, with the background-clip fix from "Gibbon detection".*
 
 | Features | K | Atoms | Corpus | 4-way mean | excl. zebra | zebra (n=40) | gibbon macro-F1 | dcase macro-F1 |
 |---|---:|---|---|---:|---:|---:|---:|---:|
-| posterior | 64 | L=32 | 8.3 h | 0.496 ± 0.007 | 0.509 ± 0.015 | 0.458 ± 0.029 | 0.235 ± 0.008 | 0.408 ± 0.026 |
-| posterior | 64 | L=32 | 39.6 h | 0.505 ± 0.014 | 0.524 ± 0.010 | 0.450 ± 0.066 | 0.239 ± 0.010 | 0.410 ± 0.018 |
-| posterior | 64 | multi-scale | 39.6 h | 0.503 ± 0.019 | 0.521 ± 0.008 | 0.450 ± 0.100 | 0.237 ± 0.003 | **0.427 ± 0.020** |
-| posterior | 128 | L=32 | 8.3 h | 0.520 ± 0.021 | 0.532 ± 0.002 | 0.483 ± 0.080 | 0.238 ± 0.002 | 0.394 ± 0.006 |
-| posterior | 128 | L=32 | 39.6 h | **0.540 ± 0.012** | **0.542 ± 0.018** | **0.533 ± 0.076** | **0.241 ± 0.008** | 0.412 ± 0.005 |
-| posterior | 128 | multi-scale | 39.6 h | 0.529 ± 0.010 | 0.530 ± 0.006 | 0.525 ± 0.025 | 0.234 ± 0.012 | 0.407 ± 0.035 |
-| + log-mel | 64 | L=32 | 8.3 h | 0.530 ± 0.005 | 0.526 ± 0.012 | 0.542 ± 0.038 | 0.247 ± 0.007 | 0.408 ± 0.005 |
-| + log-mel | 64 | L=32 | 39.6 h | 0.560 ± 0.023 | **0.555 ± 0.012** | 0.575 ± 0.066 | 0.247 ± 0.008 | 0.414 ± 0.010 |
-| + log-mel | 64 | multi-scale | 39.6 h | **0.565 ± 0.017** | 0.545 ± 0.009 | **0.625 ± 0.066** | 0.238 ± 0.003 | **0.439 ± 0.015** |
-| + log-mel | 128 | L=32 | 8.3 h | 0.547 ± 0.010 | 0.540 ± 0.017 | 0.567 ± 0.038 | **0.250 ± 0.002** | 0.408 ± 0.015 |
-| + log-mel | 128 | L=32 | 39.6 h | 0.562 ± 0.012 | 0.549 ± 0.010 | 0.600 ± 0.050 | 0.246 ± 0.016 | 0.382 ± 0.019 |
-| + log-mel | 128 | multi-scale | 39.6 h | 0.556 ± 0.007 | 0.539 ± 0.006 | 0.608 ± 0.029 | 0.243 ± 0.023 | 0.399 ± 0.038 |
+| posterior | 64 | L=32 | 8.3 h | 0.496 ± 0.007 | 0.509 ± 0.015 | 0.458 ± 0.029 | 0.235 ± 0.008 | 0.411 ± 0.026 |
+| posterior | 64 | L=32 | 39.6 h | 0.505 ± 0.014 | 0.524 ± 0.010 | 0.450 ± 0.066 | 0.239 ± 0.010 | 0.412 ± 0.014 |
+| posterior | 64 | multi-scale | 39.6 h | 0.503 ± 0.019 | 0.521 ± 0.008 | 0.450 ± 0.100 | 0.237 ± 0.003 | **0.429 ± 0.019** |
+| posterior | 128 | L=32 | 8.3 h | 0.520 ± 0.021 | 0.532 ± 0.002 | 0.483 ± 0.080 | 0.238 ± 0.002 | 0.392 ± 0.006 |
+| posterior | 128 | L=32 | 39.6 h | **0.540 ± 0.012** | **0.542 ± 0.018** | **0.533 ± 0.076** | **0.241 ± 0.008** | 0.409 ± 0.006 |
+| posterior | 128 | multi-scale | 39.6 h | 0.529 ± 0.010 | 0.530 ± 0.006 | 0.525 ± 0.025 | 0.234 ± 0.012 | 0.404 ± 0.030 |
+| + log-mel | 64 | L=32 | 8.3 h | 0.530 ± 0.005 | 0.526 ± 0.012 | 0.542 ± 0.038 | 0.247 ± 0.007 | 0.412 ± 0.010 |
+| + log-mel | 64 | L=32 | 39.6 h | 0.560 ± 0.023 | **0.555 ± 0.012** | 0.575 ± 0.066 | 0.247 ± 0.008 | 0.418 ± 0.013 |
+| + log-mel | 64 | multi-scale | 39.6 h | **0.565 ± 0.017** | 0.545 ± 0.009 | **0.625 ± 0.066** | 0.238 ± 0.003 | **0.437 ± 0.016** |
+| + log-mel | 128 | L=32 | 8.3 h | 0.547 ± 0.010 | 0.540 ± 0.017 | 0.567 ± 0.038 | **0.250 ± 0.002** | 0.411 ± 0.013 |
+| + log-mel | 128 | L=32 | 39.6 h | 0.562 ± 0.012 | 0.549 ± 0.010 | 0.600 ± 0.050 | 0.246 ± 0.016 | 0.382 ± 0.018 |
+| + log-mel | 128 | multi-scale | 39.6 h | 0.556 ± 0.007 | 0.539 ± 0.006 | 0.608 ± 0.029 | 0.243 ± 0.023 | 0.397 ± 0.027 |
 
 Per-seed 4-way means, posterior features alone: K = 128 L = 32 39.6 h 0.532 / 0.534 / 0.554, against K = 64 L = 32 39.6 h
 0.519 / 0.490 / 0.508; K = 128 8.3 h 0.510 / 0.506 / 0.544. Always answering every reference scores 0.227 (gibbon) and 0.269 (dcase).
@@ -501,7 +501,7 @@ Detection macro-F1 differences under about ±0.03 are noise.
 * **Combined with log-mel, K = 128 adds nothing.** The 4-way mean is 0.562 vs 0.560 for K = 64 on 39.6 h, and 0.549 vs 0.555 excluding zebra.
   On 8.3 h K = 128 is +0.017 (0.547 vs 0.530), but that gap closes once K = 64 gets the 39.6 h corpus. Whatever the extra atoms capture,
   log-mel statistics already supply it.
-* **Detection does not improve.** Gibbon is at the "all references" level (0.23–0.25) in every cell. dcase is 0.39–0.41 for K = 128
+* **Detection does not improve.** Gibbon is at the "all references" level (0.23–0.25) in every cell. dcase is 0.38–0.41 for K = 128
   against 0.41–0.44 for K = 64. The K = 64 multi-scale dictionary remains the best on dcase.
 * **The presence probe overfit at K = 128; nested CV fixes it.** With the fixed α = 10 the 384-feature probe reaches a
   training-fold AUC of 0.995 (0.96 for K = 64), and its mammal CV AUC drops to 0.790–0.811. Choosing α by nested CV
@@ -641,7 +641,7 @@ paper's Tier 2 and Tier 4 training data.
 for each reference letter (A–C for gibbon, A–D for dcase), F1 is computed over all examples, then averaged over
 letters. `None` is the empty set, not a class, so always answering `None` scores 0. `label_macro_f1` in
 `benchmarks/beans_next/evaluate.py` follows the benchmark's `multilabel_detection` scorer. "CV threshold" now
-chooses the threshold by macro-F1 on the training folds. Results for all 19 dictionaries are in
+chooses the threshold by macro-F1 on the training folds. Results for all 21 dictionaries are in
 `results/detection_macro_f1/`, summarised by `python -m benchmarks.beans_next.detection_table`. (These were rescored
 after fixing a bug: the prompt's background clip was scored as an extra reference. That moved top-1 by about ±0.01
 and the CV thresholds by less; see "Gibbon detection".)
@@ -715,7 +715,12 @@ supervised NatureLM-audio T2, which was trained on a large labelled corpus.
 
 **Summary.** An unsupervised dictionary of 64 atoms, trained on 8–40 h of audio and encoding at ~100× real time on 4 CPU cores,
 matches or beats current zero-shot audio-language models on 4 of the 5 Tier 4 tasks (all except crow), and comes
-close to a model fine-tuned for those tasks on dcase detection and unseen-species matching. The fine-tuned
+close to a model fine-tuned for those tasks on dcase detection and unseen-species matching. On gibbon detection,
+a label-free contrast-with-background detector scores 0.32–0.33, the best result we know of on that task.
+It beats the fine-tuned NatureLM-audio T4 (0.243) and the trivial "all references" answer (0.227; bootstrap gain
++0.099, 95% interval 0.071–0.132). That gain does not need the sparse code: log-mel contrast does as well as the
+BCSC reconstruction. Its "answer all references when a call is detected" rule is also specific to how this task
+is built (references A–C are always the same three call types, and 109 of 200 answers are `None`). The fine-tuned
 NatureLM-audio models remain clearly ahead on crow and otter matching and on presence.
 
 ### Gibbon detection
