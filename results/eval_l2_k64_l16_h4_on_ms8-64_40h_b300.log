@@ -1,0 +1,82 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[bcsc] crow-4way (200 examples)
+    {"accuracy": 0.52, "n": 200, "chance": 0.25}
+[bcsc] giant-otter-4way (200 examples)
+    {"accuracy": 0.47, "n": 200, "chance": 0.25}
+[bcsc] zebra-4way (40 examples)
+    {"accuracy": 0.45, "n": 40, "chance": 0.25}
+[bcsc] unseen-species-4way (200 examples)
+    {"accuracy": 0.565, "n": 200, "chance": 0.25}
+[bcsc] gibbon-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.545, "exact_set_accuracy": 0.545}, "top1": {"f1": 0.09, "exact_set_accuracy": 0.09}, "cv_threshold": {"f1": 0.54, "exact_set_accuracy": 0.54}}
+[bcsc] dcase-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.45, "exact_set_accuracy": 0.45}, "top1": {"f1": 0.31666666666666665, "exact_set_accuracy": 0.295}, "cv_threshold": {"f1": 0.4465, "exact_set_accuracy": 0.405}}
+[bcsc] mammal-presence (448 examples)
+    {"accuracy": 0.7232142857142857, "auc": 0.8067203443877551, "n": 448}
+[bcsc] insect-presence (636 examples)
+    {"accuracy": 0.7955974842767296, "auc": 0.8646315414738341, "n": 636}
+[both] crow-4way (200 examples)
+    {"accuracy": 0.51, "n": 200, "chance": 0.25}
+[both] giant-otter-4way (200 examples)
+    {"accuracy": 0.535, "n": 200, "chance": 0.25}
+[both] zebra-4way (40 examples)
+    {"accuracy": 0.65, "n": 40, "chance": 0.25}
+[both] unseen-species-4way (200 examples)
+    {"accuracy": 0.56, "n": 200, "chance": 0.25}
+[both] gibbon-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.545, "exact_set_accuracy": 0.545}, "top1": {"f1": 0.135, "exact_set_accuracy": 0.135}, "cv_threshold": {"f1": 0.54, "exact_set_accuracy": 0.54}}
+[both] dcase-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.45, "exact_set_accuracy": 0.45}, "top1": {"f1": 0.32166666666666666, "exact_set_accuracy": 0.3}, "cv_threshold": {"f1": 0.46583333333333327, "exact_set_accuracy": 0.425}}
+[both] mammal-presence (448 examples)
+    {"accuracy": 0.7276785714285714, "auc": 0.8153300382653061, "n": 448}
+[both] insect-presence (636 examples)
+    {"accuracy": 0.8081761006289309, "auc": 0.9013092836517542, "n": 636}
+[bcsc:layer2] crow-4way (200 examples)
+    {"accuracy": 0.395, "n": 200, "chance": 0.25}
+[bcsc:layer2] giant-otter-4way (200 examples)
+    {"accuracy": 0.415, "n": 200, "chance": 0.25}
+[bcsc:layer2] zebra-4way (40 examples)
+    {"accuracy": 0.375, "n": 40, "chance": 0.25}
+[bcsc:layer2] unseen-species-4way (200 examples)
+    {"accuracy": 0.525, "n": 200, "chance": 0.25}
+[bcsc:layer2] gibbon-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.545, "exact_set_accuracy": 0.545}, "top1": {"f1": 0.105, "exact_set_accuracy": 0.105}, "cv_threshold": {"f1": 0.535, "exact_set_accuracy": 0.535}}
+[bcsc:layer2] dcase-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.45, "exact_set_accuracy": 0.45}, "top1": {"f1": 0.275, "exact_set_accuracy": 0.26}, "cv_threshold": {"f1": 0.445, "exact_set_accuracy": 0.435}}
+[bcsc:layer2] mammal-presence (448 examples)
+    {"accuracy": 0.734375, "auc": 0.8038903061224489, "n": 448}
+[bcsc:layer2] insect-presence (636 examples)
+    {"accuracy": 0.7374213836477987, "auc": 0.8144555199556981, "n": 636}
+[bcsc:global+layer2] crow-4way (200 examples)
+    {"accuracy": 0.475, "n": 200, "chance": 0.25}
+[bcsc:global+layer2] giant-otter-4way (200 examples)
+    {"accuracy": 0.495, "n": 200, "chance": 0.25}
+[bcsc:global+layer2] zebra-4way (40 examples)
+    {"accuracy": 0.4, "n": 40, "chance": 0.25}
+[bcsc:global+layer2] unseen-species-4way (200 examples)
+    {"accuracy": 0.58, "n": 200, "chance": 0.25}
+[bcsc:global+layer2] gibbon-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.545, "exact_set_accuracy": 0.545}, "top1": {"f1": 0.08, "exact_set_accuracy": 0.08}, "cv_threshold": {"f1": 0.535, "exact_set_accuracy": 0.535}}
+[bcsc:global+layer2] dcase-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.45, "exact_set_accuracy": 0.45}, "top1": {"f1": 0.31, "exact_set_accuracy": 0.295}, "cv_threshold": {"f1": 0.48, "exact_set_accuracy": 0.46}}
+[bcsc:global+layer2] mammal-presence (448 examples)
+    {"accuracy": 0.7165178571428571, "auc": 0.7985092474489797, "n": 448}
+[bcsc:global+layer2] insect-presence (636 examples)
+    {"accuracy": 0.7830188679245284, "auc": 0.8688738578379019, "n": 636}
+[both:global+layer2] crow-4way (200 examples)
+    {"accuracy": 0.5, "n": 200, "chance": 0.25}
+[both:global+layer2] giant-otter-4way (200 examples)
+    {"accuracy": 0.53, "n": 200, "chance": 0.25}
+[both:global+layer2] zebra-4way (40 examples)
+    {"accuracy": 0.55, "n": 40, "chance": 0.25}
+[both:global+layer2] unseen-species-4way (200 examples)
+    {"accuracy": 0.58, "n": 200, "chance": 0.25}
+[both:global+layer2] gibbon-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.545, "exact_set_accuracy": 0.545}, "top1": {"f1": 0.11, "exact_set_accuracy": 0.11}, "cv_threshold": {"f1": 0.535, "exact_set_accuracy": 0.535}}
+[both:global+layer2] dcase-fewshot-detection-balanced (200 examples)
+    {"n": 200, "always_none": {"f1": 0.45, "exact_set_accuracy": 0.45}, "top1": {"f1": 0.315, "exact_set_accuracy": 0.3}, "cv_threshold": {"f1": 0.505, "exact_set_accuracy": 0.495}}
+[both:global+layer2] mammal-presence (448 examples)
+    {"accuracy": 0.7299107142857143, "auc": 0.8100486288265307, "n": 448}
+[both:global+layer2] insect-presence (636 examples)
+    {"accuracy": 0.8113207547169812, "auc": 0.8941992009809739, "n": 636}
+wrote results/beans_next_l2_k64_l16_h4_on_ms8-64_40h_b300.json

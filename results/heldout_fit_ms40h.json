@@ -1,0 +1,652 @@
+{
+ "bcsc_k64_ms8-64_median": {
+  "crow-4way": {
+   "explained_var": 0.9271853624116558,
+   "snr_db": 10.70830249786377,
+   "active": 0.021524150719803372,
+   "n": 128
+  },
+  "giant-otter-4way": {
+   "explained_var": 0.8445926835358987,
+   "snr_db": 7.754154205322266,
+   "active": 0.02553579571363429,
+   "n": 68
+  },
+  "zebra-4way": {
+   "explained_var": 0.5621744442026434,
+   "snr_db": 3.404423236846924,
+   "active": 0.023958333333333335,
+   "n": 4
+  },
+  "unseen-species-4way": {
+   "explained_var": 0.824994938484969,
+   "snr_db": 5.292999267578125,
+   "active": 0.016097124694116394,
+   "n": 128
+  },
+  "gibbon-fewshot-detection-balanced": {
+   "explained_var": 0.4572447739945993,
+   "snr_db": 2.3474225997924805,
+   "active": 0.014247301813692098,
+   "n": 128
+  },
+  "dcase-fewshot-detection-balanced": {
+   "explained_var": 0.7651905714088575,
+   "snr_db": 3.3422298431396484,
+   "active": 0.013444546453967065,
+   "n": 128
+  },
+  "mammal-presence": {
+   "explained_var": 0.8230094216540529,
+   "snr_db": 5.938671112060547,
+   "active": 0.017236956615166426,
+   "n": 128
+  },
+  "insect-presence": {
+   "explained_var": 0.7889692842197021,
+   "snr_db": 5.2816877365112305,
+   "active": 0.017280097527179707,
+   "n": 128
+  }
+ },
+ "bcsc_k64_ms8-64_median_s1": {
+  "crow-4way": {
+   "explained_var": 0.9227768398464561,
+   "snr_db": 10.487378120422363,
+   "active": 0.021336701925327717,
+   "n": 128
+  },
+  "giant-otter-4way": {
+   "explained_var": 0.8375743585550395,
+   "snr_db": 7.578257083892822,
+   "active": 0.025317297461620307,
+   "n": 68
+  },
+  "zebra-4way": {
+   "explained_var": 0.5445934193169566,
+   "snr_db": 3.223949432373047,
+   "active": 0.022005208333333335,
+   "n": 4
+  },
+  "unseen-species-4way": {
+   "explained_var": 0.8221560308962272,
+   "snr_db": 5.221523284912109,
+   "active": 0.015758657835939993,
+   "n": 128
+  },
+  "gibbon-fewshot-detection-balanced": {
+   "explained_var": 0.44631448226494763,
+   "snr_db": 2.2646780014038086,
+   "active": 0.013600695035762942,
+   "n": 128
+  },
+  "dcase-fewshot-detection-balanced": {
+   "explained_var": 0.762643865057421,
+   "snr_db": 3.305741310119629,
+   "active": 0.013177746070359281,
+   "n": 128
+  },
+  "mammal-presence": {
+   "explained_var": 0.8206033088116238,
+   "snr_db": 5.878973007202148,
+   "active": 0.016875684938865848,
+   "n": 128
+  },
+  "insect-presence": {
+   "explained_var": 0.786651682329643,
+   "snr_db": 5.227770805358887,
+   "active": 0.016928693242379025,
+   "n": 128
+  }
+ },
+ "bcsc_k64_ms8-64_median_s2": {
+  "crow-4way": {
+   "explained_var": 0.9236548589134647,
+   "snr_db": 10.547036170959473,
+   "active": 0.020937115958567416,
+   "n": 128
+  },
+  "giant-otter-4way": {
+   "explained_var": 0.8391465714261023,
+   "snr_db": 7.608328342437744,
+   "active": 0.02469267745858033,
+   "n": 68
+  },
+  "zebra-4way": {
+   "explained_var": 0.5433436555399787,
+   "snr_db": 3.2164878845214844,
+   "active": 0.021158854166666668,
+   "n": 4
+  },
+  "unseen-species-4way": {
+   "explained_var": 0.8217700535539372,
+   "snr_db": 5.221449375152588,
+   "active": 0.015541546973082243,
+   "n": 128
+  },
+  "gibbon-fewshot-detection-balanced": {
+   "explained_var": 0.4477502017873506,
+   "snr_db": 2.279656410217285,
+   "active": 0.013253775864271117,
+   "n": 128
+  },
+  "dcase-fewshot-detection-balanced": {
+   "explained_var": 0.7595589027154817,
+   "snr_db": 3.262962579727173,
+   "active": 0.012468714913922156,
+   "n": 128
+  },
+  "mammal-presence": {
+   "explained_var": 0.8202896629330985,
+   "snr_db": 5.876613616943359,
+   "active": 0.016616482583750564,
+   "n": 128
+  },
+  "insect-presence": {
+   "explained_var": 0.786265697534503,
+   "snr_db": 5.230085372924805,
+   "active": 0.016704527286292903,
+   "n": 128
+  }
+ },
+ "bcsc_k64_ms8-64_median_40h_b300": {
+  "crow-4way": {
+   "explained_var": 0.9316688947276921,
+   "snr_db": 10.958452224731445,
+   "active": 0.022200337956460675,
+   "n": 128
+  },
+  "giant-otter-4way": {
+   "explained_var": 0.8560409768977785,
+   "snr_db": 8.117217063903809,
+   "active": 0.026849160206718348,
+   "n": 68
+  },
+  "zebra-4way": {
+   "explained_var": 0.602986972008467,
+   "snr_db": 3.849210262298584,
+   "active": 0.028450520833333333,
+   "n": 4
+  },
+  "unseen-species-4way": {
+   "explained_var": 0.8313953603530542,
+   "snr_db": 5.446232318878174,
+   "active": 0.017435032982232153,
+   "n": 128
+  },
+  "gibbon-fewshot-detection-balanced": {
+   "explained_var": 0.48224174466117065,
+   "snr_db": 2.531003475189209,
+   "active": 0.016074032484673026,
+   "n": 128
+  },
+  "dcase-fewshot-detection-balanced": {
+   "explained_var": 0.7744012157316243,
+   "snr_db": 3.5092151165008545,
+   "active": 0.015035846276197605,
+   "n": 128
+  },
+  "mammal-presence": {
+   "explained_var": 0.8285710414158973,
+   "snr_db": 6.068872451782227,
+   "active": 0.018447015278165762,
+   "n": 128
+  },
+  "insect-presence": {
+   "explained_var": 0.7953389262859496,
+   "snr_db": 5.411503791809082,
+   "active": 0.018587121615860156,
+   "n": 128
+  }
+ },
+ "bcsc_k64_ms8-64_median_40h_b300_seed1": {
+  "crow-4way": {
+   "explained_var": 0.9296270925848293,
+   "snr_db": 10.827445030212402,
+   "active": 0.022173820809925093,
+   "n": 128
+  },
+  "giant-otter-4way": {
+   "explained_var": 0.8503731604335254,
+   "snr_db": 7.90784215927124,
+   "active": 0.026564162486700106,
+   "n": 68
+  },
+  "zebra-4way": {
+   "explained_var": 0.580957871511488,
+   "snr_db": 3.6015405654907227,
+   "active": 0.026171875,
+   "n": 4
+  },
+  "unseen-species-4way": {
+   "explained_var": 0.8290630029518699,
+   "snr_db": 5.386744499206543,
+   "active": 0.016821270879880838,
+   "n": 128
+  },
+  "gibbon-fewshot-detection-balanced": {
+   "explained_var": 0.4713979339528037,
+   "snr_db": 2.4545159339904785,
+   "active": 0.015025292170470028,
+   "n": 128
+  },
+  "dcase-fewshot-detection-balanced": {
+   "explained_var": 0.7697033782784876,
+   "snr_db": 3.4293766021728516,
+   "active": 0.014130186891841317,
+   "n": 128
+  },
+  "mammal-presence": {
+   "explained_var": 0.8271350771759007,
+   "snr_db": 6.036346435546875,
+   "active": 0.017958156950383566,
+   "n": 128
+  },
+  "insect-presence": {
+   "explained_var": 0.7940424724290611,
+   "snr_db": 5.378694534301758,
+   "active": 0.01802087774461735,
+   "n": 128
+  }
+ },
+ "bcsc_k64_ms8-64_median_40h_b300_seed2": {
+  "crow-4way": {
+   "explained_var": 0.9295208880631292,
+   "snr_db": 10.820697784423828,
+   "active": 0.02176646257607678,
+   "n": 128
+  },
+  "giant-otter-4way": {
+   "explained_var": 0.8506897200967547,
+   "snr_db": 7.909646511077881,
+   "active": 0.026286289709682324,
+   "n": 68
+  },
+  "zebra-4way": {
+   "explained_var": 0.5837491948180686,
+   "snr_db": 3.6670358180999756,
+   "active": 0.026236979166666667,
+   "n": 4
+  },
+  "unseen-species-4way": {
+   "explained_var": 0.8293819733720632,
+   "snr_db": 5.394164085388184,
+   "active": 0.01666699914884562,
+   "n": 128
+  },
+  "gibbon-fewshot-detection-balanced": {
+   "explained_var": 0.47440068998867035,
+   "snr_db": 2.4752957820892334,
+   "active": 0.015114100817438691,
+   "n": 128
+  },
+  "dcase-fewshot-detection-balanced": {
+   "explained_var": 0.7706845403280354,
+   "snr_db": 3.453217029571533,
+   "active": 0.014100948493637725,
+   "n": 128
+  },
+  "mammal-presence": {
+   "explained_var": 0.8260393094540832,
+   "snr_db": 6.014349460601807,
+   "active": 0.0175821120828588,
+   "n": 128
+  },
+  "insect-presence": {
+   "explained_var": 0.7933726292388051,
+   "snr_db": 5.363910675048828,
+   "active": 0.017781722980174802,
+   "n": 128
+  }
+ },
+ "bcsc_k64_l32_median_v2": {
+  "crow-4way": {
+   "explained_var": 0.9376628328589136,
+   "snr_db": 11.275870323181152,
+   "active": 0.03068801591981132,
+   "n": 128
+  },
+  "giant-otter-4way": {
+   "explained_var": 0.8572375866267424,
+   "snr_db": 8.017045021057129,
+   "active": 0.03530721325469502,
+   "n": 68
+  },
+  "zebra-4way": {
+   "explained_var": 0.5696502218083584,
+   "snr_db": 3.4381747245788574,
+   "active": 0.028017241379310345,
+   "n": 4
+  },
+  "unseen-species-4way": {
+   "explained_var": 0.8395186552024858,
+   "snr_db": 5.5828399658203125,
+   "active": 0.021397080061618775,
+   "n": 128
+  },
+  "gibbon-fewshot-detection-balanced": {
+   "explained_var": 0.49791184473550376,
+   "snr_db": 2.6327667236328125,
+   "active": 0.01844030928938356,
+   "n": 128
+  },
+  "dcase-fewshot-detection-balanced": {
+   "explained_var": 0.7777804922727861,
+   "snr_db": 3.5136210918426514,
+   "active": 0.01745901396780303,
+   "n": 128
+  },
+  "mammal-presence": {
+   "explained_var": 0.8387429436256378,
+   "snr_db": 6.257572174072266,
+   "active": 0.022684795056286598,
+   "n": 128
+  },
+  "insect-presence": {
+   "explained_var": 0.8057026191951292,
+   "snr_db": 5.564663887023926,
+   "active": 0.022399941591289062,
+   "n": 128
+  }
+ },
+ "bcsc_k64_l32_median_8h_seed1": {
+  "crow-4way": {
+   "explained_var": 0.9359303965282638,
+   "snr_db": 11.161025047302246,
+   "active": 0.029312536851415095,
+   "n": 128
+  },
+  "giant-otter-4way": {
+   "explained_var": 0.8548677673870083,
+   "snr_db": 7.949094772338867,
+   "active": 0.034038879404004345,
+   "n": 68
+  },
+  "zebra-4way": {
+   "explained_var": 0.5596905610728744,
+   "snr_db": 3.346989154815674,
+   "active": 0.027276400862068964,
+   "n": 4
+  },
+  "unseen-species-4way": {
+   "explained_var": 0.8375284630229664,
+   "snr_db": 5.531181335449219,
+   "active": 0.020510842123280346,
+   "n": 128
+  },
+  "gibbon-fewshot-detection-balanced": {
+   "explained_var": 0.48335470229109767,
+   "snr_db": 2.520142078399658,
+   "active": 0.017093857020547946,
+   "n": 128
+  },
+  "dcase-fewshot-detection-balanced": {
+   "explained_var": 0.7752385948097082,
+   "snr_db": 3.4681434631347656,
+   "active": 0.016485410748106062,
+   "n": 128
+  },
+  "mammal-presence": {
+   "explained_var": 0.8373914088886163,
+   "snr_db": 6.219864845275879,
+   "active": 0.021852920204835678,
+   "n": 128
+  },
+  "insect-presence": {
+   "explained_var": 0.8047914369359014,
+   "snr_db": 5.536831855773926,
+   "active": 0.021699974814592533,
+   "n": 128
+  }
+ },
+ "bcsc_k64_l32_median_s2": {
+  "crow-4way": {
+   "explained_var": 0.9375811320974392,
+   "snr_db": 11.27186393737793,
+   "active": 0.02994453862028302,
+   "n": 128
+  },
+  "giant-otter-4way": {
+   "explained_var": 0.8564713137655103,
+   "snr_db": 7.993104934692383,
+   "active": 0.03464515753530964,
+   "n": 68
+  },
+  "zebra-4way": {
+   "explained_var": 0.5742310804428508,
+   "snr_db": 3.4687376022338867,
+   "active": 0.02889278017241379,
+   "n": 4
+  },
+  "unseen-species-4way": {
+   "explained_var": 0.8396537000396064,
+   "snr_db": 5.587836265563965,
+   "active": 0.020825755792806863,
+   "n": 128
+  },
+  "gibbon-fewshot-detection-balanced": {
+   "explained_var": 0.49030663256523144,
+   "snr_db": 2.5753049850463867,
+   "active": 0.017618592144691782,
+   "n": 128
+  },
+  "dcase-fewshot-detection-balanced": {
+   "explained_var": 0.7773617004169706,
+   "snr_db": 3.5057992935180664,
+   "active": 0.01707430752840909,
+   "n": 128
+  },
+  "mammal-presence": {
+   "explained_var": 0.8394386311510306,
+   "snr_db": 6.275075912475586,
+   "active": 0.022050085348199047,
+   "n": 128
+  },
+  "insect-presence": {
+   "explained_var": 0.806343366247571,
+   "snr_db": 5.582459449768066,
+   "active": 0.02177332061559566,
+   "n": 128
+  }
+ },
+ "bcsc_k64_l32_median_40h_b300": {
+  "crow-4way": {
+   "explained_var": 0.9388897636952087,
+   "snr_db": 11.343753814697266,
+   "active": 0.029781010465801887,
+   "n": 128
+  },
+  "giant-otter-4way": {
+   "explained_var": 0.8609839597333968,
+   "snr_db": 8.12863826751709,
+   "active": 0.034412346732888406,
+   "n": 68
+  },
+  "zebra-4way": {
+   "explained_var": 0.5661432633864123,
+   "snr_db": 3.423882484436035,
+   "active": 0.02693965517241379,
+   "n": 4
+  },
+  "unseen-species-4way": {
+   "explained_var": 0.8389272994981838,
+   "snr_db": 5.576069355010986,
+   "active": 0.02055396724362952,
+   "n": 128
+  },
+  "gibbon-fewshot-detection-balanced": {
+   "explained_var": 0.49653082958186345,
+   "snr_db": 2.6279773712158203,
+   "active": 0.017657387093321916,
+   "n": 128
+  },
+  "dcase-fewshot-detection-balanced": {
+   "explained_var": 0.7798145543824535,
+   "snr_db": 3.545229911804199,
+   "active": 0.01686937736742424,
+   "n": 128
+  },
+  "mammal-presence": {
+   "explained_var": 0.8379545920233209,
+   "snr_db": 6.246654510498047,
+   "active": 0.021729354378686717,
+   "n": 128
+  },
+  "insect-presence": {
+   "explained_var": 0.8049554375660201,
+   "snr_db": 5.554984092712402,
+   "active": 0.021514768294251297,
+   "n": 128
+  }
+ },
+ "bcsc_k64_l32_median_40h_b300_seed1": {
+  "crow-4way": {
+   "explained_var": 0.9401459479390502,
+   "snr_db": 11.431550979614258,
+   "active": 0.030561799823113207,
+   "n": 128
+  },
+  "giant-otter-4way": {
+   "explained_var": 0.8628154496348694,
+   "snr_db": 8.183688163757324,
+   "active": 0.0351107791401521,
+   "n": 68
+  },
+  "zebra-4way": {
+   "explained_var": 0.5907937000137298,
+   "snr_db": 3.640056610107422,
+   "active": 0.027680495689655173,
+   "n": 4
+  },
+  "unseen-species-4way": {
+   "explained_var": 0.8433301065455516,
+   "snr_db": 5.676640033721924,
+   "active": 0.021614042876398724,
+   "n": 128
+  },
+  "gibbon-fewshot-detection-balanced": {
+   "explained_var": 0.5064247559146321,
+   "snr_db": 2.7038514614105225,
+   "active": 0.01871421500428082,
+   "n": 128
+  },
+  "dcase-fewshot-detection-balanced": {
+   "explained_var": 0.7821150958781651,
+   "snr_db": 3.5882318019866943,
+   "active": 0.01770685369318182,
+   "n": 128
+  },
+  "mammal-presence": {
+   "explained_var": 0.8422002445701956,
+   "snr_db": 6.348350524902344,
+   "active": 0.02283975875629308,
+   "n": 128
+  },
+  "insect-presence": {
+   "explained_var": 0.8093424225307503,
+   "snr_db": 5.639542102813721,
+   "active": 0.02258615284863034,
+   "n": 128
+  }
+ },
+ "bcsc_k64_l32_median_40h_b300_seed2": {
+  "crow-4way": {
+   "explained_var": 0.9405121280497012,
+   "snr_db": 11.445919036865234,
+   "active": 0.031295603626179246,
+   "n": 128
+  },
+  "giant-otter-4way": {
+   "explained_var": 0.8638908018998831,
+   "snr_db": 8.211250305175781,
+   "active": 0.03536541595530033,
+   "n": 68
+  },
+  "zebra-4way": {
+   "explained_var": 0.5912821018136013,
+   "snr_db": 3.636470317840576,
+   "active": 0.030105064655172414,
+   "n": 4
+  },
+  "unseen-species-4way": {
+   "explained_var": 0.8427097840030203,
+   "snr_db": 5.663305759429932,
+   "active": 0.021688258199790325,
+   "n": 128
+  },
+  "gibbon-fewshot-detection-balanced": {
+   "explained_var": 0.5042923559687289,
+   "snr_db": 2.681752920150757,
+   "active": 0.01854699539811644,
+   "n": 128
+  },
+  "dcase-fewshot-detection-balanced": {
+   "explained_var": 0.7827522828872016,
+   "snr_db": 3.59401798248291,
+   "active": 0.017778616240530305,
+   "n": 128
+  },
+  "mammal-presence": {
+   "explained_var": 0.8410538421134466,
+   "snr_db": 6.315827369689941,
+   "active": 0.022768522719906658,
+   "n": 128
+  },
+  "insect-presence": {
+   "explained_var": 0.8083976011237487,
+   "snr_db": 5.619211196899414,
+   "active": 0.022479985638959147,
+   "n": 128
+  }
+ },
+ "bcsc_k64_l32_median_s1": {
+  "crow-4way": {
+   "explained_var": 0.9356204108453018,
+   "snr_db": 11.147895812988281,
+   "active": 0.028911317069575473,
+   "n": 128
+  },
+  "giant-otter-4way": {
+   "explained_var": 0.8543366331452524,
+   "snr_db": 7.94634485244751,
+   "active": 0.03342532593512339,
+   "n": 68
+  },
+  "zebra-4way": {
+   "explained_var": 0.5543211378430993,
+   "snr_db": 3.3054769039154053,
+   "active": 0.028151939655172414,
+   "n": 4
+  },
+  "unseen-species-4way": {
+   "explained_var": 0.8364797324464668,
+   "snr_db": 5.503689289093018,
+   "active": 0.020090622927319796,
+   "n": 128
+  },
+  "gibbon-fewshot-detection-balanced": {
+   "explained_var": 0.47985438728731633,
+   "snr_db": 2.4950690269470215,
+   "active": 0.01665105950342466,
+   "n": 128
+  },
+  "dcase-fewshot-detection-balanced": {
+   "explained_var": 0.7742082183920651,
+   "snr_db": 3.447810173034668,
+   "active": 0.016245709043560607,
+   "n": 128
+  },
+  "mammal-presence": {
+   "explained_var": 0.8361172604861485,
+   "snr_db": 6.193637847900391,
+   "active": 0.021380939262332276,
+   "n": 128
+  },
+  "insect-presence": {
+   "explained_var": 0.8036127012515722,
+   "snr_db": 5.515726089477539,
+   "active": 0.021313820894242722,
+   "n": 128
+  }
+ }
+}
