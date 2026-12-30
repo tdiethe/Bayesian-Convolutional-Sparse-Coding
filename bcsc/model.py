@@ -414,8 +414,9 @@ class BayesianCSC:
         D = np.stack(atoms).astype(np.float32)
         self.D = D / np.sqrt((D**2).sum(axis=(1, 2), keepdims=True))
         # slab: amplitude ~ norm of a typical high-energy patch; inclusion rate ~ one atom per K L_k frames
-        amp2 = np.array([(a**2).sum() for a in atoms])
-        amp2 = np.array([np.median(amp2[self.Lk == l]) for l in self.Lk])  # per length class
+        # float64: the patches are float32, and a float32 qb would put E[log alpha] in single precision
+        amp2 = np.array([(a**2).sum() for a in atoms], dtype=np.float64)
+        amp2 = np.array([np.median(amp2[self.Lk == l]) for l in self.Lk], dtype=np.float64)  # per length class
         self.qa, self.qb = np.ones(self.K), amp2
         self.qe, self.qf = np.ones(self.K), (self.K * self.Lk).astype(np.float64)
 

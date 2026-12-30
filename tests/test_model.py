@@ -198,6 +198,20 @@ def test_mixed_length_dictionary_learning_recovers_atoms():
     assert (match > 0.95).sum() >= 3 and match.min() > 0.8, match
 
 
+def test_training_is_reproducible_and_hyperparameters_are_float64():
+    # float32 data must not leave float32 slab hyperparameters: E[log alpha] would then be computed in
+    # single precision and online VB-EM amplifies the round-off into a different dictionary.
+    signals, _ = make_data(n=20, seed=3)  # float32
+    for lens in (10, [6, 6, 12, 12]):
+        m = BayesianCSC(4, lens, seed=5)
+        m.init_dictionary(signals)
+        for name in ("qa", "qb", "qe", "qf"):
+            assert np.asarray(getattr(m, name)).dtype == np.float64, name
+        fits = [BayesianCSC(4, lens, seed=5).fit(signals, crop=120, batch_size=8, n_batches=6, verbose=False)
+                for _ in range(2)]
+        assert np.array_equal(fits[0].D, fits[1].D)
+
+
 # ------------------------------------------------------------------ second layer (learned pooling)
 def test_layer2_input_and_roundtrip(tmp_path):
     from bcsc.hierarchy import layer2_input, load_layer2, save_layer2
