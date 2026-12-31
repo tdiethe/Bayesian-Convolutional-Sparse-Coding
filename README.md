@@ -10,30 +10,32 @@ On 4 CPU cores the trained model encodes audio at **~119× real time** (18.7 h o
 
 An unsupervised 64-atom dictionary, trained on 8–40 h of unlabelled audio and encoding at 80–120× real time on
 4 CPU cores, gives features that match or beat current **zero-shot** audio-language models (ALMs) on 4 of the 5
-BEANS-Next Tier 4 tasks. It also comes close to an ALM **fine-tuned** for those tasks on two of them. Published
-numbers are from the BEANS-Next paper ([arXiv 2610.10663](https://arxiv.org/abs/2610.10663), Tables 4 and 6); details and
-caveats are in "Comparison with published results".
+BEANS-Next Tier 4 tasks. Against an ALM **fine-tuned** for those tasks, it is level on unseen-species matching and close on
+DCASE detection. Published numbers are from the BEANS-Next paper ([arXiv 2610.10663](https://arxiv.org/abs/2610.10663),
+Tables 4 and 6); details and caveats are in "Comparison with published results".
 
 | Task (metric) | Best zero-shot ALM | NatureLM-audio, fine-tuned | Ours (label use) |
 |---|---:|---:|---:|
-| Unseen-species 4-way (accuracy) | 0.480 (Qwen3-Omni) | **0.650** | 0.610 (none) |
+| Unseen-species 4-way (accuracy) | 0.480 (Qwen3-Omni) | 0.650 | **0.668 ± 0.012** (none) |
 | Giant-otter 4-way (accuracy) | 0.535 (Qwen3-Omni) | **0.645** | 0.545 (none) |
-| Crow 4-way (accuracy) | 0.620 (Qwen3-Omni) | **0.715** | 0.555 (none) |
+| Crow 4-way (accuracy) | 0.620 (Qwen3-Omni) | **0.715** | 0.598 ± 0.010 (none) |
 | DCASE few-shot detection (macro-F1) | 0.327 (Qwen3-Omni) | **0.452** | 0.437 ± 0.016 (CV threshold) |
 | Gibbon few-shot detection (macro-F1) | 0.176 (NatureLM-audio v1.1) | 0.243 | **0.326** log-mel, 0.320 BCSC (none) |
 | Mammal presence (accuracy, %) | 67.1 (AF-Next) | **87.9** | 77.2 ± 1.0 (CV probe) |
 | Insect presence (accuracy, %) | 75.5 (AF-Next) | **93.4** | 81.8 ± 1.3 (CV probe) |
 
-Each row of "ours" is the best of our configurations, so read it as an upper envelope. 4-way matching is label-free,
-like the ALMs. Detection and presence fit a threshold or a linear probe on the task's own labels by 5-fold CV, so
+The unseen-species and crow rows are one configuration, chosen on a separate dev set. Each other row of "ours" is the best
+of our configurations, so read those as an upper envelope. 4-way matching is label-free, like the ALMs. Detection and presence fit a threshold or a linear probe on the task's own labels by 5-fold CV, so
 those rows are not like-for-like with zero-shot models. The gibbon score comes from a detector that contrasts the
 query with the prompt's background clips and works as well on plain log-mel. Its "answer all references" rule is
-tailored to how that task is built. With n = 200 per task, the standard error of an accuracy near 0.5 is ±0.035.
+tailored to how that task is built. With n = 200 per task, the standard error of an accuracy near 0.5 is ±0.035, so the
+lead on unseen species is within noise. The spread is over 3 dictionary seeds.
 
 **What helped, measured against the K = 64, L = 32, 8.3 h dictionary, mean over 3 seeds unless noted:**
 
 | Change | Effect |
 |---|---|
+| **Matching in a learned space**: label-free same-source model, band correlations, loudest crops (vs cosine on code + log-mel) | +0.105 [+0.058, +0.153] on unseen species and crow; +0.153 [+0.131, +0.177] on a new 785-recording dev set |
 | Greedy windowed CAVI E-step (vs sequential CAVI) | >10× faster to the same ELBO, sparser and better optimum |
 | Unrectified (median-subtracted) front end | Modest, consistent gain over the rectified one |
 | Re-seeding dead atoms with typical usage statistics | No dead atoms at K = 64 or 128 (was 28 / 128) |
@@ -51,10 +53,13 @@ lengths but lower insect AUC), and, for gibbon, reference-conditioned dictionari
 call-type separation.
 
 **Lessons.** Seed-to-seed spread (about ±0.02–0.03) is as large as most effects, so every comparison above
-averages 3 dictionary seeds. Training is deterministic for a given code version. The first detection results used a per-example
-set-F1, which made detection look unsolved. Under the benchmark's label-wise macro-F1, DCASE detection works. The
-default model remains `models/bcsc_k64_l32_median_v2.npz` (K = 64, L = 32, 8.3 h). The best combined configuration
-is K = 64 mixed-length atoms on 39.6 h plus log-mel statistics.
+averages 3 dictionary seeds. The 4-way tasks are too small to choose between methods. The species dev set
+(`results/devset_species.csv`) resolves differences of about 0.015 and shares no recording with an evaluated task. How
+features are compared mattered more than any change to the dictionary. Training is deterministic for a given code
+version. The first detection results used a per-example set-F1, which made detection look unsolved. Under the
+benchmark's label-wise macro-F1, DCASE detection works. The default model remains `models/bcsc_k64_l32_median_v2.npz` (K = 64, L = 32,
+8.3 h), with the matcher `models/same_source_k64_l32_median_v2.npz`. The larger, mixed-length and 39.6 h
+dictionaries have not been tried in the learned space yet.
 
 ## Model
 
@@ -744,6 +749,11 @@ and the CV thresholds by less; see "Gibbon detection".)
 | BCSC L=32, 8.3 h | 0.485 | 0.485 | 0.560 |
 | BCSC K=128 L=32, 39.6 h (3 seeds) | 0.555 ± 0.033 | 0.510 ± 0.013 | 0.562 ± 0.008 |
 | BCSC multi-scale + log-mel, 8.3 h | 0.485 | 0.545 | 0.610 |
+| BCSC L=32, 8.3 h + log-mel + band correlations, learned space (3 seeds) | 0.598 ± 0.010 | 0.520 ± 0.017 | **0.668 ± 0.012** |
+
+In the learned space (see "Matching in a learned space"), label-free matching is level with the fine-tuned
+NatureLM-audio T4 on unseen species (0.668 vs 0.650, within noise) and close to the best zero-shot ALM on crow (0.598 vs
+0.620). Otter clips are too short for it, so that row keeps cosine matching.
 
 Label-free cosine matching beats every zero-shot ALM on unseen species, ties Qwen3-Omni on giant otter (0.545 vs
 0.535 with log-mel; 0.485 alone), and trails Qwen3-Omni on crow. The crow task matches expert call-type descriptions, where a general audio-language model has an edge.
@@ -772,8 +782,8 @@ A linear probe on a few hundred labelled clips beats the best zero-shot ALM by 7
 supervised NatureLM-audio T2, which was trained on a large labelled corpus.
 
 **Summary.** An unsupervised dictionary of 64 atoms, trained on 8–40 h of audio and encoding at ~100× real time on 4 CPU cores,
-matches or beats current zero-shot audio-language models on 4 of the 5 Tier 4 tasks (all except crow), and comes
-close to a model fine-tuned for those tasks on dcase detection and unseen-species matching. On gibbon detection,
+matches or beats current zero-shot audio-language models on 4 of the 5 Tier 4 tasks (all except crow). It is level
+with a model fine-tuned for those tasks on unseen-species matching and close to it on dcase detection. On gibbon detection,
 a label-free contrast-with-background detector scores 0.32–0.33, the best result we know of on that task.
 It beats the fine-tuned NatureLM-audio T4 (0.243) and the trivial "all references" answer (0.227; bootstrap gain
 +0.099, 95% interval 0.071–0.132). That gain does not need the sparse code: log-mel contrast does as well as the
@@ -1203,6 +1213,84 @@ coverage of rare sounds, at a net cost on these tasks. The main table keeps the 
 `results/beans_next_k64_l32_t{8,8_s1,8_s2,3}.json` and `results/heldout_fit_t.json`, with matching `results/eval_*.log`,
 `models/train_k64_l32_t*.log` and models.
 
+### Matching in a learned space
+
+Matching asks whether two clips have the same source. Cosine similarity gives every feature the same weight, including
+features that repeat each other and features that change from second to second within one recording. `bcsc/compare.py`
+instead models the features of a 3 s crop as *mean + source + crop noise*: two Gaussians whose covariances have a
+closed form given crops grouped by recording (the two-covariance or PLDA model of speaker verification). **No labels
+are used**, only 2,794 unlabelled recordings. In the model's coordinates every direction is scaled to unit variance and
+weighted by its *same-source correlation*, the share of its variance that comes from the source. A clip is the average of
+its loudest 3 s crops (at most 10), and clips are compared by cosine. Fitting takes 14 s without a dictionary, and 6 min
+with one, nearly all of it encoding.
+
+The log-mel features also gain a new block, **band correlations** (`bcsc.features.band_correlations`): the correlations between
+16 broad frequency bands at the same moment and 40 and 160 ms apart, 648 numbers. They describe how the parts of
+a call move together, which per-band means, deviations and maxima cannot.
+
+**A dev set that can resolve differences.** The 4-way tasks have 40–200 examples each, too few to choose between
+methods, and choosing on them would fit the test set. `results/devset_species.csv` lists 785 recordings of 288 species
+(birds, amphibians, insects; median 21 s) from BEANS-Next tasks we do not evaluate, sharing no recording with an
+evaluated task or with the matcher's training recordings. Every recording is a query, and its *expected* 4-way
+accuracy over all possible confusers has a closed form, so no trials are sampled. Confusers are other species of the
+same class or, harder, of the same genus. Chance is 0.25. Brackets are 95% bootstrap intervals over species, and rows
+with the code average 3 dictionary seeds (`v2`, `s1`, `s2`).
+
+The previous recipe is code + log-mel statistics under plain cosine, pooled over the whole clip (0.507).
+
+| Features | Cosine, whole clip | Cosine | Whitened | **Same-source** | vs previous recipe | Same-source, same-genus confusers |
+|---|---:|---:|---:|---:|---:|---:|
+| Log-mel statistics | 0.468 | 0.488 | 0.556 | 0.568 | +0.062 [+0.039, +0.085] | 0.449 |
+| Sparse code | 0.499 | 0.509 | 0.587 | 0.600 | +0.093 [+0.072, +0.116] | 0.452 |
+| Code + log-mel statistics | 0.507 | 0.519 | 0.606 | 0.625 | +0.119 [+0.096, +0.142] | 0.476 |
+| Log-mel statistics + band correlations | 0.456 | 0.481 | 0.641 | 0.647 | +0.141 [+0.117, +0.166] | 0.493 |
+| **All three** | 0.479 | 0.503 | 0.647 | **0.660** | **+0.153 [+0.131, +0.177]** | 0.493 |
+
+The first column averages up to 10 evenly spaced crops as a stand-in for whole-clip pooling (0.468 against 0.470 for the
+log-mel statistics). The others use the loudest crops. "Whitened" divides out the covariance of the crop features and
+ignores which crops share a recording.
+
+* **The space matters more than the features.** With all three features on the same crops, the learned space gains +0.157
+  [+0.132, +0.185] over cosine. The band correlations are useless under cosine (−0.007 [−0.029, +0.017]), because 648
+  correlated features drown the rest. In the learned space they add +0.079 [+0.058, +0.100] to the log-mel statistics.
+* **The sparse code adds a little to the best log-mel features:** +0.012 [+0.002, +0.024] against same-class confusers, but
+  nothing against same-genus confusers (+0.000 [−0.011, +0.012]). On its own it beats the log-mel statistics by
+  +0.032 [+0.008, +0.057]. Without a dictionary at all, the recipe reaches 0.647.
+* **Most of the gain is decorrelation.** On whole recordings, knowing which crops share a recording adds only +0.012
+  [+0.001, +0.023] to whitening. On recordings cut to their loudest 1–6 s it adds 0.047–0.051, and every interval
+  excludes zero (first seed).
+* **It is not just recognising the microphone.** Counting only partners from another recording session, the gain is
+  +0.166 [+0.139, +0.193], as large as overall.
+* **It needs about 1 s of audio.** On recordings cut to 1 s the gain is +0.032 [+0.007, +0.056]. At 0.6 s there is none
+  (−0.022 [−0.047, +0.003]), and 0.3 s, shorter than an atom, is much worse (−0.108). `evaluate.py --same-source`
+  therefore keeps the previous recipe for tasks whose median clip is shorter than 1 s (giant otter 0.64 s, zebra 0.26 s).
+
+**On the benchmark** (accuracy, mean of 3 dictionary seeds, paired bootstrap over examples):
+
+| Task | n | Log-mel statistics, cosine | Previous recipe | Log-mel + band correlations, same-source | **All three, same-source** | vs previous recipe |
+|---|---:|---:|---:|---:|---:|---:|
+| Unseen species | 200 | 0.530 | 0.573 | 0.640 | **0.668 ± 0.012** | +0.095 [+0.032, +0.160] |
+| Crow | 200 | 0.435 | 0.483 | 0.560 | **0.598 ± 0.010** | +0.115 [+0.043, +0.188] |
+| Both | 400 | 0.482 | 0.528 | 0.600 | **0.633** | +0.105 [+0.058, +0.153] |
+
+Here the code adds +0.033 [+0.011, +0.057] to the best log-mel features. Giant otter (0.520) and zebra (0.542) keep the
+previous recipe. No setting was chosen on these tasks, but this was not the first look at them. Two early prototypes and
+an earlier version without a dictionary (evenly spaced crops, more weight on the most stable directions; unseen species
+0.585, crow 0.570) were also run. Results: `results/beans_next_same_source_*.json`, with per-example outcomes.
+
+**Chosen on the dev set:** averaging the loudest crops instead of evenly spaced ones (+0.018 [+0.006, +0.031] for the
+log-mel features), larger floors inside the logs of the pooled code features (+0.020 [+0.013, +0.027] for the code alone),
+and the weights. Weighting a direction by its same-source correlation ρ beats the Bayes factor's own weights ρ/(1 − ρ²) by
++0.025 [+0.017, +0.033] with all three features: the latter favour the few directions that hardly change within a
+recording, which identify the recording rather than the species. Shrinkage between 0.05 and 0.3 and 4 or 8 fitting crops
+per recording change little. Because of these choices the dev scores are slightly optimistic.
+
+**Tried and dropped** (first dictionary seed): correlations between individual atoms (−0.033 [−0.050, −0.016]: 2,080 pairs
+that rarely co-occur), and the statistics of the model's denoised reconstruction instead of the log-mel's (−0.006
+[−0.012, +0.001]). Measured on an earlier version of the recipe: pooling positive and negative activations separately
+(−0.004), matching over small pitch shifts (no change), an exact multi-crop Bayes factor instead of averaged embeddings
+(−0.031), and whitening the log-mel noise before coding (−0.011 [−0.022, −0.000]).
+
 ## Usage
 
 ```python
@@ -1213,6 +1301,19 @@ y, sr = load_audio("clip.wav")
 S = remove_background(LogMel()(y, sr))    # (64, frames) log-mel, per-band median removed
 model = BayesianCSC.load("models/bcsc_k64_l32_median_v2.npz")
 post = model.infer([S])                   # Posterior: mu=E[z], s=Var[z], pip=γ, beta=E[β]
+```
+
+Comparing recordings in the learned space (see "Matching in a learned space"), with the background-subtracted
+spectrograms of three recordings `S1`, `S2`, `S3`:
+
+```python
+from bcsc.compare import SameSource
+from benchmarks.beans_next.matching import CLIP_CROPS, crop_features, loudest_crops
+
+space = SameSource.load("models/same_source_k64_l32_median_v2.npz")      # fitted for the dictionary above
+F, clip = crop_features([S1, S2, S3], model, CLIP_CROPS, pick=loudest_crops)
+E = space.clip_embeddings(F, clip)                                       # one unit-norm row per recording
+similarity = E @ E.T
 ```
 
 Training a dictionary: `BayesianCSC(n_atoms, atom_len).fit(list_of_spectrograms)`. `atom_len` may be a list of
@@ -1387,6 +1488,38 @@ for s in 0 1 2; do
 done
 ```
 
+Matching in a learned space: fetch the dev set and the unlabelled recordings, fit the matcher (14 s without a dictionary,
+about 6 min with one), then score it on the dev set (about 5 min per dictionary) and on the 4-way tasks:
+
+```bash
+PYTHONPATH=. python -m benchmarks.beans_next.devset --fetch
+PYTHONPATH=. python -m benchmarks.beans_next.data --from-list results/same_source_clips.txt --exclude-tasks $EVAL
+PYTHONPATH=. python -m benchmarks.beans_next.matching --out models/same_source_logmel.npz
+PYTHONPATH=. python -m benchmarks.beans_next.devset --same-source models/same_source_logmel.npz --out results/devset/logmel.json
+for n in k64_l32_median_v2 k64_l32_median_s1 k64_l32_median_s2; do
+  PYTHONPATH=. python -m benchmarks.beans_next.matching --model models/bcsc_$n.npz --out models/same_source_$n.npz
+  PYTHONPATH=. python -m benchmarks.beans_next.devset --model models/bcsc_$n.npz --same-source models/same_source_$n.npz --out results/devset/$n.json
+  PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --tasks crow-4way unseen-species-4way giant-otter-4way zebra-4way --methods logmel+corr both+corr --model models/bcsc_$n.npz --same-source models/same_source_$n.npz --out results/beans_next_same_source_$n.json
+done
+for t in 0.3 0.6 1 2 3 6; do
+  PYTHONPATH=. python -m benchmarks.beans_next.devset --model models/bcsc_k64_l32_median_v2.npz --same-source models/same_source_k64_l32_median_v2.npz --seconds $t --out results/devset/k64_l32_median_v2_${t}s.json
+done
+```
+
+Training the dictionary to tell sources apart, with its controls (about 1.5 h in all; `network` needs PyTorch):
+
+```bash
+P="python -m benchmarks.beans_next.train_same_source"; export PYTHONPATH=.
+$P train --steps 500 --lr 0.015 --out models/bcsc_k64_l32_same_source.npz
+$P score models/bcsc_k64_l32_median_v2.npz models/bcsc_k64_l32_same_source.npz --out results/same_source_training/trained.json
+$P train --random-init --mix 0 --lr 0.03 --steps 240 --out noise.npz       # also writes noise_init.npz
+$P train --random-init --mix 0 --lr 0 --steps 100 --out noise_priors.npz   # only the priors move
+$P score noise_init.npz noise_priors.npz noise.npz --out results/same_source_training/positive_control.json
+$P average --batches 200 --out gradient.npz
+$P step --gradient gradient.npz --out results/same_source_training/step.json
+$P network --out results/same_source_training/network.json
+```
+
 Temporal pooling sweep:
 
 ```bash
@@ -1407,10 +1540,14 @@ bcsc/model.py        BayesianCSC: priors, Gaussian / Student-t noise, E-steps (g
 bcsc/_kernels.py     numba kernels: windowed greedy CAVI and the sequential CAVI reference
 bcsc/frontend.py     waveform -> log-mel; background removal (median / median_rect / pcen / none)
 bcsc/features.py     chunked batch encoding, global and temporal posterior pooling, log-mel baseline features
+bcsc/compare.py      comparing clips in a space learned from unlabelled crops: same-source model, whitening
+bcsc/implicit.py     gradient of a loss on the posterior with respect to the atoms, through the E-step's fixed point
 bcsc/hierarchy.py    second CSC layer on the layer-1 code (learned pooling): input map, save/load
 benchmarks/          BEANS-Next download/featurisation, training, evaluation, held-out fit, presence-probe check and
                      nested-CV presence table, efficiency benchmark
-                     (contrast_detection.py: gibbon/dcase detection against the prompt's background clips)
+                     (contrast_detection.py: gibbon/dcase detection against the prompt's background clips;
+                     devset.py: species-matching dev set; matching.py: crop features and the same-source matcher;
+                     train_same_source.py: training the atoms on same-source pairs, with controls)
 tests/               operator/adjoint checks, ELBO monotonicity, noise & sparsity recovery, atom recovery
                      (single and mixed atom lengths)
 models/, results/    trained dictionaries (unrectified and rectified front ends), training logs, evaluation outputs
