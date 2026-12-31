@@ -13,8 +13,9 @@ Metric: *expected 4-way accuracy*.  Every recording is a query.  With s the simi
 p against 3 confusers drawn at random from the pool wins with probability C(n, 3) / C(N, 3), where n of the N
 confusers have s(q, c) < s(q, p).  Averaging this closed form over positives replaces sampled trials, so the only
 sampling noise left is the choice of species.  Confuser pools: other species of the same taxonomic ``class``
-(default) or of the same ``genus`` (harder).  Intervals are percentile bootstraps over species, and differences
-between methods are paired.
+(default) or of the same ``genus`` (harder).  ``session`` keeps the class confusers but only counts partners recorded in
+another session, so that a shared microphone or background cannot help.  Intervals are percentile bootstraps
+over species, and differences between methods are paired.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -31,17 +33,21 @@ DEVSET = Path("results/devset_species.csv")
 
 
 # ---------------------------------------------------------------------------------------------- scoring
-def expected_nway(S: np.ndarray, species: np.ndarray, pool: np.ndarray, n_way: int = 4) -> np.ndarray:
+def expected_nway(S: np.ndarray, species: np.ndarray, pool: np.ndarray, n_way: int = 4,
+                  partners: np.ndarray | None = None) -> np.ndarray:
     """Expected n-way matching accuracy of every row of the similarity matrix S as the query.
 
-    ``pool[i]`` is the confuser group of recording i (its taxonomic class or genus).  Queries without a
-    same-species recording or with fewer than n_way - 1 confusers get NaN.  Ties count half.
+    ``pool[i]`` is the confuser group of recording i (its taxonomic class or genus); ``partners[i, j]`` says
+    whether j may be the same-species partner of i (default: always).  Queries without a partner or with fewer
+    than n_way - 1 confusers get NaN.  Ties count half.
     """
     out, m = np.full(len(S), np.nan), n_way - 1
     for q in range(len(S)):
         same = species == species[q]
         neg = S[q][(pool == pool[q]) & ~same]
         same[q] = False
+        if partners is not None:
+            same &= partners[q]
         if not same.any() or len(neg) < m:
             continue
         pos = S[q][same][:, None]
@@ -71,6 +77,16 @@ def load(path: Path = DEVSET) -> dict[str, np.ndarray]:
     return d
 
 
+def other_session(recording: np.ndarray, gap: int = 10000) -> np.ndarray:
+    """Matrix: do two recordings come from different archives, or have archive numbers more than ``gap`` apart?
+
+    Recordings of one outing are uploaded together and get nearby numbers.
+    """
+    number = np.array([int(re.sub(r"\D", "", r) or 0) for r in recording])
+    archive = np.array([re.sub(r"\d", "", r) for r in recording])
+    return (archive[:, None] != archive) | (np.abs(number[:, None] - number) > gap)
+
+
 def check(d: dict) -> None:
     """Raise if a dev recording is used by an evaluated task."""
     from benchmarks.beans_next.data import _row_sources, load_metadata, source_ids
@@ -85,24 +101,37 @@ def check(d: dict) -> None:
 
 
 # ---------------------------------------------------------------------------------------------- command line
-def similarities(d: dict, model, comparer, n_crops: int) -> dict[str, np.ndarray]:
-    """Similarity matrices of plain cosine, whitened and same-source matching for each feature source."""
+def similarities(d: dict, model, comparer, n_crops: int, seconds: float | None = None) -> dict[str, np.ndarray]:
+    """Similarity matrices for each feature source: ``whole-clip cosine`` (what evaluate.py does without
+    ``--same-source``, here with evenly spaced crops standing in for the clip), then plain cosine, whitened and same-source
+    matching, all on the loudest crops.
+
+    ``seconds`` first cuts every recording to its loudest stretch of that length.
+    """
     from bcsc.features import Standardizer
     from benchmarks.beans_next.data import load_logmel
-    from benchmarks.beans_next.matching import FLOORS, SOURCES, columns, crop_features, select
+    from benchmarks.beans_next.matching import FLOORS, FPS, SOURCES, WIN, columns, crop_features, loudest_crops, select
 
-    # plain cosine keeps the default pooling of evaluate.py (floors 1e-3); the learned spaces use FLOORS
-    F0, F, clip = crop_features([load_logmel(p) for p in d["clip"]], model, n_crops, floors=((1e-3, 1e-3), FLOORS))
-    n = len(d["clip"])
-    mean = np.zeros((n, F.shape[1]))
-    np.add.at(mean, clip, F0)
-    mean /= np.bincount(clip)[:, None]
+    specs, n = [load_logmel(p) for p in d["clip"]], len(d["clip"])
+    if seconds:
+        specs = [loudest_crops(S, 1, int(round(seconds * FPS)), step=1)[0] for S in specs]
+    plain = (1e-3, 1e-3)  # the default pooling floors, as in evaluate.py; the learned spaces use FLOORS
+    F0, F, clip = crop_features(specs, model, n_crops, floors=(plain, FLOORS), pick=loudest_crops)
+    whole = (F0, clip) if max(S.shape[1] for S in specs) <= WIN else crop_features(specs, model, n_crops, floors=(plain,))
+
+    def cosine(F, clip, c):  # evaluate.py's cosine matching, on crop-averaged features
+        X = np.zeros((n, len(c)))
+        np.add.at(X, clip, F[:, c])
+        X /= np.bincount(clip)[:, None]
+        X = Standardizer().fit(X)(X)
+        X = X / np.linalg.norm(X, axis=1, keepdims=True)
+        return X @ X.T
+
     out = {}
     for src in SOURCES if model is not None else ("logmel", "logmel+corr"):
         c = columns(src, F.shape[1])
-        X = Standardizer().fit(mean[:, c])(mean[:, c])  # evaluate.py's cosine matching, on crop-averaged features
-        X = X / np.linalg.norm(X, axis=1, keepdims=True)
-        out[f"{src}, cosine"] = X @ X.T
+        out[f"{src}, whole-clip cosine"] = cosine(*whole, c)
+        out[f"{src}, cosine"] = cosine(F0, clip, c)
         if comparer is not None:
             m = select(comparer, src, F)
             for name, space in (("whitened", m.whitening()), ("same-source", m)):
@@ -117,6 +146,7 @@ def main() -> None:
     ap.add_argument("--model", type=Path, default=None, help="BCSC dictionary (omit for log-mel only)")
     ap.add_argument("--same-source", type=Path, default=None, help="comparison model from benchmarks.beans_next.matching")
     ap.add_argument("--crops", type=int, default=10, help="at most this many 3 s crops per recording")
+    ap.add_argument("--seconds", type=float, default=None, help="cut every recording to its loudest stretch of this length")
     ap.add_argument("--against", type=Path, default=None, help="earlier --out file: also print paired differences to it")
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args()
@@ -133,20 +163,22 @@ def main() -> None:
     model = BayesianCSC.load(args.model) if args.model else None
     comparer = SameSource.load(args.same_source) if args.same_source else None
     other = json.loads(args.against.read_text())["per_query"] if args.against else {}
-    res: dict = dict(model=str(args.model), same_source=str(args.same_source), crops=args.crops, table={}, per_query={})
-    acc = {}
-    for name, S in similarities(d, model, comparer, args.crops).items():
-        for pool in ("class", "genus"):
-            acc[name, pool] = a = expected_nway(S, d["species"], d[pool])
+    res: dict = dict(model=str(args.model), same_source=str(args.same_source), crops=args.crops, seconds=args.seconds,
+                     table={}, per_query={})
+    acc, partners = {}, {"session": other_session(d["recording"])}
+    for name, S in similarities(d, model, comparer, args.crops, args.seconds).items():
+        for pool in ("class", "genus", "session"):
+            acc[name, pool] = a = expected_nway(S, d["species"], d.get(pool, d["class"]), partners=partners.get(pool))
             res["table"][f"{name} / {pool}"] = bootstrap(a, d["species"])
             res["per_query"][f"{name} / {pool}"] = [None if np.isnan(v) else round(float(v), 5) for v in a]
-    base = "both, cosine" if model is not None else "logmel, cosine"
+    base = "both, whole-clip cosine" if model is not None else "logmel, whole-clip cosine"
     print(f"expected 4-way accuracy on {len(d['clip'])} recordings, 95% bootstrap interval over species; "
           f"difference to '{base}'")
+    label = {"class": "same-class confusers", "genus": "same-genus confusers", "session": "other-session partner"}
     for (name, pool), a in acc.items():
         m, lo, hi = bootstrap(a, d["species"])
         dm, dlo, dhi = bootstrap(a, d["species"], acc[base, pool])
-        line = f"  same-{pool} confusers  {name:25s} {m:.3f} [{lo:.3f}, {hi:.3f}]   {dm:+.3f} [{dlo:+.3f}, {dhi:+.3f}]"
+        line = f"  {label[pool]:21s}  {name:30s} {m:.3f} [{lo:.3f}, {hi:.3f}]   {dm:+.3f} [{dlo:+.3f}, {dhi:+.3f}]"
         if f"{name} / {pool}" in other:
             b = np.array([np.nan if v is None else v for v in other[f"{name} / {pool}"]], float)
             line += "   vs --against {:+.3f} [{:+.3f}, {:+.3f}]".format(*bootstrap(a, d["species"], b))

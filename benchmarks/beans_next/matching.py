@@ -6,8 +6,8 @@
 1. Cut 3 s crops from every recording of the unlabelled pretraining corpus and compute crop features: the pooled
    BCSC posterior, per-band log-mel statistics, and correlations between log-mel bands (see ``SOURCES``).
 2. Fit the two-covariance model of ``bcsc.compare`` on crops grouped by recording.
-3. A clip is the unit-norm mean embedding of its evenly spaced 3 s crops (a shorter clip is one crop); clips are
-   compared by cosine in that space.
+3. A clip is the unit-norm mean embedding of its loudest 3 s crops (a shorter clip is one crop); clips are compared by
+   cosine in that space.  (Evenly spaced crops score 0.018 lower on the dev set: many hold only background.)
 
 The settings below were chosen on the species dev set (``benchmarks.beans_next.devset``), not on the benchmark; results
 are flat around them.  On the dev set the learned space clearly beats cosine matching of code and log-mel
@@ -47,17 +47,33 @@ def cut(S: np.ndarray, n: int, win: int = WIN) -> list[np.ndarray]:
     return [S[:, t : t + win] for t in np.linspace(0, T - win, min(n, T // win)).astype(int)]
 
 
+def loudest_crops(S: np.ndarray, n: int, win: int = WIN, step: int = 10) -> list[np.ndarray]:
+    """Up to ``n`` crops of ``win`` frames that do not overlap, picked greedily by their energy above the background
+    (the whole clip if it is shorter)."""
+    if S.shape[1] <= win:
+        return [S]
+    t = np.arange(0, S.shape[1] - win + 1, step)
+    total = np.concatenate([[0.0], np.cumsum(np.maximum(S, 0).sum(axis=0), dtype=np.float64)])
+    energy, out = total[t + win] - total[t], []
+    while len(out) < n and energy.max() >= 0:
+        i = int(np.argmax(energy))
+        out.append(S[:, t[i] : t[i] + win])
+        energy[np.abs(t - t[i]) < win] = -1.0  # taken
+    return out
+
+
 def crop_features(specs: list[np.ndarray], model: BayesianCSC | None, n: int, win: int = WIN,
-                  floors: tuple[tuple[float, float], ...] = (FLOORS,), **infer_kw) -> tuple[np.ndarray, ...]:
+                  floors: tuple[tuple[float, float], ...] = (FLOORS,), pick=cut, **infer_kw) -> tuple[np.ndarray, ...]:
     """(features, clip index) of the crops of each spectrogram: [pooled BCSC posterior, log-mel statistics, band
     correlations].
 
-    With ``model=None`` only the log-mel features are computed.  Several ``floors`` give one feature matrix each,
-    from a single encoding: (features, features, ..., clip index).
+    ``pick(S, n, win)`` chooses the crops (``cut`` or ``loudest_crops``).  With ``model=None`` only the log-mel features
+    are computed.  Several ``floors`` give one feature matrix each, from a single encoding: (features, features,
+    ..., clip index).
     """
     crops, clip = [], []
     for i, S in enumerate(specs):
-        c = cut(S, n, win)
+        c = pick(S, n, win)
         crops += c
         clip += [i] * len(c)
     F = [np.stack([np.concatenate([logmel_stats(c), band_correlations(c)]) for c in crops])] * len(floors)
@@ -98,7 +114,7 @@ class ClipEmbedder:
     def embed(self, paths: list[str], source: str = "both") -> np.ndarray:
         todo = [p for p in dict.fromkeys(paths) if p not in self._features]
         if todo:
-            F, clip = crop_features([load_logmel(p, self.root) for p in todo], self.model, self.n)
+            F, clip = crop_features([load_logmel(p, self.root) for p in todo], self.model, self.n, pick=loudest_crops)
             self._features.update((p, F[clip == i]) for i, p in enumerate(todo))
         F = np.concatenate([self._features[p] for p in paths])
         clip = np.repeat(np.arange(len(paths)), [len(self._features[p]) for p in paths])

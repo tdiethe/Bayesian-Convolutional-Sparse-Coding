@@ -2,11 +2,11 @@ import numpy as np
 import pytest
 from scipy.stats import multivariate_normal
 
-from bcsc.compare import SameSource, scatter
+from bcsc.compare import SameSource, Whitening, scatter
 from bcsc.features import band_correlations
 from bcsc.model import BayesianCSC
-from benchmarks.beans_next.devset import bootstrap, expected_nway
-from benchmarks.beans_next.matching import columns, crop_features, cut, select
+from benchmarks.beans_next.devset import bootstrap, expected_nway, other_session
+from benchmarks.beans_next.matching import columns, crop_features, cut, loudest_crops, select
 
 
 def make_sources(n_src=400, n_crop=4, d=6, seed=0, rank=2):
@@ -70,12 +70,30 @@ def test_select_save_and_load(tmp_path):
                                m.log_bayes_factor(F[:5], F[:5]), rtol=1e-3, atol=1e-3)
 
 
+def test_embedding_weights_unit_variance_directions_by_their_correlation():
+    F, g, _, _ = make_sources(n_src=4000, rank=6)
+    m = SameSource(shrink=0).fit(F, g)
+    E = m.embed(F) - m.embed(F).mean(axis=0)
+    np.testing.assert_allclose((E**2).mean(axis=0), m.rho, rtol=0.05)
+    first, second = E[::4], E[1::4]  # two crops of every source: covariance rho * rho
+    np.testing.assert_allclose((first * second).mean(axis=0), m.rho**2, atol=0.05)
+
+
 def test_clip_embedding_averages_crops():
     F, g, _, _ = make_sources(n_src=20)
     m = SameSource().fit(F, g)
     E = m.clip_embeddings(F, g)
     e = m.embed(F[g == 7]).mean(axis=0)
     np.testing.assert_allclose(E[7], e / np.linalg.norm(e))
+
+
+def test_whitening_decorrelates_and_ignores_the_groups():
+    F, g, _, _ = make_sources()
+    np.testing.assert_allclose(np.cov(Whitening.fit(F, shrink=0).embed(F).T), np.eye(F.shape[1]), atol=1e-6)
+    gram = lambda w: w.embed(F[:9]) @ w.embed(F[:9]).T
+    reference = gram(Whitening.fit(F))
+    for groups in (g, np.random.default_rng(0).permutation(g)):
+        np.testing.assert_allclose(gram(SameSource().fit(F, groups).whitening()), reference, atol=0.03 * np.abs(reference).max())
 
 
 def test_expected_nway_matches_sampled_trials():
@@ -89,6 +107,29 @@ def test_expected_nway_matches_sampled_trials():
     wins = [S[q, rng.choice(pos)] > S[q, rng.choice(neg, 3, replace=False)].max() for _ in range(20000)]
     assert abs(exact[q] - np.mean(wins)) < 0.015
     assert np.isnan(expected_nway(S, np.arange(24), pool)).all()  # no same-species recording
+
+
+def test_partners_from_other_sessions():
+    far = other_session(np.array(["xeno-canto:XC10", "xeno-canto:XC12", "xeno-canto:XC90000", "iNaturalist:11"]))
+    np.testing.assert_array_equal(far, np.array([[0, 0, 1, 1], [0, 0, 1, 1], [1, 1, 0, 1], [1, 1, 1, 0]], bool))
+    S = np.random.default_rng(0).standard_normal((8, 8))
+    species, pool = np.array([0, 0, 0, 1, 1, 2, 3, 4]), np.zeros(8, int)
+    partners = np.ones((8, 8), bool)
+    partners[0, 1] = partners[3, 4] = False
+    a, b = expected_nway(S, species, pool), expected_nway(S, species, pool, partners=partners)
+    wins = [(S[0, 3:] < S[0, p]).sum() for p in (1, 2)]  # of 5 confusers
+    choose3 = np.array([0, 0, 0, 1, 4, 10]) / 10
+    assert np.isclose(a[0], choose3[wins].mean()) and np.isclose(b[0], choose3[wins[1]])
+    assert np.isnan(b[3]) and not np.isnan(a[3])
+
+
+def test_loudest_crops_are_ranked_and_do_not_overlap():
+    S = np.full((4, 1000), -1.0)
+    S[:, 420:440], S[:, 800:810] = 2.0, 1.0  # too far apart for one crop
+    a, b = loudest_crops(S, 5, win=300, step=1)  # no room for a third
+    assert a.shape == b.shape == (4, 300)
+    assert (a == 2).sum() == 80 and (b == 1).sum() == 40 and not (b == 2).any()
+    assert len(loudest_crops(S, 2, win=300)) == 2 and loudest_crops(S, 3, win=2000)[0] is S
 
 
 def test_paired_bootstrap_interval():

@@ -17,14 +17,15 @@ rho = lam / (1 + lam) the correlation of two crops of the same source:
 
     -1/2 log(1 - rho^2) + [ rho x y - rho^2 (x^2 + y^2) / 2 ] / ((1 + lam) (1 - rho^2)).
 
-``embed`` returns coordinates scaled by sqrt(rho), whose inner product is the cross term sum_d rho_d x_d y_d.  Use it
-with a cosine when each clip is the average of several crops (``clip_embeddings``): averaging embeddings keeps
-a clip's representation independent of its length.
+Clips are compared by the cosine of averaged crop embeddings (``clip_embeddings``), which keeps a clip's representation
+independent of its length.  ``embed`` scales every direction to unit variance and then by sqrt(rho), so an inner
+product weights a direction by its same-source correlation rho.  The Bayes factor itself uses rho / (1 - rho^2), which
+puts most of the weight on the few directions that hardly change within a recording.  That is right for recognising a
+recording, but on the dev set it is worse for recognising the species in another recording.
 
 **Whitening** (``Whitening``) only divides out the covariance of crop features, so that groups of correlated features do
-not dominate the cosine, and ignores which crops share a recording.  On the species dev set it does as well as
-the Bayes factor for clips of 12 s or more, but clearly worse for shorter ones (README, "Matching in a learned
-space").
+not dominate the cosine, and ignores which crops share a recording: the control for what the same-source model learns
+from them (README, "Matching in a learned space").
 """
 
 from __future__ import annotations
@@ -138,8 +139,8 @@ class SameSource(_Embedding):
                 - 0.5 * np.log1p(-self.rho**2).sum())
 
     def embed(self, F: np.ndarray) -> np.ndarray:
-        """Coordinates scaled by sqrt(rho): inner products weight each direction by its same-source correlation."""
-        return self.transform(F) * np.sqrt(self.rho)
+        """Unit-variance coordinates scaled by sqrt(rho): inner products weight directions by same-source correlation."""
+        return self.transform(F) * np.sqrt(self.rho / (1.0 + self.lam))
 
     # ------------------------------------------------------------------ persistence
     def save(self, path) -> None:
