@@ -5,9 +5,9 @@
         --same-source models/same_source_k64_l32_median_v2.npz --out results/devset/k64_l32_median_v2.json
 
 Why: the 4-way tasks have 40-200 examples (standard error about 0.035 each), so they cannot resolve the effects we
-are after, and choosing between methods on them fits the test set.  The dev set is 785 recordings of 288 species (2-3 recordings each)
-from BEANS-Next tasks we do not evaluate, sharing no source recording with an evaluated task.  The list is in
-``results/devset_species.csv``.
+are after, and choosing between methods on them fits the test set.  The dev set is 785 recordings of 288 species
+(2-3 recordings each) from BEANS-Next tasks we do not evaluate, sharing no source recording with an evaluated task.
+The list is in ``results/devset_species.csv``.
 
 Metric: *expected 4-way accuracy*.  Every recording is a query.  With s the similarity, one same-species recording
 p against 3 confusers drawn at random from the pool wins with probability C(n, 3) / C(N, 3), where n of the N

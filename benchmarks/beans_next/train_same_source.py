@@ -336,8 +336,8 @@ def main() -> None:
             p.add_argument("--model", type=Path, default=Path("models/bcsc_k64_l32_median_v2.npz"))
         if name in ("train", "average"):
             p.add_argument("--couple", action="store_true", help="solve for how the coefficients react to each other")
-    cmds["train"].add_argument("--steps", type=int, default=600)
-    cmds["train"].add_argument("--lr", type=float, default=0.01, help="largest step per atom, in radians")
+    cmds["train"].add_argument("--steps", type=int, default=500)
+    cmds["train"].add_argument("--lr", type=float, default=0.015, help="largest step per atom, in radians")
     cmds["train"].add_argument("--mix", type=float, default=0.5, help="share of crops with another recording's background")
     cmds["train"].add_argument("--random-init", action="store_true", help="start from white-noise atoms")
     cmds["train"].add_argument("--seed", type=int, default=0)

@@ -1,0 +1,10 @@
+20 batches: mean cosine between single batches +0.0019, between halves +0.015
+40 batches: mean cosine between single batches +0.0013, between halves +0.029
+60 batches: mean cosine between single batches +0.0012, between halves +0.044
+80 batches: mean cosine between single batches +0.0010, between halves +0.045
+100 batches: mean cosine between single batches +0.0010, between halves +0.048
+120 batches: mean cosine between single batches +0.0013, between halves +0.063
+140 batches: mean cosine between single batches +0.0012, between halves +0.070
+160 batches: mean cosine between single batches +0.0014, between halves +0.096
+180 batches: mean cosine between single batches +0.0014, between halves +0.107
+200 batches: mean cosine between single batches +0.0014, between halves +0.118

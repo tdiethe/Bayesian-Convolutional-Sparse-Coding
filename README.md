@@ -49,8 +49,8 @@ lead on unseen species is within noise. The spread is over 3 dictionary seeds.
 **What did not help (all within noise or worse):** temporal pooling (multi-scale, modulation and co-occurrence
 statistics), a learned second-layer CSC pooling, a slower-forgetting dictionary update, PCEN, a Student-t likelihood
 (lower insect AUC on every seed), longer training on the larger corpus, uniform 64-frame atoms (same matching gain as mixed
-lengths but lower insect AUC), and, for gibbon, reference-conditioned dictionaries, DTW over code sequences and
-call-type separation.
+lengths but lower insect AUC), training the atoms to tell recordings apart (no better than random moves of
+the atoms), and, for gibbon, reference-conditioned dictionaries, DTW over code sequences and call-type separation.
 
 **Lessons.** Seed-to-seed spread (about ±0.02–0.03) is as large as most effects, so every comparison above
 averages 3 dictionary seeds. The 4-way tasks are too small to choose between methods. The species dev set
@@ -1259,6 +1259,8 @@ ignores which crops share a recording.
 * **Most of the gain is decorrelation.** On whole recordings, knowing which crops share a recording adds only +0.012
   [+0.001, +0.023] to whitening. On recordings cut to their loudest 1–6 s it adds 0.047–0.051, and every interval
   excludes zero (first seed).
+* **Species labels would not improve this model.** Refitting it on the dev set's own labels (species-disjoint folds, log-mel
+  features, evenly spaced crops) changes the score by at most +0.005 [−0.002, +0.012].
 * **It is not just recognising the microphone.** Counting only partners from another recording session, the gain is
   +0.166 [+0.139, +0.193], as large as overall.
 * **It needs about 1 s of audio.** On recordings cut to 1 s the gain is +0.032 [+0.007, +0.056]. At 0.6 s there is none
@@ -1290,6 +1292,54 @@ that rarely co-occur), and the statistics of the model's denoised reconstruction
 [−0.012, +0.001]). Measured on an earlier version of the recipe: pooling positive and negative activations separately
 (−0.004), matching over small pitch shifts (no change), an exact multi-crop Bayes factor instead of averaged embeddings
 (−0.031), and whitening the log-mel noise before coding (−0.011 [−0.022, −0.000]).
+
+### Training the dictionary to tell sources apart
+
+The dictionary is trained to reconstruct spectrograms, which is not what matching needs. This experiment trains the
+atoms on the matching objective itself. A batch holds two 3 s crops of each of 64 recordings, and the loss is the
+negative log posterior probability of the right partner: a softmax over the log Bayes factors of the same-source
+model, whose covariances are updated along the way. Like the matcher, it needs no labels.
+
+The gradient has to pass through the E-step. Rather than backpropagating through the sweeps, `bcsc/implicit.py`
+differentiates the fixed point they converge to, which takes one linear solve per crop. On small problems it matches
+finite differences (`tests/test_implicit.py`). On real crops the fast greedy E-step stops before an exact fixed
+point, so there the active set is held fixed. The runs below also skip the solve: each coefficient reacts to its own
+atom only.
+
+After every change to the dictionary, the matcher is refitted from scratch on 600 recordings, then scored twice: finding the
+partner of 320 held-out recordings among all 320, and the species dev set. All scores are for the code alone. The
+reconstruction-trained start is the default dictionary, `v2`.
+
+| Dictionary | Held-out pairs: loss | accuracy | Dev set | vs its start |
+|---|---:|---:|---:|---:|
+| **Trained on reconstruction** (the start) | 2.77 | 0.450 | 0.597 | |
+| then 500 steps on same-source pairs (atoms move 0.21 rad) | 2.65 | 0.467 | 0.601 | +0.004 [−0.007, +0.016] |
+| then 0.2 rad down the averaged gradient | 2.84 | 0.420 | 0.589 | −0.008 [−0.020, +0.004] |
+| then 0.2 rad up the averaged gradient | 2.87 | 0.441 | 0.596 | −0.001 [−0.013, +0.011] |
+| then 0.2 rad in a random direction | 2.75 | 0.450 | 0.601 | +0.004 [−0.007, +0.014] |
+| then 0.2 rad in another random direction | 2.81 | 0.470 | 0.603 | +0.006 [−0.003, +0.016] |
+| **White noise** (positive control) | 5.12 | 0.128 | 0.493 | |
+| then 100 steps in which only the priors adapt | 7.01 | 0.091 | 0.463 | −0.030 [−0.052, −0.008] |
+| then 240 steps on same-source pairs | 4.31 | 0.259 | 0.546 | **+0.053 [+0.027, +0.079]** |
+
+**It does not improve a dictionary that already reconstructs well.**
+
+* **The training works when there is something to learn.** From white-noise atoms it doubles the held-out matching
+  accuracy and gains 0.053 on the dev set. Letting only the priors adapt does not, so the atoms are what improves.
+* **From the reconstruction-trained dictionary, it does no better than random moves.** Two random moves of the same size
+  change the dev score as much as 500 steps of training. Only the loss on held-out pairs ends slightly lower than after
+  the random moves (2.65 against 2.75 and 2.81).
+* **The gradient is almost all noise.** Gradients from independent batches of 64 pairs have a mean cosine of 0.0014. Averaged
+  over 200 batches (21 h of audio), the two halves still agree only at 0.12. A step along that average does not
+  lower the loss on held-out pairs once the matcher is refitted.
+* **A better learner does not help either.** A small convolutional network trained on the same pairs finds the held-out
+  partner far more often (0.797), but scores only 0.601 on the dev set. That is below the closed-form matcher on log-mel
+  features (0.647, a difference of −0.046 [−0.071, −0.020]), and adding the network to it gains nothing reliable (+0.008
+  [−0.006, +0.023]). Telling recordings apart is a different skill from telling species apart, which points to the training
+  signal, not the atoms, as the limit.
+
+So the part of this idea that pays is the closed-form matcher: learning how to *compare* features from unlabelled
+recordings, not learning the features. Raw numbers and logs: `results/same_source_training/`.
 
 ## Usage
 
@@ -1555,6 +1605,10 @@ models/, results/    trained dictionaries (unrectified and rectified front ends)
 
 ## Limitations and next steps
 
+* **The learned matching space needs about 1 s of audio, and its dev set has no mammals.** Otter and zebra matching
+  therefore still use plain cosine, and the dev set cannot guide improvements there. The space has only been fitted
+  for the K = 64, L = 32, 8.3 h dictionaries. The larger, mixed-length and 39.6 h ones are untested in it, and
+  detection and presence do not use the band correlations yet.
 * **Dictionary learning is non-convex.** On synthetic data (4 true atoms), an over-complete dictionary
   (6 atoms) with atoms longer than the truth and annealing recovers most true atoms at cosine ≥ 0.93.
   Across 5 seeds the worst-recovered atom scored 0.72–0.87. Split/merge moves or atom re-seeding from residuals would help.
@@ -1572,8 +1626,8 @@ models/, results/    trained dictionaries (unrectified and rectified front ends)
   0.545, the same as on 8.3 h, against 0.555 for L = 32 on 39.6 h. A slower-forgetting M-step
   (cumulative average after annealing) does not help either: −0.018 on matching excluding zebra and a slightly worse
   held-out fit, from stale statistics. A learned second-layer CSC pooling does not help either: alone it loses
-  0.07 on matching, and next to layer-1 pooling it changes nothing beyond noise. The remaining levers are layer 1 itself
-  (front end, likelihood) and the evaluation protocol rather than pooling.
+  0.07 on matching, and next to layer-1 pooling it changes nothing beyond noise. These comparisons all used cosine
+  matching. What did pay was changing the comparison itself (see "Matching in a learned space").
   K = 128 on 39.6 h (3 seeds, equal compute) is the best posterior-only matcher (4-way mean 0.540 vs 0.505 for K = 64,
   about 1.5 standard errors) but adds nothing combined with log-mel (0.562 vs 0.560) or on detection, at half the encoding speed.
 * **Presence results outside the nested-CV table in "K = 128 with more data" use a fixed probe L2 strength (α = 10)**, too weak
