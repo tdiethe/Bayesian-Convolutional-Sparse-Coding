@@ -1,0 +1,26 @@
+step 100: loss 3.793 accuracy 0.201  83 s
+step 200: loss 3.218 accuracy 0.328  165 s
+step 300: loss 2.908 accuracy 0.388  245 s
+step 400: loss 2.754 accuracy 0.413  319 s
+step 500: loss 2.625 accuracy 0.440  383 s
+step 600: loss 2.478 accuracy 0.462  445 s
+step 700: loss 2.424 accuracy 0.476  515 s
+step 800: loss 2.356 accuracy 0.492  580 s
+step 900: loss 2.240 accuracy 0.511  644 s
+step 1000: loss 2.201 accuracy 0.513  715 s
+step 1100: loss 2.143 accuracy 0.523  793 s
+step 1200: loss 2.093 accuracy 0.539  873 s
+step 1300: loss 2.072 accuracy 0.539  952 s
+step 1400: loss 2.030 accuracy 0.542  1034 s
+step 1500: loss 2.022 accuracy 0.547  1119 s
+held-out pairs: accuracy 0.797
+same-class confusers  network                0.601   vs same-source -0.046 [-0.071, -0.020]
+same-class confusers  same-source            0.647
+same-class confusers  network + same-source  0.656   vs same-source +0.008 [-0.006, +0.023]
+same-class confusers  whitened               0.641   vs same-source -0.006 [-0.018, +0.006]
+same-class confusers  network + whitened     0.649   vs whitened +0.008 [-0.011, +0.026]
+same-genus confusers  network                0.461   vs same-source -0.032 [-0.059, -0.002]
+same-genus confusers  same-source            0.493
+same-genus confusers  network + same-source  0.500   vs same-source +0.007 [-0.009, +0.024]
+same-genus confusers  whitened               0.496   vs same-source +0.003 [-0.011, +0.017]
+same-genus confusers  network + whitened     0.500   vs whitened +0.004 [-0.018, +0.027]

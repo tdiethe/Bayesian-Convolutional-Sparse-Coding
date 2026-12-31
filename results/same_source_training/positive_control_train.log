@@ -1,0 +1,5 @@
+step 50: batch loss 3.305 accuracy 0.292  mean atom angle 0.164  177 s
+step 100: batch loss 2.786 accuracy 0.406  mean atom angle 0.227  341 s
+step 150: batch loss 2.700 accuracy 0.429  mean atom angle 0.252  442 s
+step 200: batch loss 2.768 accuracy 0.441  mean atom angle 0.256  542 s
+step 240: batch loss 2.688 accuracy 0.441  mean atom angle 0.256  620 s

@@ -2,7 +2,8 @@
 
 * Tier 4 n-way matching (crow / giant-otter / zebra / unseen-species 4-way): fully label-free.
   The answer is the reference whose pooled posterior features are most cosine-similar to the query's.
-  Scored as accuracy, exactly as the benchmark scores letters.
+  Scored as accuracy, exactly as the benchmark scores letters.  With ``--same-source`` the comparison is made
+  in the label-free same-source space of benchmarks.beans_next.matching instead (tasks with clips of 1 s or more).
 * Tier 4 few-shot detection (gibbon / dcase): a reference is "present" when its similarity to the best
   matching window of the query exceeds a threshold.  We report the label-free top-1 rule and a
   threshold chosen by 5-fold cross-validation over examples (which uses labels of the other folds).
@@ -37,11 +38,13 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.metrics import roc_auc_score
 
+from bcsc.compare import SameSource
 from bcsc.features import POOL_BLOCKS, Standardizer, encode, logmel_stats, pool, temporal_pool
 from bcsc.hierarchy import layer2_input, load_layer2
 from bcsc.model import BayesianCSC
 import benchmarks.beans_next.data as bdata
 from benchmarks.beans_next.data import DEFAULT_ROOT, load_logmel, load_metadata
+from benchmarks.beans_next.matching import FPS, MIN_SECONDS, SOURCES, ClipEmbedder
 
 MATCH_TASKS = ["crow-4way", "giant-otter-4way", "zebra-4way", "unseen-species-4way"]
 DETECT_TASKS = ["gibbon-fewshot-detection-balanced", "dcase-fewshot-detection-balanced"]
@@ -187,9 +190,20 @@ class Featurizer:
         return np.stack([np.concatenate(self._parts(p, s, n)) for s in starts])
 
 
-def eval_matching(df, fz: Featurizer) -> dict:
-    fz.prepare([p for ps in df.audio_paths for p in ps])
+def _bits(correct) -> str:
+    """Per-example outcomes as a 0/1 string, in dataset order (for paired comparisons between result files)."""
+    return "".join("01"[bool(c)] for c in correct)
+
+
+def eval_matching(df, fz: Featurizer, embedder: ClipEmbedder | None = None, source: str | None = None) -> dict:
     allp = list(dict.fromkeys(p for ps in df.audio_paths for p in ps))
+    if embedder is not None and np.median([load_logmel(p, fz.root).shape[1] for p in allp]) >= MIN_SECONDS * FPS:
+        E = dict(zip(allp, embedder.embed(allp, source or fz.src)))
+        correct = [LETTERS[int(np.argmax([E[p] @ E[ps[-1]] for p in ps[:-1]]))] == ans.strip()
+                   for ps, ans in zip(df.audio_paths, df.answer)]
+        return {"accuracy": float(np.mean(correct)), "n": len(correct),
+                "chance": 1.0 / (len(df.audio_paths.iloc[0]) - 1), "matcher": "same-source", "correct": _bits(correct)}
+    fz.prepare([p for ps in df.audio_paths for p in ps])
     st0 = Standardizer().fit(np.stack([fz.clip(p) for p in allp]))
     st = lambda F: st0(F) * fz.weights
     correct = []
@@ -197,7 +211,8 @@ def eval_matching(df, fz: Featurizer) -> dict:
         F = _unit(st(np.stack([fz.clip(p) for p in ps])))
         pred = LETTERS[int(np.argmax(F[:-1] @ F[-1]))]
         correct.append(pred == ans.strip())
-    return {"accuracy": float(np.mean(correct)), "n": len(correct), "chance": 1.0 / (len(df.audio_paths.iloc[0]) - 1)}
+    return {"accuracy": float(np.mean(correct)), "n": len(correct), "chance": 1.0 / (len(df.audio_paths.iloc[0]) - 1),
+            "correct": _bits(correct)}
 
 
 def eval_detection(df, fz: Featurizer, seed: int = 0) -> dict:
@@ -295,7 +310,13 @@ def main() -> None:
                     help="fixed L2 strength of the presence probe (default: nested CV over PROBE_ALPHAS)")
     ap.add_argument("--baseline-background", default=None, choices=["median", "median_rect", "pcen", "none"],
                     help="front end of the log-mel statistics baseline (default: same as --background)")
+    ap.add_argument("--same-source", type=Path, default=None,
+                    help="comparison model from benchmarks.beans_next.matching: match clips in its label-free "
+                         "same-source space (tasks with clips of 1 s or more). Adds the methods logmel+corr and "
+                         "both+corr (with band correlations; shorter clips and other tasks use logmel and both)")
     args = ap.parse_args()
+    if args.same_source and not set(args.methods) <= set(SOURCES):
+        ap.error(f"--same-source supports the methods {', '.join(SOURCES)}")
     bdata.BACKGROUND = args.background
     global PROBE_ALPHA, BASELINE_BACKGROUND
     PROBE_ALPHA = args.probe_alpha
@@ -313,13 +334,20 @@ def main() -> None:
     layer2, codes2 = (load_layer2(args.layer2) if args.layer2 else None), {}
     if layer2 is not None:
         results.update(layer2=str(args.layer2), K2=layer2[0].K, L2=layer2[0].L, layer2_hop=layer2[1])
+    embedder = None
+    if args.same_source:
+        embedder = ClipEmbedder(SameSource.load(args.same_source), model, args.root)
+        results["same_source"] = str(args.same_source)
     for method in args.methods:
-        fz = Featurizer(method, model, args.root, shared_codes, cache_dir, layer2, codes2)
+        fz = Featurizer(method.removesuffix("+corr") if embedder else method, model, args.root, shared_codes, cache_dir,
+                        layer2, codes2)
         for t in args.tasks:
             sub = df[df.task == t]
             print(f"[{method}] {t} ({len(sub)} examples)", flush=True)
-            fn = eval_matching if t in MATCH_TASKS else eval_detection if t in DETECT_TASKS else eval_presence
-            r = fn(sub, fz)
+            if t in MATCH_TASKS:
+                r = eval_matching(sub, fz, embedder, method)
+            else:
+                r = (eval_detection if t in DETECT_TASKS else eval_presence)(sub, fz)
             results["tasks"].setdefault(t, {})[method] = r
             print("   ", json.dumps(r), flush=True)
         if fz.audio_seconds > 0:

@@ -54,14 +54,19 @@ def encode(model: BayesianCSC, specs: list[np.ndarray], max_frames: int = 16000,
     return out
 
 
-def pool(code: dict, t0: int = 0, t1: int | None = None) -> np.ndarray:
-    """Per-atom summaries over frames [t0, t1): log energy rate, activation rate, log peak energy."""
+def pool(code: dict, t0: int = 0, t1: int | None = None, floors: tuple[float, float] = (1e-3, 1e-3)) -> np.ndarray:
+    """Per-atom summaries over frames [t0, t1): log energy rate, activation rate, log peak energy.
+
+    ``floors`` are added to the mean and the peak energy before the log.  The tiny default makes a nearly silent
+    atom look very different from a silent one, which is mostly noise: same-source matching uses larger floors
+    (``benchmarks.beans_next.matching``).
+    """
     E, P = code["Ez2"][:, t0:t1], code["pip"][:, t0:t1]
     n = max(E.shape[1], 1)
     return np.concatenate([
-        np.log(1e-3 + E.sum(axis=1) / n),
+        np.log(floors[0] + E.sum(axis=1) / n),
         P.sum(axis=1) / n * 100.0,  # expected activations per second (10 ms frames)
-        np.log(1e-3 + E.max(axis=1, initial=0.0)),
+        np.log(floors[1] + E.max(axis=1, initial=0.0)),
     ]).astype(np.float32)
 
 
@@ -77,6 +82,23 @@ def logmel_stats(S: np.ndarray, t0: int = 0, t1: int | None = None) -> np.ndarra
     """Baseline: per-band mean, std and max of the (background-subtracted) log-mel spectrogram."""
     S = S[:, t0:t1]
     return np.concatenate([S.mean(axis=1), S.std(axis=1), S.max(axis=1)]).astype(np.float32)
+
+
+def band_correlations(S: np.ndarray, bands: int = 16, lags: tuple[int, ...] = (0, 4, 16), floor: float = 0.1) -> np.ndarray:
+    """How frequency bands move together: correlations between ``bands`` wide bands of a log-mel spectrogram.
+
+    For lag 0 the upper triangle including the diagonal, for every other lag (in 10 ms frames) the full matrix of
+    band i at t + lag against band j at t.  ``floor`` is added to the band variances, so silent bands give values near 0.
+    """
+    Z = S.reshape(bands, S.shape[0] // bands, -1).mean(axis=1).astype(np.float32)
+    Z = Z - Z.mean(axis=1, keepdims=True)
+    T = Z.shape[1]
+    Z = Z / np.sqrt((Z**2).mean(axis=1, keepdims=True) + floor)
+    out = []
+    for lag in lags:
+        C = Z[:, lag:] @ Z[:, : T - lag].T / T if T > lag else np.zeros((bands, bands), np.float32)
+        out.append(C[np.triu_indices(bands)] if lag == 0 else C.ravel())
+    return np.concatenate(out).astype(np.float32)
 
 
 def logmel_windows(S: np.ndarray, win: int, hop: int | None = None) -> np.ndarray:
