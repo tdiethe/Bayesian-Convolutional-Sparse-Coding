@@ -1310,14 +1310,16 @@ After every change to the dictionary, the matcher is refitted from scratch on 60
 partner of 320 held-out recordings among all 320, and the species dev set. All scores are for the code alone. The
 reconstruction-trained start is the default dictionary, `v2`.
 
-The runs do not all share the same settings. In the 500-step run, half of the crops also get another recording's
-background mixed in, so that a shared microphone cannot give a pair away. The white-noise runs and the averaged gradient
-use clean crops, like the held-out pairs, and the 240-step run takes steps twice as large (at most 0.03 rad per atom).
+Two settings were tried on the trained dictionary. In the 500-step run, half of the crops also get another recording's
+background mixed in, so that a shared microphone cannot give a pair away. The 240-step run uses exactly the settings of
+the white-noise run: clean crops, like the held-out pairs, and steps twice as large (at most 0.03 rad per atom). The
+averaged gradient uses clean crops too.
 
 | Dictionary | Held-out pairs: loss | accuracy | Dev set | vs its start |
 |---|---:|---:|---:|---:|
 | **Trained on reconstruction** (the start) | 2.77 | 0.450 | 0.597 | |
 | then 500 steps on same-source pairs (atoms move 0.21 rad) | 2.65 | 0.467 | 0.601 | +0.004 [−0.007, +0.016] |
+| then 240 steps with the white-noise run's settings (0.27 rad) | 2.70 | 0.455 | 0.602 | +0.005 [−0.006, +0.017] |
 | then 0.2 rad down the averaged gradient | 2.84 | 0.420 | 0.589 | −0.008 [−0.020, +0.004] |
 | then 0.2 rad up the averaged gradient | 2.87 | 0.441 | 0.596 | −0.001 [−0.013, +0.011] |
 | then 0.2 rad in a random direction | 2.75 | 0.450 | 0.601 | +0.004 [−0.007, +0.014] |
@@ -1330,17 +1332,17 @@ use clean crops, like the held-out pairs, and the 240-step run takes steps twice
 
 * **The training works when there is something to learn.** From white-noise atoms it doubles the held-out matching
   accuracy and gains 0.053 on the dev set. Letting only the priors adapt does not, so the atoms are what improves.
-* **From the reconstruction-trained dictionary, it does no better than random moves.** Two random moves of the same size
-  change the dev score as much as 500 steps of training. Only the loss on held-out pairs ends slightly lower than after
-  the random moves (2.65 against 2.75 and 2.81).
+* **From the reconstruction-trained dictionary, it does no better than random moves.** The settings that gain 0.053 from
+  white noise gain 0.005 here, and two random moves of 0.2 rad change the dev score as much as either training run.
+  Only the loss on held-out pairs ends slightly lower than after the random moves (2.65 and 2.70 against 2.75 and 2.81).
 * **The gradient is almost all noise.** Gradients from independent batches of 64 pairs have a mean cosine of 0.0014. Averaged
   over 200 batches (21 h of audio), the two halves still agree only at 0.12. A step along that average does not
   lower the loss on held-out pairs once the matcher is refitted.
-* **A better learner does not help either.** A small convolutional network trained on the same kind of pairs (half with
-  a mixed-in background) finds the held-out partner far more often (0.797), but scores only 0.601 on the dev set. That is below the closed-form matcher on log-mel
-  features (0.647, a difference of −0.046 [−0.071, −0.020]), and adding the network to it gains nothing reliable (+0.008
-  [−0.006, +0.023]). Telling recordings apart is a different skill from telling species apart, which points to the training
-  signal, not the atoms, as the limit.
+* **A better learner does not help either.** A small convolutional network trained on the same kind of pairs (half the
+  crops with a mixed-in background) finds the held-out partner far more often (0.797), but scores only 0.601 on the dev
+  set. That is below the closed-form matcher on log-mel features (0.647, a difference of −0.046 [−0.071, −0.020]), and
+  adding the network to it gains nothing reliable (+0.008 [−0.006, +0.023]). Telling recordings apart is a different
+  skill from telling species apart, which points to the training signal, not the atoms, as the limit.
 
 So the part of this idea that pays is the closed-form matcher: learning how to *compare* features from unlabelled
 recordings, not learning the features. Raw numbers and logs: `results/same_source_training/`.
@@ -1560,12 +1562,14 @@ for t in 0.3 0.6 1 2 3 6; do
 done
 ```
 
-Training the dictionary to tell sources apart, with its controls (about 1.5 h in all; `network` needs PyTorch):
+Training the dictionary to tell sources apart, with its controls (about 2 h in all; `network` needs PyTorch):
 
 ```bash
 P="python -m benchmarks.beans_next.train_same_source"; export PYTHONPATH=.
 $P train --steps 500 --lr 0.015 --out models/bcsc_k64_l32_same_source.npz
 $P score models/bcsc_k64_l32_median_v2.npz models/bcsc_k64_l32_same_source.npz --out results/same_source_training/trained.json
+$P train --mix 0 --lr 0.03 --steps 240 --out matched.npz                   # the settings of the white-noise run
+$P score models/bcsc_k64_l32_median_v2.npz matched.npz --out results/same_source_training/matched.json
 $P train --random-init --mix 0 --lr 0.03 --steps 240 --out noise.npz       # also writes noise_init.npz
 $P train --random-init --mix 0 --lr 0 --steps 100 --out noise_priors.npz   # only the priors move
 $P score noise_init.npz noise_priors.npz noise.npz --out results/same_source_training/positive_control.json
