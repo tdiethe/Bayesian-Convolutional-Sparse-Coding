@@ -1562,6 +1562,10 @@ for t in 0.3 0.6 1 2 3 6; do
 done
 ```
 
+The averages over dictionary seeds and their intervals come from the per-recording scores in `results/devset/` and the
+per-example outcomes that `evaluate.py` writes. The comparisons behind the choices (weights, floors, crops), the dropped
+ideas and the species-label check used exploratory scripts that are not in this repository.
+
 Training the dictionary to tell sources apart, with its controls (about 2 h in all; `network` needs PyTorch):
 
 ```bash
