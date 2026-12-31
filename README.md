@@ -1310,6 +1310,10 @@ After every change to the dictionary, the matcher is refitted from scratch on 60
 partner of 320 held-out recordings among all 320, and the species dev set. All scores are for the code alone. The
 reconstruction-trained start is the default dictionary, `v2`.
 
+The runs do not all share the same settings. In the 500-step run, half of the crops also get another recording's
+background mixed in, so that a shared microphone cannot give a pair away. The white-noise runs and the averaged gradient
+use clean crops, like the held-out pairs, and the 240-step run takes steps twice as large (at most 0.03 rad per atom).
+
 | Dictionary | Held-out pairs: loss | accuracy | Dev set | vs its start |
 |---|---:|---:|---:|---:|
 | **Trained on reconstruction** (the start) | 2.77 | 0.450 | 0.597 | |
@@ -1332,8 +1336,8 @@ reconstruction-trained start is the default dictionary, `v2`.
 * **The gradient is almost all noise.** Gradients from independent batches of 64 pairs have a mean cosine of 0.0014. Averaged
   over 200 batches (21 h of audio), the two halves still agree only at 0.12. A step along that average does not
   lower the loss on held-out pairs once the matcher is refitted.
-* **A better learner does not help either.** A small convolutional network trained on the same pairs finds the held-out
-  partner far more often (0.797), but scores only 0.601 on the dev set. That is below the closed-form matcher on log-mel
+* **A better learner does not help either.** A small convolutional network trained on the same kind of pairs (half with
+  a mixed-in background) finds the held-out partner far more often (0.797), but scores only 0.601 on the dev set. That is below the closed-form matcher on log-mel
   features (0.647, a difference of −0.046 [−0.071, −0.020]), and adding the network to it gains nothing reliable (+0.008
   [−0.006, +0.023]). Telling recordings apart is a different skill from telling species apart, which points to the training
   signal, not the atoms, as the limit.
