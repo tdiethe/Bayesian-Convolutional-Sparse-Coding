@@ -98,9 +98,9 @@ def select(comparer: SameSource, source: str, F: np.ndarray) -> SameSource:
     return comparer.select(c)
 
 
-def fit_same_source(specs: list[np.ndarray], model: BayesianCSC | None, shrink: float = 0.3, win: int = WIN) -> SameSource:
+def fit_same_source(specs: list[np.ndarray], model: BayesianCSC | None, shrink: float = 0.3) -> SameSource:
     """Fit the comparison model on unlabelled recordings of at least two crop lengths."""
-    F, g = crop_features([S for S in specs if S.shape[1] >= 2 * win], model, FIT_CROPS, win)
+    F, g = crop_features([S for S in specs if S.shape[1] >= 2 * WIN], model, FIT_CROPS)
     return SameSource(shrink).fit(F, g)  # every source is a subset of these features: SameSource.select
 
 

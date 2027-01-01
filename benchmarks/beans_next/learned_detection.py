@@ -38,7 +38,8 @@ from bcsc.model import BayesianCSC
 from benchmarks.beans_next import devset
 from benchmarks.beans_next.data import load_logmel
 from benchmarks.beans_next.evaluate import NULL_FALSE_ALARMS
-from benchmarks.beans_next.matching import FLOORS, FPS, columns, crop_features, fit_same_source, loudest_crops, select
+from benchmarks.beans_next.matching import FIT_CROPS, FLOORS, FPS, WIN, columns, crop_features, loudest_crops, select
+from benchmarks.beans_next.paired import bootstrap_weights, interval
 
 GRID = 2000  # thresholds at which the rates are tabulated
 TASKS = {1.96: 4, 3.96: 3}  # clip length in seconds -> references per prompt (dcase, gibbon)
@@ -106,30 +107,81 @@ def same_source_threshold(S: np.ndarray, groups: np.ndarray, prior: float) -> fl
     return float(z * x.std() + x.mean())
 
 
-# ---------------------------------------------------------------------------------------------- command line
-def dev_scores(d: dict, model, comparers: dict[str, SameSource], corpus: list[np.ndarray], win: int):
-    """Yield (name, similarity matrix of the dev clips, label-free "same source" threshold or None)."""
-    one = lambda specs, pick_win, **kw: crop_features(specs, model, 1, pick_win, pick=loudest_crops, **kw)[:-1]
-    clips = [loudest_crops(load_logmel(p), 1, win, step=1)[0] for p in d["clip"]]
-    F = one(clips, win, floors=(PLAIN,))[0]
-    for src in ("logmel",) if model is None else ("logmel", "both"):
-        X = F[:, columns(src, F.shape[1])]
+# ---------------------------------------------------------------------------------------------- dev experiment
+def dev_features(model, clips: list[np.ndarray], corpus: list[np.ndarray], win: int, own: bool = False) -> dict[str, np.ndarray]:
+    """Features for ``dev_scores``: ``clip`` and ``plain`` (the dev clips, cut to win frames), ``cohort`` with ``group`` (two
+    loud crops of each of ``COHORT`` unlabelled recordings) and, with ``own``, ``fit`` and ``fit_group`` (crops to fit a
+    comparison model at this length).  ``clip_3s`` and ``cohort_3s`` are their loudest 3 s if they are longer."""
+    one = lambda specs, **kw: crop_features(specs, model, 1, pick=loudest_crops, **kw)[:-1]
+    cuts = [loudest_crops(S, 1, win, step=1)[0] for S in clips]
+    out = dict(zip(("plain", "clip"), one(cuts, win=win, floors=(PLAIN, FLOORS))))
+    long = [S for S in corpus if S.shape[1] >= 2 * win]
+    some = [loudest_crops(long[i], 2, win) for i in np.random.default_rng(0).permutation(len(long))[:COHORT]]
+    flat = [c for crops in some for c in crops]
+    out["cohort"], out["group"] = one(flat, win=win)[0], np.repeat(np.arange(len(some)), [len(c) for c in some])
+    if win > WIN:
+        out["clip_3s"], out["cohort_3s"] = one(cuts)[0], one(flat)[0]
+    if own:
+        out["fit"], out["fit_group"] = crop_features(long, model, FIT_CROPS, win)
+    return out
+
+
+def dev_scores(f: dict[str, np.ndarray], comparer: SameSource, prior: float):
+    """Yield (name, scores between the dev clips, label-free threshold or None) for every kind of score."""
+    d = f["clip"].shape[1]
+    code = d > len(columns("logmel+corr", d))
+    for source in ("logmel", "both") if code else ("logmel",):
+        X = f["plain"][:, columns(source, d)]
         X = Standardizer().fit(X)(X)
         X /= np.linalg.norm(X, axis=1, keepdims=True)
-        yield f"{src}, cosine", X @ X.T, None
-    pairs = [loudest_crops(S, 2, win) for S in corpus if S.shape[1] >= 2 * win][:COHORT]
-    g, flat = np.repeat(np.arange(len(pairs)), [len(p) for p in pairs]), [c for p in pairs for c in p]
-    first = np.unique(g, return_index=True)[1]
-    for fitted, comparer in comparers.items():
-        w = min(win, 300) if fitted == "3 s" else win
-        X, C = one(clips, w)[0], one(flat, w)[0]
-        for src in ("logmel+corr",) if model is None else ("logmel+corr", "both", "both+corr"):
-            m, c = select(comparer, src, X), columns(src, X.shape[1])
+        yield f"{source} / cosine", X @ X.T, None
+    first = np.unique(f["group"], return_index=True)[1]
+    fitted = {"3 s": (comparer, "_3s" if "clip_3s" in f else "")}
+    if "fit" in f:
+        fitted["own length"] = SameSource(comparer.shrink).fit(f["fit"], f["fit_group"]), ""
+    for source in ("logmel+corr", "both", "both+corr") if code else ("logmel+corr",):
+        c = columns(source, d)
+        for length, (model, part) in fitted.items():
+            m, X, C = select(model, source, f["clip"]), f["clip" + part][:, c], f["cohort" + part][:, c]
             for kind in ("same-source cosine", "log Bayes factor"):
-                S, A = pair_scores(m, X[:, c], X[:, c], kind), pair_scores(m, X[:, c], C[first][:, c], kind)
-                T = same_source_threshold(pair_scores(m, C[:, c], C[:, c], kind), g, 1 / (1 + TASKS[win / FPS]))
-                yield f"{src}, {kind} ({fitted})", S, T
-                yield f"{src}, {kind} ({fitted}), s-norm", s_norm(S, A), None
+                S, A = pair_scores(m, X, X, kind), pair_scores(m, X, C[first], kind)
+                yield (f"{source} / {kind}, fitted on {length}", S,
+                       same_source_threshold(pair_scores(m, C, C, kind), f["group"], prior))
+                yield f"{source} / {kind}, fitted on {length}, s-norm", s_norm(S, A), None
+
+
+def dev_metrics(S: np.ndarray, species: np.ndarray, pool: np.ndarray, k: int, threshold: float | None) -> dict[str, np.ndarray]:
+    """Metrics of a score: the estimate, then bootstrap replicates that resample species (the same ones in every call)."""
+    thr, tpr, fpr = curves(S, species, pool)
+    W = bootstrap_weights(species, 1000)
+    W /= W.sum(axis=1, keepdims=True)
+    tpr, fpr = W @ tpr, W @ fpr
+    f1 = episode_f1(tpr, fpr, k)
+    out = {"auc": auc(tpr, fpr), "best_f1": f1.max(axis=1),
+           "null_f1": f1[np.arange(len(W)), np.abs(fpr - NULL_FALSE_ALARMS).argmin(axis=1)]}
+    return out if threshold is None else out | {"posterior_f1": f1[:, min(np.searchsorted(thr, threshold), len(thr) - 1)]}
+
+
+def tabulate(cells: dict[str, dict[str, dict[str, np.ndarray]]]) -> dict[str, dict]:
+    """{"length / source / score": {metric: value and paired differences}}; "mean" averages the clip lengths.
+
+    ``vs_current`` is the difference to plain cosine (with the code if there is one), ``vs_simplest`` to the same-source
+    cosine fitted on 3 s crops with the same features, ``vs_logmel`` to the same score without the code.
+    """
+    cells = dict(cells)
+    cells["mean"] = {name: {k: np.mean([c[name][k] for c in cells.values()], axis=0) for k in m}
+                     for name, m in next(iter(cells.values())).items()}
+    out = {}
+    for cell, table in cells.items():
+        current = "both / cosine" if "both / cosine" in table else "logmel / cosine"
+        for name, m in table.items():
+            source, kind = name.split(" / ")
+            others = dict(current=current, simplest=f"{source} / same-source cosine, fitted on 3 s",
+                          logmel=f"{source.replace('both', 'logmel', 1)} / {kind}")
+            out[f"{cell} / {name}"] = {
+                k: dict(value=interval(v), **{f"vs_{o}": interval(v, table[n][k]) for o, n in others.items()
+                                              if n != name and k in table.get(n, {})}) for k, v in m.items()}
+    return out
 
 
 def main() -> None:
@@ -141,33 +193,18 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args()
     d, model = devset.load(), BayesianCSC.load(args.model) if args.model else None
-    corpus = [load_logmel(p) for p in args.corpus.read_text().split()]
-    _, inv = np.unique(d["species"], return_inverse=True)
-    n = inv.max() + 1  # bootstrap over species: the first row is the estimate, the others are replicates
-    W = np.concatenate([np.ones((1, len(inv))), np.random.default_rng(0).multinomial(n, np.full(n, 1 / n), 1000)[:, inv]])
-    W /= W.sum(axis=1, keepdims=True)
-    fmt = lambda a: "{:.3f} [{:.3f}, {:.3f}]".format(a[0], *np.quantile(a[1:], [0.025, 0.975]))
-    res: dict = dict(model=str(args.model), same_source=str(args.same_source), table={})
+    clips, corpus = [load_logmel(p) for p in d["clip"]], [load_logmel(p) for p in args.corpus.read_text().split()]
+    comparer, cells = SameSource.load(args.same_source), {}
     for seconds, k in TASKS.items():
-        win, base = int(round(seconds * FPS)), None
-        comparers = {"3 s": SameSource.load(args.same_source)}
-        if args.own_length:
-            comparers[f"{seconds} s"] = fit_same_source(corpus, model, win=win)
-        for name, S, same in dev_scores(d, model, comparers, corpus, win):
-            thr, tpr, fpr = curves(S, d["species"], d["class"])
-            tpr, fpr = W @ tpr, W @ fpr
-            f1, rows = episode_f1(tpr, fpr, k), np.arange(len(W))
-            at = {"auc": auc(tpr, fpr), "best F1": f1.max(axis=1),
-                  "F1, wrong references as null": f1[rows, np.abs(fpr - NULL_FALSE_ALARMS).argmin(axis=1)]}
-            if same is not None:
-                at["F1, same source more likely"] = f1[:, min(np.searchsorted(thr, same), len(thr) - 1)]
-            base = base or at
-            res["table"][f"{seconds} s / {name}"] = {m: dict(value=fmt(a), vs_first=fmt(a - base[m]) if m in base else None)
-                                                     for m, a in at.items()}
-            print(f"{seconds} s  {name:50s}" + "  ".join(f"{m} {fmt(a)}" for m, a in at.items()), flush=True)
+        f = dev_features(model, clips, corpus, int(round(seconds * FPS)), args.own_length)
+        cells[f"{seconds} s"] = {name: dev_metrics(S, d["species"], d["class"], k, thr)
+                                 for name, S, thr in dev_scores(f, comparer, 1 / (k + 1))}
+    table = tabulate(cells)
+    for name, m in table.items():
+        print(f"{name:75s}" + "  ".join("{} {:.3f} [{:.3f}, {:.3f}]".format(k, *v["value"]) for k, v in m.items()))
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps(res, indent=1))
+        args.out.write_text(json.dumps(dict(model=str(args.model), same_source=str(args.same_source), table=table), indent=1))
         print(f"wrote {args.out}")
 
 

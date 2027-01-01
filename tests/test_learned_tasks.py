@@ -6,7 +6,7 @@ import numpy as np
 from sklearn.metrics import roc_auc_score
 
 from bcsc.compare import SameSource
-from benchmarks.beans_next import matching, paired, presence
+from benchmarks.beans_next import learned_detection, matching, paired, presence
 from benchmarks.beans_next.evaluate import label_macro_f1, window_starts
 from benchmarks.beans_next.learned_detection import auc, curves, episode_f1, pair_scores, s_norm, same_source_threshold
 
@@ -123,6 +123,25 @@ def test_cosine_scores_are_clip_embedding_products():
     E = m.embed(raw["whole"])
     E /= np.linalg.norm(E, axis=1, keepdims=True)
     np.testing.assert_allclose(S, E @ E[:4].T)
+
+
+def test_detection_dev_table_covers_every_score():
+    rng, species, pool = np.random.default_rng(0), np.repeat(np.arange(12), 3), np.repeat([0, 1], 18)
+    d, group = matching.N_STATS + matching.N_CORR, np.repeat(np.arange(30), 2)
+    clip, cohort = rng.standard_normal((12, d))[species], rng.standard_normal((30, d))[group]
+    f = dict(plain=clip + rng.standard_normal(clip.shape), clip=clip + rng.standard_normal(clip.shape),
+             cohort=cohort + rng.standard_normal(cohort.shape), group=group)
+    comparer = SameSource().fit(f["cohort"], group)
+    cells = {c: {name: learned_detection.dev_metrics(S, species, pool, k, thr)
+                 for name, S, thr in learned_detection.dev_scores(f, comparer, 1 / (k + 1))} for c, k in (("2 s", 4), ("4 s", 3))}
+    table = learned_detection.tabulate(cells)
+    assert len(table) == 3 * 5  # two lengths and their mean; plain cosine, and two scores with and without s-norm
+    best = "logmel+corr / same-source cosine, fitted on 3 s"
+    row = table[f"mean / {best}"]["best_f1"]
+    np.testing.assert_allclose(row["value"][0], np.mean([cells[c][best]["best_f1"][0] for c in cells]))
+    np.testing.assert_allclose(row["vs_current"][0], row["value"][0] - table["mean / logmel / cosine"]["best_f1"]["value"][0])
+    assert "vs_simplest" not in row and "vs_simplest" in table[f"mean / {best}, s-norm"]["best_f1"]
+    assert all(m["null_f1"]["value"][0] <= m["best_f1"]["value"][0] + 1e-12 for m in table.values())
 
 
 def test_embedder_accepts_windows(monkeypatch):
