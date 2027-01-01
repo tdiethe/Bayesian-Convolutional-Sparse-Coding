@@ -1350,27 +1350,29 @@ previous recipes.
 * **Few-shot detection** (which of 3–4 reference sounds are in the query?). A reference is scored by its cosine to the query
   in the same-source space instead of the cosine of standardised features.
 
-**Choosing the presence recipe.** The dev data are bird-presence and amphibian-presence, two tasks of the same kind that
-we do not evaluate, without the examples that share a recording with an evaluated task or with the audio behind the
-dictionary and the matcher (1,393 and 1,401 examples are left). How much extra features help a probe depends on the
-number of labels, so it was trained on balanced subsets of 448 and 636 examples, the sizes of mammal- and
-insect-presence. The table gives accuracy / AUC averaged over both tasks and both sizes, with 95% intervals over species
-(first dictionary seed).
+**Choosing the presence recipe.** The dev data are bird-presence and amphibian-presence, two tasks of the same kind
+that we do not evaluate, without the examples that share a recording with an evaluated task or with the audio behind
+the dictionary and the matcher (1,362 and 1,365 examples are left). How much extra features help a probe depends on
+the number of labels, so it was trained on balanced subsets of 448 and 636 examples, the sizes of mammal- and
+insect-presence. The table gives accuracy / AUC averaged over both tasks and both sizes, with 95% intervals over
+species (first dictionary seed). It was computed again after the test run, with the stricter source filter described
+under "Limitations and next steps". The version on which the recipe was chosen had 67 more examples and ranked the
+recipes with the code in the same order.
 
 | Probe input | Log-mel only | With the code | vs current recipe, accuracy | vs current recipe, AUC |
 |---|---:|---:|---:|---:|
-| Whole clip: code + log-mel statistics (current recipe) | 0.745 / 0.810 | 0.779 / 0.850 | | |
-| Whole clip, with band correlations | 0.770 / 0.837 | 0.783 / 0.854 | +0.004 [−0.002, +0.009] | +0.004 [−0.000, +0.009] |
-| The same features, mean over the loudest 3 s crops | 0.772 / 0.842 | 0.775 / 0.853 | −0.005 [−0.016, +0.004] | +0.003 [−0.006, +0.012] |
-| The same features, maximum over those crops | 0.746 / 0.819 | 0.772 / 0.843 | −0.007 [−0.017, +0.002] | −0.007 [−0.016, +0.003] |
-| Loudest crops, whitened | 0.791 / 0.868 | 0.790 / 0.875 | +0.011 [−0.004, +0.022] | +0.025 [+0.009, +0.038] |
-| **Loudest crops, same-source** | 0.789 / 0.867 | **0.796 / 0.879** | **+0.017 [+0.003, +0.029]** | **+0.029 [+0.014, +0.040]** |
+| Whole clip: code + log-mel statistics (current recipe) | 0.739 / 0.805 | 0.775 / 0.846 | | |
+| Whole clip, with band correlations | 0.764 / 0.833 | 0.781 / 0.852 | +0.006 [−0.001, +0.012] | +0.006 [+0.001, +0.011] |
+| The same features, mean over the loudest 3 s crops | 0.768 / 0.840 | 0.775 / 0.848 | −0.000 [−0.012, +0.010] | +0.002 [−0.009, +0.011] |
+| The same features, maximum over those crops | 0.744 / 0.817 | 0.763 / 0.835 | −0.012 [−0.022, −0.001] | −0.011 [−0.020, −0.001] |
+| Loudest crops, whitened | 0.783 / 0.863 | 0.787 / 0.870 | +0.012 [−0.003, +0.026] | +0.024 [+0.009, +0.036] |
+| **Loudest crops, same-source** | 0.784 / 0.864 | **0.796 / 0.874** | **+0.021 [+0.005, +0.033]** | **+0.028 [+0.013, +0.040]** |
 
-* **On these tasks the space helps.** Next to the code, neither band correlations nor the loudest crops change anything. The
-  same crop features in same-source coordinates gain +0.022 [+0.012, +0.031] in accuracy over their standardised average.
-* **Log-mel features gain most.** Without a dictionary the learned space lifts the probe from 0.745 to 0.789, level with the
-  current recipe with the code (+0.009 [−0.003, +0.021]). The code is worth +0.035 [+0.021, +0.048] in the current
-  recipe but only +0.007 [−0.004, +0.018] in the learned space.
+* **On these tasks the space helps.** Next to the code, band correlations add little and the loudest crops nothing.
+  The same crop features score 0.796 in same-source coordinates instead of 0.775 as a standardised average.
+* **Log-mel features gain most.** Without a dictionary the learned space lifts the probe from 0.739 to 0.784, level
+  with the current recipe with the code (+0.009 [−0.006, +0.023]). The code is worth +0.036 [+0.022, +0.050] in the
+  current recipe but only +0.012 [−0.001, +0.024] in the learned space.
 
 **Choosing the detection recipe.** Matching only ranks the references of one query. In detection one threshold serves all
 queries, so scores must also be comparable between queries. The dev data are the 785 recordings of the species dev set,
@@ -1418,7 +1420,7 @@ macro-F1, where answering every reference gives 0.269 on DCASE and 0.227 on gibb
 * **The presence gain does not carry over** from birds and amphibians to mammals and insects. The dev gain was not an
   artefact of where the clips come from. That was a real risk: 97% of the Xeno-canto clips in bird-presence are
   positive but only 7% in amphibian-presence, so a probe can profit from recognising the archive. Among clips of one
-  archive, however, the gain is larger (+0.043 [+0.026, +0.057] AUC). We had no mammal and only 72 insect recordings left
+  archive, however, the gain is larger (+0.043 [+0.025, +0.056] AUC). We had no mammal and only 72 insect recordings left
   to tune on, and did not look further for the cause.
 * **The DCASE gain is a shortcut.** The prompts mix clips from five recording projects (songbirds, hyenas, meerkats,
   jackdaws, and one labelled "Other Animal"). Of the 125 references that do occur in their query, 123 come from the
@@ -1828,9 +1830,9 @@ models/, results/    trained dictionaries (unrectified and rectified front ends)
   in one task and one in another, and our filter compared ids only. By file name, which the audio confirms, 4 of the
   800 clips of the 8.3 h corpus, 26 of the 4,763 of the 39.6 h corpus and 23 of the matcher's 2,794 recordings also
   occur in mammal- or insect-presence. No labels were involved, and the matching and detection tasks are not affected.
-  Leaving the affected examples out changes little: with the 8.3 h dictionaries, code + log-mel accuracy goes from
-  0.766 to 0.766 on mammals and from 0.811 to 0.813 on insects. `data.py` now compares both, and the stored lists are
-  kept because the models were trained on them.
+  The overlap did not help: without the affected examples, code + log-mel accuracy is the same or slightly higher (8.3
+  h, 64 atoms: 0.766 and 0.766 on mammals, 0.811 and 0.813 on insects; 39.6 h, 128 atoms: 0.765 and 0.772, 0.820 and
+  0.825). `data.py` now compares both, and the stored lists are kept because the models were trained on them.
 * **Dictionary learning is non-convex.** On synthetic data (4 true atoms), an over-complete dictionary
   (6 atoms) with atoms longer than the truth and annealing recovers most true atoms at cosine ≥ 0.93.
   Across 5 seeds the worst-recovered atom scored 0.72–0.87. Split/merge moves or atom re-seeding from residuals would help.
