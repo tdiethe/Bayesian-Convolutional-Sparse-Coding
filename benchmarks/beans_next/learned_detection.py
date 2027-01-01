@@ -115,14 +115,14 @@ def dev_features(model, clips: list[np.ndarray], corpus: list[np.ndarray], win: 
     one = lambda specs, **kw: crop_features(specs, model, 1, pick=loudest_crops, **kw)[:-1]
     cuts = [loudest_crops(S, 1, win, step=1)[0] for S in clips]
     out = dict(zip(("plain", "clip"), one(cuts, win=win, floors=(PLAIN, FLOORS))))
-    long = [S for S in corpus if S.shape[1] >= 2 * win]
-    some = [loudest_crops(long[i], 2, win) for i in np.random.default_rng(0).permutation(len(long))[:COHORT]]
+    order = [i for i in np.random.default_rng(0).permutation(len(corpus)) if corpus[i].shape[1] >= 2 * win]
+    some = [loudest_crops(corpus[i], 2, win) for i in order[:COHORT]]
     flat = [c for crops in some for c in crops]
     out["cohort"], out["group"] = one(flat, win=win)[0], np.repeat(np.arange(len(some)), [len(c) for c in some])
     if win > WIN:
         out["clip_3s"], out["cohort_3s"] = one(cuts)[0], one(flat)[0]
     if own:
-        out["fit"], out["fit_group"] = crop_features(long, model, FIT_CROPS, win)
+        out["fit"], out["fit_group"] = crop_features([S for S in corpus if S.shape[1] >= 2 * win], model, FIT_CROPS, win)
     return out
 
 
