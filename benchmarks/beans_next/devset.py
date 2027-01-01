@@ -100,6 +100,12 @@ def check(d: dict) -> None:
     assert not len(bad), f"{len(bad)} dev examples share a recording with an evaluated task"
 
 
+def shared_rows(clips: np.ndarray, lists: dict[str, list[str]], sources: dict[str, set]) -> dict[str, list[int]]:
+    """Positions of the clips that share a recording with each list of clips."""
+    used = {name: set().union(*(sources[p] for p in paths)) for name, paths in lists.items()}
+    return {name: [i for i, p in enumerate(clips) if sources[p] & u] for name, u in used.items()}
+
+
 # ---------------------------------------------------------------------------------------------- command line
 def similarities(d: dict, model, comparer, n_crops: int, seconds: float | None = None) -> dict[str, np.ndarray]:
     """Similarity matrices for each feature source: ``whole-clip cosine`` (what evaluate.py does without
@@ -143,6 +149,8 @@ def similarities(d: dict, model, comparer, n_crops: int, seconds: float | None =
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fetch", action="store_true", help="download and featurise the dev recordings, then stop")
+    ap.add_argument("--shared-rows", type=Path, nargs="+", default=None, metavar="CORPUS_LIST",
+                    help="write to --out which dev recordings also occur in these corpus lists, then stop")
     ap.add_argument("--model", type=Path, default=None, help="BCSC dictionary (omit for log-mel only)")
     ap.add_argument("--same-source", type=Path, default=None, help="comparison model from benchmarks.beans_next.matching")
     ap.add_argument("--crops", type=int, default=10, help="at most this many 3 s crops per recording")
@@ -156,6 +164,13 @@ def main() -> None:
 
         check(d)
         fetch_and_featurize(sorted(d["clip"]))
+        return
+    if args.shared_rows:
+        from benchmarks.beans_next.data import clip_sources, load_metadata
+
+        rows = shared_rows(d["clip"], {f.stem: f.read_text().split() for f in args.shared_rows}, clip_sources(load_metadata()))
+        args.out.write_text("{\n" + ",\n".join(f' "{k}": {json.dumps(v)}' for k, v in rows.items()) + "\n}\n")
+        print(f"wrote {args.out}: " + ", ".join(f"{len(v)} recordings shared with {k}" for k, v in rows.items()))
         return
     from bcsc.compare import SameSource
     from bcsc.model import BayesianCSC
