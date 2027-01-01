@@ -1402,8 +1402,8 @@ macro-F1, where answering every reference gives 0.269 on DCASE and 0.227 on gibb
 Recipe and thresholds were fixed before the test run, and each test task was scored once. The checks for shortcuts and
 the numbers for the rejected threshold were computed afterwards from the stored scores. Nothing was chosen on them.
 Results: `results/learned_tasks/`, with per-example outcomes; the checks are in `shortcuts.json`. The current recipe's
-insect scores can differ by up to 0.009 from earlier sections: cached codes are rounded to half precision, which can
-change the L2 strength chosen in a fold.
+insect scores differ by up to 0.009 from earlier sections. Codes that are computed afresh, rounded in the cache or cached
+by an earlier version differ slightly, and that can change the L2 strength chosen in a fold.
 
 ### Training the dictionary to tell sources apart
 
