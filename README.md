@@ -49,27 +49,29 @@ space" and "Presence and detection in the learned space".
 | Combining code statistics with log-mel statistics | The most consistent gain: +0.03 on matching |
 | Mixed atom lengths {8, 16, 32, 64} with log-mel | +0.020 on matching, every seed; under one standard error |
 | 39.6 h corpus (vs 8.3 h), equal compute | +0.024 on matching with log-mel (2 seeds, about one SE); insect AUC slightly lower; does not stack with mixed lengths |
+| 128 atoms instead of 64 in the learned space (3 matched pairs of dictionaries) | +0.008 [+0.003, +0.013] on the dev set; the best of them changes nothing on the benchmark (−0.002 [−0.024, +0.021]); half the speed |
 | K = 128 on 39.6 h, code alone (vs K = 64 on 39.6 h) | +0.035 on matching (about 1.5 SE); nothing once log-mel is added; half the speed |
 | Label-free contrast detector on gibbon | 0.326 vs 0.227 for "all references" (bootstrap 95% CI of the gain: 0.071–0.132) |
 | Nested-CV choice of the presence probe's L2 strength | Removes K = 128's apparent presence deficit (probe overfitting) |
 
 **What did not help (all within noise or worse):** temporal pooling (multi-scale, modulation and co-occurrence
 statistics), a learned second-layer CSC pooling, a slower-forgetting dictionary update, PCEN, a Student-t likelihood
-(lower insect AUC on every seed), longer training on the larger corpus, uniform 64-frame atoms (same matching gain as
-mixed lengths but lower insect AUC), training the atoms to tell recordings apart (no better than random moves of the
-atoms), the learned matching space for presence (no change on mammals, insect AUC −0.029 [−0.049, −0.011]) and for
-detection (no change on gibbon; on DCASE it only recognises the recording project), and, for gibbon,
-reference-conditioned dictionaries, DTW over code sequences and call-type separation.
+(lower insect AUC on every seed), longer training on the larger corpus, 39.6 h instead of 8.3 h of training audio in
+the learned space (−0.000 [−0.003, +0.003]), uniform 64-frame atoms (same matching gain as mixed lengths but lower
+insect AUC), training the atoms to tell recordings apart (no better than random moves of the atoms), the learned
+matching space for presence (no change on mammals, insect AUC −0.029 [−0.049, −0.011]) and for detection (no change on
+gibbon; on DCASE it only recognises the recording project), and, for gibbon, reference-conditioned dictionaries, DTW
+over code sequences and call-type separation.
 
-**Lessons.** Seed-to-seed spread (about ±0.02–0.03) is as large as most effects, so every comparison above
-averages 3 dictionary seeds. The 4-way tasks are too small to choose between methods. The species dev set
-(`results/devset_species.csv`) resolves differences of about 0.015 and shares no recording with an evaluated task. How
+**Lessons.** Seed-to-seed spread (about ±0.02–0.03) is as large as most effects, so every comparison above averages 3
+dictionary seeds. The 4-way tasks are too small to choose between methods. The species dev set
+(`results/devset_species.csv`) resolves differences of about 0.01 and shares no recording with an evaluated task. How
 features are compared mattered more than any change to the dictionary. Training is deterministic for a given code
 version. The first detection results used a per-example set-F1, which made detection look unsolved. Under the
 benchmark's label-wise macro-F1, DCASE detection is well above the trivial answers, but recognising the recording
-project alone does as well (0.453). The default model remains `models/bcsc_k64_l32_median_v2.npz` (K = 64, L = 32,
-8.3 h), with the matcher `models/same_source_k64_l32_median_v2.npz`. The larger, mixed-length and 39.6 h
-dictionaries have not been tried in the learned space yet.
+project alone does as well (0.453). The default model remains `models/bcsc_k64_l32_median_v2.npz` (K = 64, L = 32, 8.3
+h), with the matcher `models/same_source_k64_l32_median_v2.npz`. In the learned space 128 atoms gain a little on the
+dev set, but not visibly on the benchmark, and they take twice as long.
 
 ## Model
 
@@ -594,7 +596,8 @@ Detection macro-F1 differences under about ±0.03 are noise.
 Conclusion: with the 39.6 h corpus, K = 128 improves posterior-only matching (0.540 vs 0.505, consistent over seeds but about
 1.5 standard errors) and, with the probe's L2 strength chosen by nested CV, slightly improves insect presence. It does not improve
 the best combined system (posterior + log-mel), and it does not improve detection. It costs twice the encoding time. K = 64 stays the default. K = 128 on 39.6 h is the
-best choice if the posterior features must stand alone.
+best choice if the posterior features must stand alone. "Larger dictionaries in the learned space" repeats the comparison on a
+larger dev set, with the same conclusion.
 Raw numbers: `results/beans_next_k128_l32_median_{s1,s2,40h_b400,40h_b400_seed1,40h_b400_seed2}.json`,
 `results/beans_next_k128_ms8-64_median_40h_b400{,_seed1,_seed2}.json`, `results/detection_macro_f1/`, `results/probe_check.json`,
 `results/presence_nested/` and `results/heldout_fit_k128.json`, with matching `results/eval_*.log`, `models/train_*.log`, `results/probe_check.log`
@@ -1335,6 +1338,56 @@ that rarely co-occur), and the statistics of the model's denoised reconstruction
 (−0.004), matching over small pitch shifts (no change), an exact multi-crop Bayes factor instead of averaged embeddings
 (−0.031), and whitening the log-mel noise before coding (−0.011 [−0.022, −0.000]).
 
+### Larger dictionaries in the learned space
+
+Under plain cosine, larger and mixed-length dictionaries and more training audio looked slightly better, but the 4-way
+tasks could not resolve the differences (see "K = 128 with more data"). The species dev set can. Each dictionary gets
+its own matcher, fitted on the same 2,794 unlabelled recordings with unchanged settings. Every row averages 3
+dictionary seeds, and differences are paired by recording.
+
+| Dictionary | All three, same class | vs default | All three, same genus | vs default | Code alone, same class | vs default |
+|---|---:|---:|---:|---:|---:|---:|
+| **64 atoms of 32 frames, 8.3 h (default)** | 0.660 | | 0.493 | | 0.600 | |
+| 64 atoms, mixed lengths, 8.3 h | 0.662 | +0.002 [−0.005, +0.009] | 0.499 | +0.005 [−0.003, +0.014] | 0.612 | +0.012 [+0.001, +0.024] |
+| 64 atoms, 39.6 h | 0.659 | −0.001 [−0.005, +0.004] | 0.495 | +0.002 [−0.005, +0.009] | 0.600 | +0.000 [−0.008, +0.009] |
+| 64 atoms, mixed lengths, 39.6 h | 0.664 | +0.004 [−0.002, +0.011] | 0.497 | +0.004 [−0.003, +0.010] | 0.619 | +0.019 [+0.007, +0.030] |
+| 128 atoms, 8.3 h | 0.668 | +0.009 [+0.002, +0.016] | 0.506 | +0.013 [+0.004, +0.022] | 0.625 | +0.025 [+0.014, +0.035] |
+| 128 atoms, 39.6 h | 0.666 | +0.007 [+0.001, +0.013] | 0.501 | +0.008 [−0.001, +0.015] | 0.624 | +0.024 [+0.014, +0.034] |
+| **128 atoms, mixed lengths, 39.6 h** | 0.671 | +0.011 [+0.004, +0.019] | 0.511 | +0.018 [+0.009, +0.027] | 0.635 | +0.035 [+0.023, +0.046] |
+
+* **More atoms help a little.** Averaged over the three matched pairs of rows, 128 atoms instead of 64 gain +0.008
+  [+0.003, +0.013] with all three features, +0.011 [+0.005, +0.017] against same-genus confusers, and +0.021 [+0.014,
+  +0.028] for the code alone.
+* **Mixed atom lengths help the code alone** (+0.014 [+0.006, +0.022]). Next to the log-mel features, little of that
+  is left (+0.004 [−0.001, +0.008]).
+* **More training audio changes nothing:** −0.000 [−0.003, +0.003] for 39.6 h instead of 8.3 h.
+* **The best dictionary** has 128 atoms of mixed lengths and 39.6 h of audio: +0.011 [+0.004, +0.019]. It nearly
+  doubles what the code adds to the log-mel features, from +0.012 [+0.002, +0.024] to +0.023 [+0.011, +0.036]. Against
+  same-genus confusers, where the default code adds nothing, it adds +0.018 [+0.004, +0.032].
+* **The band correlations already hold part of what a larger dictionary finds.** Without them (code + log-mel
+  statistics) the best dictionary gains twice as much, +0.023 [+0.013, +0.033].
+* **The gain does not come from dev recordings in the training audio.** 172 of the 785 are also in the 39.6 h corpus,
+  21 of them in the 8.3 h corpus too. On the other 613 the best dictionary gains +0.012 [+0.004, +0.020], and the
+  other differences hardly change either.
+
+**On the benchmark the gain does not show.** Only the best dictionary was scored there (mean ± standard deviation over
+3 seeds, all three features, paired bootstrap over examples):
+
+| Task | n | Default | 128 atoms, mixed lengths, 39.6 h | Difference |
+|---|---:|---:|---:|---:|
+| Unseen species | 200 | 0.668 ± 0.012 | 0.645 ± 0.013 | −0.023 [−0.053, +0.007] |
+| Crow | 200 | 0.598 ± 0.010 | 0.618 ± 0.018 | +0.020 [−0.015, +0.053] |
+| Both | 400 | 0.633 | 0.632 | −0.002 [−0.024, +0.021] |
+
+A gain of 0.01 is too small to see in 400 examples, and a small loss cannot be excluded either. **The default
+therefore stays** at 64 atoms trained on 8.3 h. 128 atoms encode at half the speed (40× instead of 82× real time) for
++0.011 on top of the +0.153 that the learned space brought.
+
+The settings of the matcher were chosen with the 64-atom dictionary, which may be a small handicap for the larger
+ones. Uniform atoms of 64 frames (8.3 h) were dropped after one seed (+0.004 [−0.004, +0.011]). Results:
+`results/devset/` and `results/beans_next_same_source_k128_*.json`. The matchers of these dictionaries are not stored
+(4–5 MB each); "Reproducing" has the commands.
+
 ### Presence and detection in the learned space
 
 Do band correlations and the same-source space also help the other two task families? **Not in a way we would use.**
@@ -1740,6 +1793,29 @@ per-example outcomes that `evaluate.py` writes (bootstrap intervals differ by up
 by recording session comes from `shortcuts.py`, see the commands below. The comparisons behind the choices (weights, floors, crops), the dropped
 ideas and the species-label check used exploratory scripts that are not in this repository.
 
+Larger dictionaries in the learned space: fit and score a matcher for each (about 10 min per dictionary with 64 atoms and
+20 min with 128), tabulate the dev set, and score the best ones on the benchmark. The stored files of these dictionaries were
+computed from cached crop features and leave out the dev rows for whole clips. For the default dictionary this shortcut
+reproduces the dev scores to within 0.0001, and for one of the best ones it gives the same benchmark answers as the commands:
+
+```bash
+for n in k64_ms8-64_median{,_s1,_s2} k64_l32_median_40h_b300{,_seed1,_seed2} k64_ms8-64_median_40h_b300{,_seed1,_seed2} k128_l32_median{,_s1,_s2} k128_l32_median_40h_b400{,_seed1,_seed2} k128_ms8-64_median_40h_b400{,_seed1,_seed2}; do
+  PYTHONPATH=. python -m benchmarks.beans_next.matching --model models/bcsc_$n.npz --out models/same_source_$n.npz
+  PYTHONPATH=. python -m benchmarks.beans_next.devset --model models/bcsc_$n.npz --same-source models/same_source_$n.npz --out results/devset/$n.json
+done
+PYTHONPATH=. python -m benchmarks.beans_next.devset --shared-rows results/pretrain_clips_8h.txt results/pretrain_clips_40h.txt results/same_source_clips.txt --out results/devset_shared_rows.json
+R=results/devset   # put --without=pretrain_clips_40h first for the recordings that no training corpus contains
+PYTHONPATH=. python -m benchmarks.beans_next.devset_table --contrast="128 atoms:5-1,6-3,7-4" --contrast="mixed lengths:2-1,4-3,7-6" --contrast="39.6 h:3-1,4-2,6-5" \
+  "64, 8.3 h" $R/k64_l32_median_{v2,s1,s2}.json -- "64, mixed, 8.3 h" $R/k64_ms8-64_median{,_s1,_s2}.json \
+  -- "64, 39.6 h" $R/k64_l32_median_40h_b300{,_seed1,_seed2}.json -- "64, mixed, 39.6 h" $R/k64_ms8-64_median_40h_b300{,_seed1,_seed2}.json \
+  -- "128, 8.3 h" $R/k128_l32_median{,_s1,_s2}.json -- "128, 39.6 h" $R/k128_l32_median_40h_b400{,_seed1,_seed2}.json \
+  -- "128, mixed, 39.6 h" $R/k128_ms8-64_median_40h_b400{,_seed1,_seed2}.json
+for n in k128_ms8-64_median_40h_b400{,_seed1,_seed2}; do
+  PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --tasks crow-4way unseen-species-4way giant-otter-4way zebra-4way --methods both+corr bcsc --model models/bcsc_$n.npz --same-source models/same_source_$n.npz --out results/beans_next_same_source_$n.json
+done
+PYTHONPATH=. python -m benchmarks.beans_next.paired unseen-species-4way "results/beans_next_same_source_k64_*.json::both+corr" "results/beans_next_same_source_k128_ms8-64_median_40h_b400*.json::both+corr"
+```
+
 Presence and detection in the learned space: fetch the presence dev clips, run the two dev experiments (about 1 h for
 presence and 20 min for detection on 2 cores), then the test tasks with the matchers from above (up to 13 min per dictionary):
 
@@ -1806,7 +1882,8 @@ bcsc/hierarchy.py    second CSC layer on the layer-1 code (learned pooling): inp
 benchmarks/          BEANS-Next download/featurisation, training, evaluation, held-out fit, presence-probe check and
                      nested-CV presence table, efficiency benchmark
                      (contrast_detection.py: gibbon/dcase detection against the prompt's background clips;
-                     devset.py: species-matching dev set; matching.py: crop features and the same-source matcher;
+                     devset.py, devset_table.py: species-matching dev set, and its tables averaged over dictionary seeds;
+                     matching.py: crop features and the same-source matcher;
                      presence.py, learned_detection.py: dev experiments for presence and detection in the learned space;
                      paired.py: paired comparison of recipes across dictionary seeds;
                      shortcuts.py: do scores recognise the sounds, or the recording project, archive or session?
@@ -1819,9 +1896,8 @@ models/, results/    trained dictionaries (unrectified and rectified front ends)
 ## Limitations and next steps
 
 * **The learned matching space needs about 1 s of audio, and its dev set has no mammals.** Otter and zebra matching
-  therefore still use plain cosine, and the dev set cannot guide improvements there. The space has only been fitted
-  for the K = 64, L = 32, 8.3 h dictionaries. The larger, mixed-length and 39.6 h ones are untested in it. It does not
-  help detection or presence (see "Presence and detection in the learned space").
+  therefore still use plain cosine, and the dev set cannot guide improvements there. The space does not help detection
+  or presence (see "Presence and detection in the learned space").
 * **Two benchmark tasks can be answered in part from recording conditions.** Of the 125 right references of DCASE
   detection, 123 come from the query's recording project. In unseen species, picking the nearest archive number scores
   0.549. Scores on these tasks overstate how well a system recognises the sounds. The species dev set has a check for
@@ -1851,7 +1927,8 @@ models/, results/    trained dictionaries (unrectified and rectified front ends)
   (cumulative average after annealing) does not help either: −0.018 on matching excluding zebra and a slightly worse
   held-out fit, from stale statistics. A learned second-layer CSC pooling does not help either: alone it loses
   0.07 on matching, and next to layer-1 pooling it changes nothing beyond noise. These comparisons all used cosine
-  matching. What did pay was changing the comparison itself (see "Matching in a learned space").
+  matching. What did pay was changing the comparison itself (see "Matching in a learned space"). In that space 128 atoms gain
+  +0.008 [+0.003, +0.013] on the species dev set and more training audio nothing (see "Larger dictionaries in the learned space").
   K = 128 on 39.6 h (3 seeds, equal compute) is the best posterior-only matcher (4-way mean 0.540 vs 0.505 for K = 64,
   about 1.5 standard errors) but adds nothing combined with log-mel (0.562 vs 0.560) or on detection, at half the encoding speed.
 * **Presence results outside the nested-CV table in "K = 128 with more data" use a fixed probe L2 strength (α = 10)**, too weak

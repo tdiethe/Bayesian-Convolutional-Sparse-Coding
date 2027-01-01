@@ -74,7 +74,7 @@
   32,
   64
  ],
- "same_source": "/tmp/claude-0/s/802241523551/scratchpad/dictionaries/matchers/same_source_k128_ms8-64_median_40h_b400_seed1.npz",
+ "same_source": "models/same_source_k128_ms8-64_median_40h_b400_seed1.npz",
  "encode_speed": {
   "audio_hours": 0.08645277777777777,
   "encode_seconds": 7.440752029418945,

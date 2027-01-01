@@ -8,7 +8,7 @@ from bcsc.compare import SameSource, Whitening, scatter
 from bcsc.features import band_correlations
 from bcsc.model import BayesianCSC
 from benchmarks.beans_next.devset import bootstrap, expected_nway, other_session, shared_rows
-from benchmarks.beans_next.devset_table import SHARED, seed_average
+from benchmarks.beans_next.devset_table import SHARED, matched_difference, seed_average
 from benchmarks.beans_next.matching import columns, crop_features, cut, loudest_crops, select
 
 
@@ -183,6 +183,8 @@ def test_dev_table_averages_seeds_and_can_leave_recordings_out(tmp_path):
     assert set(mean) == {"row"}
     np.testing.assert_allclose(mean["row"], [0.3, 0.6, np.nan])
     np.testing.assert_allclose(seed_average([str(f) for f in files], skip=[1])["row"], [0.3, np.nan, np.nan])
+    groups = [{"row": np.array(v)} for v in ([0.1, 0.2], [0.2, 0.2], [0.4, 0.0], [0.7, 0.2])]
+    np.testing.assert_allclose(matched_difference(groups, "row", [(2, 1), (4, 3)]), [0.2, 0.1])
 
 
 def test_shared_rows_go_by_recording():
