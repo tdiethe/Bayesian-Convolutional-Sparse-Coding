@@ -1,11 +1,13 @@
 """Presence and detection in the learned space: bookkeeping and closed-form metrics."""
 
+import json
+
 import numpy as np
 from sklearn.metrics import roc_auc_score
 
 from bcsc.compare import SameSource
-from benchmarks.beans_next import matching, presence
-from benchmarks.beans_next.evaluate import window_starts
+from benchmarks.beans_next import matching, paired, presence
+from benchmarks.beans_next.evaluate import label_macro_f1, window_starts
 from benchmarks.beans_next.learned_detection import auc, curves, episode_f1, pair_scores, s_norm
 
 
@@ -48,7 +50,30 @@ def test_weighted_auc_matches_sklearn():
     rng = np.random.default_rng(0)
     y, w = rng.integers(0, 2, 200), rng.integers(0, 4, (3, 200)).astype(float)
     p = np.round(rng.random(200) + 0.3 * y, 1)  # with ties
-    np.testing.assert_allclose(presence.weighted_auc(p, y, w), [roc_auc_score(y, p, sample_weight=v) for v in w])
+    np.testing.assert_allclose(paired.weighted_auc(p, y, w), [roc_auc_score(y, p, sample_weight=v) for v in w])
+
+
+def test_weighted_macro_f1_matches_resampled_examples():
+    rng = np.random.default_rng(0)
+    answers = lambda: [frozenset(np.array(list("ABC"))[rng.random(3) < q].tolist()) for q in rng.choice([0.0, 0.4], 50)]
+    truths, preds, w = answers(), answers(), rng.integers(0, 3, (4, 50))
+    for v, f in zip(w, paired.weighted_macro_f1(truths, preds, w)):
+        rows = np.repeat(np.arange(50), v)
+        np.testing.assert_allclose(f, label_macro_f1([truths[i] for i in rows], [preds[i] for i in rows]))
+
+
+def test_compare_averages_runs_and_pairs_examples(tmp_path):
+    rng = np.random.default_rng(0)
+    for name, acc in (("a", 0.5), ("b", 0.7)):
+        for seed in range(3):
+            bits = "".join("01"[int(c)] for c in rng.random(200) < acc)
+            (tmp_path / f"{name}{seed}.json").write_text(json.dumps({"tasks": {"t": {"m": {"n": 200, "correct": bits}}}}))
+    a, b = (f"{tmp_path}/{name}*.json::m" for name in "ab")
+    out = paired.compare("t", [a, b, a])
+    assert out[a]["accuracy"]["vs_first"] == [0.0, 0.0, 0.0] and out[b]["accuracy"]["runs"] == 3
+    d, lo, hi = out[b]["accuracy"]["vs_first"]
+    np.testing.assert_allclose(d, out[b]["accuracy"]["value"][0] - out[a]["accuracy"]["value"][0])
+    assert lo < d < hi and lo > 0
 
 
 def test_detection_curves_match_pairwise_counts():

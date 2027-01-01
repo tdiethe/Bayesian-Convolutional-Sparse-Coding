@@ -215,6 +215,12 @@ def eval_matching(df, fz: Featurizer, embedder: ClipEmbedder | None = None, sour
             "correct": _bits(correct)}
 
 
+def _brief(r: dict) -> dict:
+    """A result without its per-example outcomes."""
+    return {k: _brief(v) if isinstance(v, dict) else v for k, v in r.items()
+            if k not in ("correct", "scores", "answers", "predictions", "labels", "probabilities")}
+
+
 def window_starts(frames: int, n: int) -> range:
     """First frames of the windows of a query that are compared with a reference of n frames."""
     return range(0, max(frames - n, 0) + 1, max(1, n // 2))
@@ -253,9 +259,10 @@ def eval_detection(df, fz: Featurizer, seed: int = 0, embedder: ClipEmbedder | N
     def metrics(preds):
         return {"macro_f1": label_macro_f1(truths, preds),
                 "f1": float(np.mean([set_f1(t, p) for t, p in zip(truths, preds)])),
-                "exact_set_accuracy": float(np.mean([t == p for t, p in zip(truths, preds)]))}
+                "exact_set_accuracy": float(np.mean([t == p for t, p in zip(truths, preds)])),
+                "predictions": ["".join(sorted(p)) for p in preds]}
 
-    out = {"n": len(truths)}
+    out = {"n": len(truths), "answers": ["".join(sorted(t)) for t in truths]}
     n_refs = [len(s) for s in scores]
     out["always_none"] = metrics([frozenset()] * len(truths))
     out["always_all"] = metrics([frozenset(LETTERS[:k]) for k in n_refs])
@@ -314,7 +321,7 @@ def eval_presence(df, fz: Featurizer, seed: int = 0) -> dict:
     y = (df.answer.str.lower().str.startswith("yes")).to_numpy().astype(int)
     proba, alphas = probe(X, y, seed)
     return {"accuracy": float(np.mean((proba > 0.5) == y)), "auc": float(roc_auc_score(y, proba)), "n": len(y),
-            "alpha": alphas}
+            "alpha": alphas, "labels": _bits(y), "probabilities": np.round(proba, 4).tolist()}
 
 
 def main() -> None:
@@ -373,7 +380,7 @@ def main() -> None:
             else:
                 r = eval_detection(sub, fz, embedder=embedder, source=method) if t in DETECT_TASKS else eval_presence(sub, fz)
             results["tasks"].setdefault(t, {})[method] = r
-            print("   ", json.dumps({k: v for k, v in r.items() if k != "scores"}), flush=True)
+            print("   ", json.dumps(_brief(r)), flush=True)
         if fz.audio_seconds > 0:
             results["encode_speed"] = {
                 "audio_hours": fz.audio_seconds / 3600, "encode_seconds": fz.encode_seconds,

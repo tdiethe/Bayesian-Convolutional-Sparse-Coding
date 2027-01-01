@@ -35,6 +35,7 @@ from bcsc.model import BayesianCSC
 from benchmarks.beans_next.data import _row_sources, fetch_and_featurize, load_logmel, load_metadata, source_ids
 from benchmarks.beans_next.evaluate import DETECT_TASKS, MATCH_TASKS, PRESENCE_TASKS, probe
 from benchmarks.beans_next.matching import CLIP_CROPS, N_CORR, columns, crop_features, loudest_crops, select
+from benchmarks.beans_next.paired import bootstrap_weights, interval, weighted_auc
 
 DEV_TASKS = ["bird-presence", "amphibian-presence"]
 CORPORA = [Path("results/pretrain_clips_8h.txt"), Path("results/same_source_clips.txt")]  # dictionary, matcher
@@ -153,31 +154,12 @@ def learned_space(recipe: str, source: str, comparer: SameSource | None, raw: di
 
 
 # ---------------------------------------------------------------------------------------------- scoring
-def weighted_auc(p: np.ndarray, y: np.ndarray, w: np.ndarray) -> np.ndarray:
-    """AUC of scores p under each row of the example weights w (ties count half)."""
-    _, rank = np.unique(p, return_inverse=True)
-    pos, neg = np.zeros((2, len(w), rank.max() + 1))
-    for b in range(len(w)):
-        pos[b], neg[b] = (np.bincount(rank, w[b] * (y == c), minlength=rank.max() + 1) for c in (1, 0))
-    below = np.cumsum(neg, axis=1) - 0.5 * neg
-    return (pos * below).sum(axis=1) / (pos.sum(axis=1) * neg.sum(axis=1))
-
-
-def summarise(runs: list[tuple[np.ndarray, np.ndarray]], y: np.ndarray, groups: np.ndarray, n_boot: int = 1000,
-              seed: int = 0) -> dict[str, np.ndarray]:
+def summarise(runs: list[tuple[np.ndarray, np.ndarray]], y: np.ndarray, groups: np.ndarray) -> dict[str, np.ndarray]:
     """Mean accuracy and AUC over runs (example indices, probabilities): first the estimate, then bootstrap
-    replicates that resample ``groups`` (the same ones for every call, so differences are paired)."""
-    _, g = np.unique(groups, return_inverse=True)
-    counts = np.random.default_rng(seed).multinomial(g.max() + 1, np.full(g.max() + 1, 1 / (g.max() + 1)), n_boot)
-    w = np.concatenate([np.ones((1, len(g))), counts[:, g]])
+    replicates that resample ``groups`` of examples."""
+    w = bootstrap_weights(groups, 1000)
     acc = [(w[:, i] @ ((p > 0.5) == y[i])) / w[:, i].sum(axis=1) for i, p in runs]
     return dict(accuracy=np.mean(acc, axis=0), auc=np.mean([weighted_auc(p, y[i], w[:, i]) for i, p in runs], axis=0))
-
-
-def interval(a: np.ndarray, b: np.ndarray | None = None) -> list[float]:
-    """Estimate and 95% interval of a, or of the paired difference a - b, from ``summarise``."""
-    d = a if b is None else a - b
-    return [float(d[0]), *(float(q) for q in np.nanquantile(d[1:], [0.025, 0.975]))]
 
 
 def main() -> None:
