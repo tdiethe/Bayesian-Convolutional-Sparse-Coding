@@ -1295,8 +1295,12 @@ that rarely co-occur), and the statistics of the model's denoised reconstruction
 
 ### Presence and detection in the learned space
 
-Do band correlations and the same-source space also help the other two task families? `evaluate.py --same-source` now
-covers them, with the matcher fitted above for matching and none of its settings changed.
+Do band correlations and the same-source space also help the other two task families? **Not in a way we would use.**
+Presence does not change on mammals and gets worse on insects. Detection scores higher on DCASE, but only because the
+space recognises which project a clip was recorded for, and it does not change on gibbon. Both task families keep their
+previous recipes.
+
+`evaluate.py --same-source` now covers them, with the matcher fitted above and none of its settings changed:
 
 * **Presence** (is there a mammal, or an insect, in the clip?). The logistic probe gets the clip embedding that the matcher
   uses, the average of the loudest 3 s crops in same-source coordinates, instead of standardised statistics of the whole
@@ -1320,8 +1324,8 @@ insect-presence. The table gives accuracy / AUC averaged over both tasks and bot
 | Loudest crops, whitened | 0.791 / 0.868 | 0.790 / 0.875 | +0.011 [−0.004, +0.022] | +0.025 [+0.009, +0.038] |
 | **Loudest crops, same-source** | 0.789 / 0.867 | **0.796 / 0.879** | **+0.017 [+0.003, +0.029]** | **+0.029 [+0.014, +0.040]** |
 
-* **It is the space that helps.** Next to the code, neither band correlations nor the loudest crops change anything. The
-  same crop features in same-source coordinates gain +0.022 [+0.012, +0.031] over their standardised average.
+* **On these tasks the space helps.** Next to the code, neither band correlations nor the loudest crops change anything. The
+  same crop features in same-source coordinates gain +0.022 [+0.012, +0.031] in accuracy over their standardised average.
 * **Log-mel features gain most.** Without a dictionary the learned space lifts the probe from 0.745 to 0.789, level with the
   current recipe with the code (+0.009 [−0.003, +0.021]). The code is worth +0.035 [+0.021, +0.048] in the current
   recipe but only +0.007 [−0.004, +0.018] in the learned space.
@@ -1344,16 +1348,62 @@ dictionary seed):
 | … score-normalised | 0.746 | 0.445 | +0.098 [+0.075, +0.119] | 0.438 | |
 
 * **The log Bayes factor loses here too**, by 0.044 [0.028, 0.066] to the cosine, although one threshold for all queries is
-  what it is built for. Normalising each score by both clips' scores against 1,000 unlabelled recordings repairs it. The
-  cosine does not need that. The four best scores differ by at most 0.006, every interval of their differences includes
-  zero, and we kept the simplest, the matcher's own cosine.
+  what it is built for. Normalising each score by both clips' scores against 1,000 unlabelled recordings repairs it, but
+  then it only ties with the cosine (+0.005 [−0.009, +0.017]). Normalising the cosine, or fitting the matcher on crops of
+  the clips' own length, changes little as well (at most +0.006, intervals include zero). We kept the simplest, the
+  matcher's own cosine, although it is not the nominal best.
 * **Two thresholds need no labels.** *Prompt-based*: the references of one prompt are different sounds, so their
-  similarities to each other show how high a wrong reference scores. Letting 10% of those pairs pass costs 0.006 against the best
-  threshold. *"Same source"*: the score at which two clips more likely than not share a source, calibrated on pairs of crops from the same and from
-  different unlabelled recordings. It is far too strict, because two crops of one recording are much more alike
-  (median similarity 0.41–0.46) than two recordings of one species (0.10–0.11): only a quarter of the true matches pass.
+  similarities to each other show how high a wrong reference scores. Letting 10% of those pairs pass costs 0.006 against
+  the best threshold. *"Same source"*: the score above which two clips more likely than not share a source, calibrated on
+  pairs of crops from the same and from different unlabelled recordings. On the dev set it is too strict, because two
+  crops of one recording are much more alike (median similarity 0.41–0.46) than two recordings of one species
+  (0.10–0.11), and only a quarter of the matches pass. So we chose the prompt-based one.
 
-@@TEST@@
+**On the benchmark** (mean ± standard deviation over 3 dictionary seeds, paired bootstrap over examples; detection is
+macro-F1, where answering every reference gives 0.269 on DCASE and 0.227 on gibbon):
+
+| Task | Current recipe | Same-source, log-mel only | Same-source, with the code | vs current recipe |
+|---|---:|---:|---:|---:|
+| Mammal presence, accuracy | 0.766 ± 0.007 | 0.761 | 0.778 ± 0.009 | +0.011 [−0.019, +0.042] |
+| Mammal presence, AUC | 0.848 ± 0.004 | 0.841 | 0.854 ± 0.005 | +0.006 [−0.017, +0.027] |
+| Insect presence, accuracy | 0.811 ± 0.009 | 0.775 | 0.792 ± 0.007 | −0.019 [−0.044, +0.006] |
+| Insect presence, AUC | 0.898 ± 0.012 | 0.860 | 0.869 ± 0.004 | **−0.029 [−0.049, −0.011]** |
+| DCASE detection, threshold from CV | 0.412 ± 0.010 | 0.443 | 0.458 ± 0.014 | **+0.046 [+0.004, +0.089]** |
+| DCASE detection, prompt-based threshold | 0.388 ± 0.022 | 0.205 | 0.183 ± 0.011 | **−0.205 [−0.281, −0.131]** |
+| Gibbon detection, threshold from CV | 0.247 ± 0.007 | 0.246 | 0.247 ± 0.007 | +0.000 [−0.015, +0.016] |
+| Gibbon detection, prompt-based threshold | 0.075 ± 0.013 | 0.113 | 0.144 ± 0.008 | **+0.070 [+0.024, +0.124]** |
+
+* **The presence gain does not carry over** from birds and amphibians to mammals and insects. The dev gain was not an
+  artefact of where the clips come from. That was a real risk: 97% of the Xeno-canto clips in bird-presence are
+  positive but only 7% in amphibian-presence, so a probe can profit from recognising the archive. Among clips of one
+  archive, however, the gain is larger (+0.043 [+0.026, +0.057] AUC). We had no mammal and only 72 insect recordings left
+  to tune on, and did not look further for the cause.
+* **The DCASE gain is a shortcut.** The prompts mix clips from five recording projects (songbirds, hyenas, meerkats,
+  jackdaws, and one labelled "Other Animal"). Of the 125 references that do occur in their query, 123 come from the
+  query's own project. Answering *every* reference from the query's project, known from the file names, scores 0.453
+  [0.404, 0.496]. The learned space does no better than that (+0.005 [−0.014, +0.022]) and agrees with it on 92% of the
+  references. Within a project, one threshold cannot tell right from wrong references in the learned space (AUC 0.460
+  [0.404, 0.516]), while it can to some extent with the current recipe (0.657 [0.603, 0.717]). Even inside one query, a
+  right reference beats a wrong one from the same project in only 54% of the pairs, against 63% (−0.094 [−0.181, −0.010]).
+* **The DCASE interval is also optimistic**, because it treats the examples as independent. Resampling the 19 recordings of
+  the queries instead gives [−0.028, +0.125].
+* **The dev set could not show this.** There the gain holds when a match must come from another recording session (+0.088
+  [+0.060, +0.111] in F1 at the best threshold), so the space does recognise species. But the dev confusers are other
+  species from anywhere in the archives, whereas DCASE asks for different calls from the same recorders.
+* **Gibbon stays below the trivial answer without labels.** The prompt-based threshold and the top-1 rule (0.161 to 0.216,
+  +0.056 [+0.016, +0.096]) both improve, but answering every reference scores 0.227.
+* **The label-free threshold chosen on dev fails on DCASE.** In 31% of the pairs of references in one prompt, the two come from
+  different recordings of one project. The space finds these nearly as alike (median similarity 0.54) as two cuts of one
+  recording (0.59), so the threshold ends up so high that only 16% of the right references pass. The "same source"
+  threshold, which lost on dev, would have given 0.444 ± 0.003 on DCASE and 0.252 ± 0.001 on gibbon (calibrated for the
+  first dictionary), close to the thresholds fitted on labels. We found that after the test run, so it needs confirming
+  on other data, and on DCASE it rests on the same shortcut.
+
+Recipe and thresholds were fixed before the test run, and each test task was scored once. The checks for shortcuts and
+the numbers for the rejected threshold were computed afterwards from the stored scores. Nothing was chosen on them.
+Results: `results/learned_tasks/`, with per-example outcomes; the checks are in `shortcuts.json`. The current recipe's
+insect scores can differ by up to 0.009 from earlier sections: cached codes are rounded to half precision, which can
+change the L2 strength chosen in a fold.
 
 ### Training the dictionary to tell sources apart
 
@@ -1628,8 +1678,8 @@ The averages over dictionary seeds and their intervals come from the per-recordi
 per-example outcomes that `evaluate.py` writes. The comparisons behind the choices (weights, floors, crops), the dropped
 ideas and the species-label check used exploratory scripts that are not in this repository.
 
-Presence and detection in the learned space: fetch the presence dev clips, run the two dev experiments (about 1 h and
-25 min with a dictionary on 2 cores), then the test tasks with the matchers from above (@@ min per dictionary):
+Presence and detection in the learned space: fetch the presence dev clips, run the two dev experiments (about 1 h for
+presence and 20 min for detection on 2 cores), then the test tasks with the matchers from above (up to 13 min per dictionary):
 
 ```bash
 PYTHONPATH=. python -m benchmarks.beans_next.presence --fetch
@@ -1645,7 +1695,11 @@ for n in k64_l32_median_v2 k64_l32_median_s1 k64_l32_median_s2; do
 done
 # mean over the dictionaries, and paired differences to the first recipe; for detection add the threshold rule
 PYTHONPATH=. python -m benchmarks.beans_next.paired mammal-presence "results/learned_tasks/cosine_k64_*.json::both" "results/learned_tasks/same_source_k64_*.json::both+corr" "results/learned_tasks/same_source_logmel.json::logmel+corr"
-PYTHONPATH=. python -m benchmarks.beans_next.paired dcase-fewshot-detection-balanced "results/learned_tasks/cosine_k64_*.json::both::cv_threshold_macro" "results/learned_tasks/same_source_k64_*.json::both+corr::reference_null"
+PYTHONPATH=. python -m benchmarks.beans_next.paired dcase-fewshot-detection-balanced "results/learned_tasks/cosine_k64_*.json::both::cv_threshold_macro" "results/learned_tasks/same_source_k64_*.json::both+corr::cv_threshold_macro" "results/learned_tasks/same_source_k64_*.json::both+corr::reference_null"
+# the "same source" threshold: same_source_thresholds in detection_dev.json, 0.218 for 1.96 s (DCASE) and 0.206 for 3.96 s (gibbon)
+PYTHONPATH=. python -m benchmarks.beans_next.paired dcase-fewshot-detection-balanced "results/learned_tasks/same_source_k64_*.json::both+corr::cv_threshold_macro" "results/learned_tasks/same_source_k64_*.json::both+corr::0.218"
+# does a recipe recognise the sounds, or the recording project (DCASE) and the archive (presence)?
+PYTHONPATH=. python -m benchmarks.beans_next.shortcuts "results/learned_tasks/cosine_k64_*.json::both" "results/learned_tasks/same_source_k64_*.json::both+corr" "results/learned_tasks/same_source_logmel.json::logmel+corr" "results/learned_tasks/cosine_logmel.json::logmel" "results/learned_tasks/cosine_k64_*.json::bcsc" --out results/learned_tasks/shortcuts.json
 ```
 
 Training the dictionary to tell sources apart, with its controls (about 2 h in all; `network` needs PyTorch):
@@ -1693,6 +1747,7 @@ benchmarks/          BEANS-Next download/featurisation, training, evaluation, he
                      devset.py: species-matching dev set; matching.py: crop features and the same-source matcher;
                      presence.py, learned_detection.py: dev experiments for presence and detection in the learned space;
                      paired.py: paired comparison of recipes across dictionary seeds;
+                     shortcuts.py: do scores recognise the sounds, or the recording project and archive?
                      train_same_source.py: training the atoms on same-source pairs, with controls)
 tests/               operator/adjoint checks, ELBO monotonicity, noise & sparsity recovery, atom recovery
                      (single and mixed atom lengths)

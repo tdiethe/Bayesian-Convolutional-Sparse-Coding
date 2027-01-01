@@ -103,14 +103,14 @@ def test_compare_averages_runs_and_pairs_examples(tmp_path):
 def detection_examples(n=60, seed=0):
     """Metadata and one result file's entry: scores that only know the recording project of a clip."""
     rng = np.random.default_rng(seed)
-    names = ["2015-09-04_08-04-59_unit03.1_2.wav", "BUK4_20161011_000804.3_4.wav", "h1.5_6.wav", "dcase_MK2.7_8.wav"]
+    names = ["2015-09-04_08-04-59_unit03.1_2.wav", "2015-09-11_06-00-00_unit07.3_4.wav", "h1.5_6.wav", "dcase_MK2.7_8.wav"]
     rows, scores = [], []
     for i in range(n):
         q, background = rng.integers(4), bool(i % 2)
         rows.append(dict(task=shortcuts.DCASE, answer="ABCD"[q] if rng.random() < 0.7 else "None",
                          audio_paths=["clip"] * (5 + background), meta=dict(has_background=background),
                          source_audio_ids=names + [names[q]] * (1 + background)))
-        scores.append([float(j == q) for j in range(4)])
+        scores.append([float(j // 2 == q // 2 and (q < 2 or j == q)) for j in range(4)])  # A and B are from one project
     answers = ["".join(sorted(evaluate._letters(r["answer"]))) for r in rows]
     run = dict(n=n, answers=answers, scores=scores)
     return pd.DataFrame(rows), run | {shortcuts.RULE: {"predictions": paired.predictions(run, "0.5")}}
@@ -118,13 +118,21 @@ def detection_examples(n=60, seed=0):
 
 def test_project_rule_explains_scores_that_only_know_the_project(tmp_path):
     d, run = detection_examples()
-    assert run[shortcuts.RULE]["predictions"] == ["ABCD"[int(np.argmax(s))] for s in run["scores"]]
+    assert set(run[shortcuts.RULE]["predictions"]) == {"AB", "C", "D"}
     (tmp_path / "a.json").write_text(json.dumps({"tasks": {shortcuts.DCASE: {"m": run}}}))
     out = shortcuts.detection(d, [recipe := f"{tmp_path}/a.json::m"], n_boot=50)
     assert out["project rule"]["references"] == 240 and out["project rule"]["right"] == out["project rule"]["right_from_project"]
     assert out[recipe]["vs_rule"] == [0.0, 0.0, 0.0] and out[recipe]["agreement"] == 1.0
-    assert out[recipe]["passing"] == dict(right_from_project=1.0, wrong_from_project=1.0, other_projects=0.0)
-    assert out[recipe]["auc_within_project"] == [0.5, 0.5, 0.5]
+    assert out[recipe]["passing"] == {
+        shortcuts.RULE: dict(right=1.0, right_from_project=1.0, wrong_from_project=1.0, other_projects=0.0)}
+    assert out[recipe]["auc_within_project"] == out[recipe]["wins_within_query"] == [0.5, 0.5, 0.5]
+
+
+def test_wins_compare_references_of_one_query_and_project():
+    f = dict(example=np.array([0, 0, 0, 0, 1, 1]), same=np.array([1, 1, 1, 0, 1, 1], bool),
+             right=np.array([1, 0, 0, 0, 0, 0], bool))
+    s = np.array([0.5, 0.4, 0.6, 0.1, 0.9, 0.2])  # beats one of two; other projects and queries without an answer do not count
+    np.testing.assert_array_equal(shortcuts.wins(s, f, 3), [[1, 0, 0], [2, 0, 0]])
 
 
 def test_detection_curves_match_pairwise_counts():

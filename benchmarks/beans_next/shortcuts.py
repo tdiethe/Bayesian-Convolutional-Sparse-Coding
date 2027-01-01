@@ -8,9 +8,11 @@ Recipes are written as for ``paired.py`` (``FILES::METHOD``); the first one is t
 * DCASE few-shot detection.  The clips come from five recording projects, which their file names give away, and a
   reference that occurs in the query nearly always comes from the query's project.  The *project rule* answers every
   reference from the query's project and knows nothing else.  For each recipe (threshold from cross-validation) we
-  report its difference to that rule, the share of references on which the two agree, which references pass, and the
-  AUC of right against wrong references *within* the query's project, where the rule is blind.  The difference to the
-  first recipe is given with intervals over examples and over the 19 recordings of the queries.
+  report its difference to that rule, the share of references on which the two agree, and the shares of right, wrong
+  and other projects' references that pass (also at the label-free threshold).  Two measures compare right and wrong
+  references *within* the query's project, where the rule is blind: the AUC over all queries, which is what one
+  threshold can use, and how often a right reference beats a wrong one of the same query.  The difference to the first
+  recipe has intervals over examples and over the recordings of the queries.
 * Presence.  The label depends on the archive of the clip (Xeno-canto or iNaturalist).  For each recipe we report the AUC
   over all pairs of a positive and a negative clip, and over the pairs from one archive.
 """
@@ -52,6 +54,16 @@ def references(d) -> dict[str, np.ndarray]:
     return dict(zip(("example", "letter", "right", "same"), map(np.array, zip(*rows))))
 
 
+def wins(s: np.ndarray, f: dict[str, np.ndarray], n: int) -> np.ndarray:
+    """(2, n): per example, the pairs of a right and a wrong reference from the query's project in which the right one
+    has the higher score s (ties count half), and the number of such pairs."""
+    out = np.zeros((2, n))
+    for e in np.unique(f["example"]):
+        r, x = (s[(f["example"] == e) & f["same"] & (f["right"] == c)] for c in (True, False))
+        out[:, e] = ((r[:, None] > x) + 0.5 * (r[:, None] == x)).sum(), len(r) * len(x)
+    return out
+
+
 def detection(d, recipes: list[str], n_boot: int = 2000) -> dict[str, dict]:
     """The project rule, and every recipe against it, on the examples d of the DCASE task."""
     f, w = references(d), bootstrap_weights(np.arange(len(d)), n_boot)
@@ -60,22 +72,24 @@ def detection(d, recipes: list[str], n_boot: int = 2000) -> dict[str, dict]:
     truth = ["".join(sorted(_letters(a))) for a in d.answer]
     own = ["".join(LETTERS[j] for (i, j), s in zip(pairs, same) if i == e and s) for e in range(len(d))]
     rule, base = weighted_macro_f1(truth, own, w), None
+    kinds = dict(right=right, right_from_project=right & same, wrong_from_project=~right & same, other_projects=~same)
     out = {"project rule": dict(macro_f1=interval(rule), references=len(pairs), right=int(right.sum()),
                                 right_from_project=int((right & same).sum()), wrong_from_project=int((~right & same).sum()))}
     for recipe in recipes:
         runs, _ = load_runs(DCASE, recipe)
         assert all(r["answers"] == truth for r in runs), "the run covers other examples"
         f1, f1_rec = (np.mean([weighted_macro_f1(truth, predictions(r, RULE), v) for r in runs], axis=0) for v in (w, w_rec))
-        within = np.mean([weighted_auc(np.array([r["scores"][i][j] for i, j in pairs])[same], right[same].astype(int),
-                                       w[:, f["example"][same]]) for r in runs], axis=0)
-        passed = np.array([[LETTERS[j] in predictions(r, RULE)[i] for i, j in pairs] for r in runs])
-        share = lambda m: float(passed[:, m].mean())
-        base = base or (f1, f1_rec, within)
+        S = [np.array([r["scores"][i][j] for i, j in pairs]) for r in runs]
+        within = np.mean([weighted_auc(s[same], right[same].astype(int), w[:, f["example"][same]]) for s in S], axis=0)
+        ranked = np.mean([(w @ won) / (w @ compared) for won, compared in (wins(s, f, len(d)) for s in S)], axis=0)
+        passed = {k: np.array([[LETTERS[j] in predictions(r, k)[i] for i, j in pairs] for r in runs])
+                  for k in (RULE, "reference_null") if k in runs[0]}
+        base = base or (f1, f1_rec, within, ranked)
         out[recipe] = dict(macro_f1=interval(f1), vs_first=interval(f1, base[0]), vs_first_by_recording=interval(f1_rec, base[1]),
-                           vs_rule=interval(f1, rule), agreement=float((passed == same).mean()),
-                           passing=dict(right_from_project=share(right & same), wrong_from_project=share(~right & same),
-                                        other_projects=share(~same)),
-                           auc_within_project=interval(within), auc_within_project_vs_first=interval(within, base[2]))
+                           vs_rule=interval(f1, rule), agreement=float((passed[RULE] == same).mean()),
+                           passing={k: {name: float(p[:, m].mean()) for name, m in kinds.items()} for k, p in passed.items()},
+                           auc_within_project=interval(within), auc_within_project_vs_first=interval(within, base[2]),
+                           wins_within_query=interval(ranked), wins_within_query_vs_first=interval(ranked, base[3]))
     return out
 
 

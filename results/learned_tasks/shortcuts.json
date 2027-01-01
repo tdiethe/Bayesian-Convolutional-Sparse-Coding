@@ -34,9 +34,18 @@
    ],
    "agreement": 0.6966666666666667,
    "passing": {
-    "right_from_project": 0.6802168021680217,
-    "wrong_from_project": 0.49026345933562426,
-    "other_projects": 0.14248704663212436
+    "cv_threshold_macro": {
+     "right": 0.672,
+     "right_from_project": 0.6802168021680217,
+     "wrong_from_project": 0.49026345933562426,
+     "other_projects": 0.14248704663212436
+    },
+    "reference_null": {
+     "right": 0.4053333333333333,
+     "right_from_project": 0.41192411924119243,
+     "wrong_from_project": 0.2073310423825888,
+     "other_projects": 0.07167530224525043
+    }
    },
    "auc_within_project": [
     0.6574190484172883,
@@ -44,6 +53,16 @@
     0.7169279277198026
    ],
    "auc_within_project_vs_first": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "wins_within_query": [
+    0.6339869281045751,
+    0.5506040677742615,
+    0.7211348781937016
+   ],
+   "wins_within_query_vs_first": [
     0.0,
     0.0,
     0.0
@@ -72,9 +91,18 @@
    ],
    "agreement": 0.9220833333333334,
    "passing": {
-    "right_from_project": 0.943089430894309,
-    "wrong_from_project": 0.8556701030927835,
-    "other_projects": 0.03454231433506045
+    "cv_threshold_macro": {
+     "right": 0.928,
+     "right_from_project": 0.943089430894309,
+     "wrong_from_project": 0.8556701030927835,
+     "other_projects": 0.03454231433506045
+    },
+    "reference_null": {
+     "right": 0.15733333333333333,
+     "right_from_project": 0.15989159891598917,
+     "wrong_from_project": 0.24054982817869416,
+     "other_projects": 0.0
+    }
    },
    "auc_within_project": [
     0.4595544752698386,
@@ -85,6 +113,16 @@
     -0.19786457314744965,
     -0.26394491838958234,
     -0.13942612010098676
+   ],
+   "wins_within_query": [
+    0.5403050108932462,
+    0.4437965619651667,
+    0.6430604579599963
+   ],
+   "wins_within_query_vs_first": [
+    -0.0936819172113289,
+    -0.18103882203193708,
+    -0.010281868213595164
    ]
   },
   "results/learned_tasks/same_source_logmel.json::logmel+corr": {
@@ -110,9 +148,18 @@
    ],
    "agreement": 0.90625,
    "passing": {
-    "right_from_project": 0.8861788617886179,
-    "wrong_from_project": 0.8350515463917526,
-    "other_projects": 0.03367875647668394
+    "cv_threshold_macro": {
+     "right": 0.872,
+     "right_from_project": 0.8861788617886179,
+     "wrong_from_project": 0.8350515463917526,
+     "other_projects": 0.03367875647668394
+    },
+    "reference_null": {
+     "right": 0.176,
+     "right_from_project": 0.17886178861788618,
+     "wrong_from_project": 0.2268041237113402,
+     "other_projects": 0.0
+    }
    },
    "auc_within_project": [
     0.48227307015338194,
@@ -123,6 +170,16 @@
     -0.17514597826390632,
     -0.2429665957652431,
     -0.11510876300731378
+   ],
+   "wins_within_query": [
+    0.5555555555555556,
+    0.455171308576481,
+    0.6609219754529515
+   ],
+   "wins_within_query_vs_first": [
+    -0.07843137254901955,
+    -0.170551221666176,
+    0.010694444444444349
    ]
   },
   "results/learned_tasks/cosine_logmel.json::logmel": {
@@ -148,9 +205,18 @@
    ],
    "agreement": 0.64875,
    "passing": {
-    "right_from_project": 0.5609756097560976,
-    "wrong_from_project": 0.44329896907216493,
-    "other_projects": 0.16839378238341968
+    "cv_threshold_macro": {
+     "right": 0.552,
+     "right_from_project": 0.5609756097560976,
+     "wrong_from_project": 0.44329896907216493,
+     "other_projects": 0.16839378238341968
+    },
+    "reference_null": {
+     "right": 0.4,
+     "right_from_project": 0.4065040650406504,
+     "wrong_from_project": 0.23024054982817868,
+     "other_projects": 0.09585492227979274
+    }
    },
    "auc_within_project": [
     0.5939289805269187,
@@ -161,6 +227,16 @@
     -0.0634900678903696,
     -0.10299372385466511,
     -0.025197310103419877
+   ],
+   "wins_within_query": [
+    0.6666666666666666,
+    0.574468085106383,
+    0.7518796992481203
+   ],
+   "wins_within_query_vs_first": [
+    0.0326797385620915,
+    -0.034393814997263294,
+    0.0949156746031746
    ]
   },
   "results/learned_tasks/cosine_k64_*.json::bcsc": {
@@ -186,9 +262,18 @@
    ],
    "agreement": 0.6529166666666667,
    "passing": {
-    "right_from_project": 0.6287262872628726,
-    "wrong_from_project": 0.3997709049255441,
-    "other_projects": 0.14853195164075994
+    "cv_threshold_macro": {
+     "right": 0.6213333333333333,
+     "right_from_project": 0.6287262872628726,
+     "wrong_from_project": 0.3997709049255441,
+     "other_projects": 0.14853195164075994
+    },
+    "reference_null": {
+     "right": 0.41333333333333333,
+     "right_from_project": 0.42005420054200543,
+     "wrong_from_project": 0.1970217640320733,
+     "other_projects": 0.07081174438687392
+    }
    },
    "auc_within_project": [
     0.674736214716099,
@@ -199,6 +284,16 @@
     0.01731716629881075,
     -0.0031209308525145052,
     0.039025642531888484
+   ],
+   "wins_within_query": [
+    0.6383442265795206,
+    0.5579315135665249,
+    0.7207792207792206
+   ],
+   "wins_within_query_vs_first": [
+    0.004357298474945481,
+    -0.02381308810949532,
+    0.03480003112356062
    ]
   }
  },
