@@ -105,16 +105,22 @@ def fit_same_source(specs: list[np.ndarray], model: BayesianCSC | None, shrink: 
 
 
 class ClipEmbedder:
-    """Clip embeddings for one feature source, with crop features cached per clip."""
+    """Clip embeddings for one feature source, with crop features cached per clip (or per window of a clip)."""
 
     def __init__(self, comparer: SameSource, model: BayesianCSC | None, root: Path = DEFAULT_ROOT, n: int = CLIP_CROPS):
         self.comparer, self.model, self.root, self.n = comparer, model, root, n
         self._features: dict[str, np.ndarray] = {}
 
-    def embed(self, paths: list[str], source: str = "both") -> np.ndarray:
+    def _load(self, clip) -> np.ndarray:
+        """The spectrogram of a path, or of a window (path, first frame, frames)."""
+        p, t, n = clip if isinstance(clip, tuple) else (clip, 0, None)
+        return load_logmel(p, self.root)[:, t : None if n is None else t + n]
+
+    def embed(self, paths: list, source: str = "both") -> np.ndarray:
+        """Unit-norm embeddings of clips, given as paths or as windows (path, first frame, frames)."""
         todo = [p for p in dict.fromkeys(paths) if p not in self._features]
         if todo:
-            F, clip = crop_features([load_logmel(p, self.root) for p in todo], self.model, self.n, pick=loudest_crops)
+            F, clip = crop_features([self._load(p) for p in todo], self.model, self.n, pick=loudest_crops)
             self._features.update((p, F[clip == i]) for i, p in enumerate(todo))
         F = np.concatenate([self._features[p] for p in paths])
         clip = np.repeat(np.arange(len(paths)), [len(self._features[p]) for p in paths])

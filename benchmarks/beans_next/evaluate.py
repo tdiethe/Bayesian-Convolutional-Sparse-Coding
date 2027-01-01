@@ -50,6 +50,7 @@ MATCH_TASKS = ["crow-4way", "giant-otter-4way", "zebra-4way", "unseen-species-4w
 DETECT_TASKS = ["gibbon-fewshot-detection-balanced", "dcase-fewshot-detection-balanced"]
 PRESENCE_TASKS = ["mammal-presence", "insect-presence"]
 LETTERS = "ABCDEFGH"
+NULL_FALSE_ALARMS = 0.1  # false-alarm rate of the label-free detection threshold, chosen on the species dev set
 BASELINE_BACKGROUND = None  # front end of the log-mel statistics (logmel / both); None = same as --background
 
 
@@ -186,8 +187,7 @@ class Featurizer:
         """Features of sliding windows of the query matching a reference of ``n_frames`` frames."""
         T = load_logmel(p, self.root).shape[1]
         n = max(n_frames, 1)
-        starts = range(0, max(T - n, 0) + 1, max(1, n // 2))
-        return np.stack([np.concatenate(self._parts(p, s, n)) for s in starts])
+        return np.stack([np.concatenate(self._parts(p, s, n)) for s in window_starts(T, n)])
 
 
 def _bits(correct) -> str:
@@ -215,22 +215,35 @@ def eval_matching(df, fz: Featurizer, embedder: ClipEmbedder | None = None, sour
             "correct": _bits(correct)}
 
 
-def eval_detection(df, fz: Featurizer, seed: int = 0) -> dict:
-    fz.prepare([p for ps in df.audio_paths for p in ps])
+def window_starts(frames: int, n: int) -> range:
+    """First frames of the windows of a query that are compared with a reference of n frames."""
+    return range(0, max(frames - n, 0) + 1, max(1, n // 2))
+
+
+def eval_detection(df, fz: Featurizer, seed: int = 0, embedder: ClipEmbedder | None = None, source: str | None = None) -> dict:
     allp = list(dict.fromkeys(p for ps in df.audio_paths for p in ps))
-    st0 = Standardizer().fit(np.stack([fz.clip(p) for p in allp]))
-    st = lambda F: st0(F) * fz.weights
-    scores, truths = [], []
-    for ps, ans, meta in zip(df.audio_paths, df.answer, df.meta):
-        # the clip before the query is a background clip ("Here is the background environment") when
-        # has_background is set; it is not a reference (earlier versions scored it as one, which only
-        # affected the top-1 rule)
-        ref_paths = ps[:-2] if meta.get("has_background") else ps[:-1]
-        refs = _unit(st(np.stack([fz.clip(p) for p in ref_paths])))
-        s = []
+    frames = {p: load_logmel(p, fz.root).shape[1] for p in allp}
+    learned = embedder is not None and np.median(list(frames.values())) >= MIN_SECONDS * FPS
+    # the clip before the query is a background clip ("Here is the background environment") when
+    # has_background is set; it is not a reference (earlier versions scored it as one, which only
+    # affected the top-1 rule)
+    prompts = [ps[:-2] if meta.get("has_background") else ps[:-1] for ps, meta in zip(df.audio_paths, df.meta)]
+    if learned:
+        embed = lambda paths: embedder.embed(paths, source or fz.src)
+        embed(allp)  # encode everything in one go
+        windows = lambda q, n: embed([(q, t, n) if n < frames[q] else q for t in window_starts(frames[q], n)])
+    else:
+        fz.prepare(allp)
+        st0 = Standardizer().fit(np.stack([fz.clip(p) for p in allp]))
+        st = lambda F: st0(F) * fz.weights
+        embed = lambda paths: _unit(st(np.stack([fz.clip(p) for p in paths])))
+        windows = lambda q, n: _unit(st(fz.windows(q, n)))
+    scores, truths, null = [], [], {}
+    for ps, ref_paths, ans in zip(df.audio_paths, prompts, df.answer):
+        refs, s = embed(ref_paths), []
         for j, p in enumerate(ref_paths):
-            W = _unit(st(fz.windows(ps[-1], load_logmel(p, fz.root).shape[1])))
-            s.append(float((W @ refs[j]).max()))
+            s.append(float((windows(ps[-1], frames[p]) @ refs[j]).max()))
+            null.update((frozenset((p, ref_paths[i])), float(refs[i] @ refs[j])) for i in range(j) if ref_paths[i] != p)
         scores.append(np.array(s))
         truths.append(_letters(ans))
 
@@ -247,6 +260,10 @@ def eval_detection(df, fz: Featurizer, seed: int = 0) -> dict:
     out["always_none"] = metrics([frozenset()] * len(truths))
     out["always_all"] = metrics([frozenset(LETTERS[:k]) for k in n_refs])
     out["top1"] = metrics([frozenset(LETTERS[int(np.argmax(s))]) for s in scores])
+    # label-free threshold: the references of one prompt are different sounds, so their similarities show how high the
+    # score of a wrong reference gets; allow NULL_FALSE_ALARMS of them
+    thr = np.quantile(list(null.values()), 1 - NULL_FALSE_ALARMS)
+    out["reference_null"] = metrics([predict(s, thr) for s in scores])
     # 5-fold CV threshold: fit on 4 folds, apply to the held-out fold. "cv_threshold" picks the threshold
     # by mean per-example set-F1 (the protocol used before), "cv_threshold_macro" by label-wise macro-F1.
     rng = np.random.default_rng(seed)
@@ -266,19 +283,16 @@ def eval_detection(df, fz: Featurizer, seed: int = 0) -> dict:
             for i in np.flatnonzero(folds == f):
                 preds[i] = predict(scores[i], best)
         out[name] = metrics(preds)
-    return out
+    out["scores"] = [np.round(s, 5).tolist() for s in scores]
+    return out | ({"matcher": "same-source"} if learned else {})
 
 
 PROBE_ALPHAS = [1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0]
 PROBE_ALPHA: float | None = None  # None: nested CV over PROBE_ALPHAS; a number: fixed alpha
 
 
-def eval_presence(df, fz: Featurizer, seed: int = 0) -> dict:
-    paths = [ps[0] for ps in df.audio_paths]
-    fz.prepare(paths)
-    X = np.stack([fz.clip(p) for p in paths])
-    X = Standardizer().fit(X)(X) * fz.weights  # label-free, as for the other protocols
-    y = (df.answer.str.lower().str.startswith("yes")).to_numpy().astype(int)
+def probe(X: np.ndarray, y: np.ndarray, seed: int = 0) -> tuple[np.ndarray, list[float]]:
+    """Out-of-fold probabilities of a logistic probe (5 stratified folds) and the L2 strength used in each fold."""
     if PROBE_ALPHA is not None:
         clf = LogisticRegression(alpha=PROBE_ALPHA, max_iter=5000)
     else:  # alpha chosen by an inner CV on each outer training fold only
@@ -289,6 +303,16 @@ def eval_presence(df, fz: Featurizer, seed: int = 0) -> dict:
         fit = clf.fit(X[tr], y[tr])
         proba[te] = fit.predict_proba(X[te])[:, 1]
         alphas.append(float(PROBE_ALPHA if PROBE_ALPHA is not None else fit.best_params_["alpha"]))
+    return proba, alphas
+
+
+def eval_presence(df, fz: Featurizer, seed: int = 0) -> dict:
+    paths = [ps[0] for ps in df.audio_paths]
+    fz.prepare(paths)
+    X = np.stack([fz.clip(p) for p in paths])
+    X = Standardizer().fit(X)(X) * fz.weights  # label-free, as for the other protocols
+    y = (df.answer.str.lower().str.startswith("yes")).to_numpy().astype(int)
+    proba, alphas = probe(X, y, seed)
     return {"accuracy": float(np.mean((proba > 0.5) == y)), "auc": float(roc_auc_score(y, proba)), "n": len(y),
             "alpha": alphas}
 
@@ -347,9 +371,9 @@ def main() -> None:
             if t in MATCH_TASKS:
                 r = eval_matching(sub, fz, embedder, method)
             else:
-                r = (eval_detection if t in DETECT_TASKS else eval_presence)(sub, fz)
+                r = eval_detection(sub, fz, embedder=embedder, source=method) if t in DETECT_TASKS else eval_presence(sub, fz)
             results["tasks"].setdefault(t, {})[method] = r
-            print("   ", json.dumps(r), flush=True)
+            print("   ", json.dumps({k: v for k, v in r.items() if k != "scores"}), flush=True)
         if fz.audio_seconds > 0:
             results["encode_speed"] = {
                 "audio_hours": fz.audio_seconds / 3600, "encode_seconds": fz.encode_seconds,
