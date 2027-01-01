@@ -3,10 +3,11 @@
 import json
 
 import numpy as np
+import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 from bcsc.compare import SameSource
-from benchmarks.beans_next import learned_detection, matching, paired, presence
+from benchmarks.beans_next import evaluate, learned_detection, matching, paired, presence
 from benchmarks.beans_next.evaluate import label_macro_f1, window_starts
 from benchmarks.beans_next.learned_detection import auc, curves, episode_f1, pair_scores, s_norm, same_source_threshold
 
@@ -154,3 +155,36 @@ def test_embedder_accepts_windows(monkeypatch):
     w = e.embed([("x", t, 200) for t in window_starts(500, 200)], "logmel+corr")
     f = matching.crop_features([S[:, 100:300]], None, 1)[0]
     np.testing.assert_allclose(w[1], e.comparer.clip_embeddings(f, np.zeros(1, int))[0], atol=1e-9)
+
+
+def test_same_source_option_covers_detection_and_presence(monkeypatch):
+    """evaluate.py on synthetic clips: a kind of sound is a spectral profile, and clips of one kind should match."""
+    rng, profile, clips = np.random.default_rng(0), 2 * np.random.default_rng(1).standard_normal((4, 64, 1)), {}
+
+    def clip(kind):
+        clips[name := f"{kind}-{len(clips)}"] = (profile[kind] * (rng.random(250) < 0.5) + rng.standard_normal((64, 250))).astype(np.float32)
+        return name
+
+    monkeypatch.setattr(evaluate, "load_logmel", lambda p, *a: clips[p])
+    monkeypatch.setattr(matching, "load_logmel", lambda p, *a: clips[p])
+    F, g = matching.crop_features([clips[clip(k)] for k in np.repeat(np.arange(4), 10)], None, 1)
+    embedder = matching.ClipEmbedder(SameSource().fit(F, np.repeat(np.arange(4), 10)[g]), None)
+    rows = []
+    for i in range(40):  # references of kinds 0-2, with a background clip in every other prompt; kind 3 is never a reference
+        refs, query = rng.permutation(3), int(rng.integers(4))
+        rows.append(dict(audio_paths=[clip(k) for k in refs] + [clip(3)] * (i % 2) + [clip(query)], meta={"has_background": bool(i % 2)},
+                         answer="None" if query == 3 else evaluate.LETTERS[list(refs).index(query)]))
+    fz = evaluate.Featurizer("logmel", None, None)
+    r = evaluate.eval_detection(pd.DataFrame(rows), fz, embedder=embedder, source="logmel+corr")
+    assert r["matcher"] == "same-source" and r["answers"] == [x["answer"].replace("None", "") for x in rows]
+    assert r["reference_null"]["macro_f1"] > 0.8 and r["cv_threshold_macro"]["macro_f1"] > 0.9
+    assert [len(s) for s in r["scores"]] == [3] * 40 and "matcher" not in evaluate.eval_detection(pd.DataFrame(rows), fz)
+    w = np.ones((1, 40))
+    np.testing.assert_allclose(paired.scores(r, w, "reference_null")["macro_f1"], r["reference_null"]["macro_f1"])
+
+    kinds = rng.integers(0, 4, 60)
+    p = evaluate.eval_presence(pd.DataFrame(dict(audio_paths=[[clip(k)] for k in kinds], answer=np.where(kinds < 2, "Yes", "No"))),
+                               fz, embedder=embedder, source="logmel+corr")
+    assert p["matcher"] == "same-source" and p["accuracy"] > 0.9
+    s = paired.scores(p, np.ones((1, 60)))
+    np.testing.assert_allclose([s["accuracy"][0], s["auc"][0]], [p["accuracy"], p["auc"]])

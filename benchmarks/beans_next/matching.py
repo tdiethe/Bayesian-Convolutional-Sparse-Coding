@@ -109,7 +109,8 @@ class ClipEmbedder:
 
     def __init__(self, comparer: SameSource, model: BayesianCSC | None, root: Path = DEFAULT_ROOT, n: int = CLIP_CROPS):
         self.comparer, self.model, self.root, self.n = comparer, model, root, n
-        self._features: dict[str, np.ndarray] = {}
+        self._features: dict = {}
+        self._selected: dict[str, SameSource] = {}  # the comparison model of each source: selecting one takes a moment
 
     def _load(self, clip) -> np.ndarray:
         """The spectrogram of a path, or of a window (path, first frame, frames)."""
@@ -124,7 +125,9 @@ class ClipEmbedder:
             self._features.update((p, F[clip == i]) for i, p in enumerate(todo))
         F = np.concatenate([self._features[p] for p in paths])
         clip = np.repeat(np.arange(len(paths)), [len(self._features[p]) for p in paths])
-        return select(self.comparer, source, F).clip_embeddings(F[:, columns(source, F.shape[1])], clip, len(paths))
+        if source not in self._selected:
+            self._selected[source] = select(self.comparer, source, F)
+        return self._selected[source].clip_embeddings(F[:, columns(source, F.shape[1])], clip, len(paths))
 
 
 def distinct_recordings(clips: list[str], exclude: list[str] = ()) -> list[str]:

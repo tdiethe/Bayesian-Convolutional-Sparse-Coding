@@ -40,7 +40,7 @@ TASKS = ("bird-presence", "amphibian-presence")
 CORPORA = [Path("results/pretrain_clips_8h.txt"), Path("results/same_source_clips.txt")]  # dictionary, matcher
 SIZES = (448, 636)  # examples in mammal-presence and insect-presence
 RECIPES = ("clip", "clip+corr", "crops", "crops-max", "whitened", "same-source")
-SOURCES = ("logmel", "both")
+SOURCES = ("both", "logmel")  # with and without the code
 
 
 # ---------------------------------------------------------------------------------------------- examples
