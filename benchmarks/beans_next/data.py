@@ -132,15 +132,21 @@ def check_list_excluded(df: pd.DataFrame, paths: list[str], excluded: set) -> No
     bad = rows[rows.apply(lambda r: bool(_row_sources(r) & excluded), axis=1)] if excluded else rows.iloc[:0]
     if len(bad):
         raise SystemExit(f"{len(bad)} examples in the list share a source recording with an excluded task")
-    print(f"  checked {len(rows)} examples: no source recording shared with the excluded tasks")
+    if excluded:
+        print(f"  checked {len(rows)} examples: no source recording shared with the excluded tasks")
 
 
 def _row_sources(r) -> set:
-    return {f"{ds}:{sid}" for ds, sid in zip(r.source_datasets, r.source_audio_ids) if sid is not None}
+    """Source recordings of an example, by recording id and by original file name.
+
+    Both are needed: some iNaturalist clips have no id in one task and one in another, but the same file name.
+    """
+    return {f"{ds}:{key}" for ds, sid, f in zip(r.source_datasets, r.source_audio_ids, r.source_file_paths)
+            for key in (sid, Path(f).stem if f else None) if key is not None}
 
 
 def source_ids(df: pd.DataFrame) -> set:
-    """Source-recording identifiers ("dataset:id") used by the given examples."""
+    """Source-recording identifiers ("dataset:id" and "dataset:file name") used by the given examples."""
     return set().union(*df.apply(_row_sources, axis=1)) if len(df) else set()
 
 
