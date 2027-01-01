@@ -8,6 +8,7 @@ from sklearn.metrics import roc_auc_score
 
 from bcsc.compare import SameSource
 from benchmarks.beans_next import evaluate, learned_detection, matching, paired, presence, shortcuts
+from benchmarks.beans_next.data import source_ids
 from benchmarks.beans_next.evaluate import label_macro_f1, window_starts
 from benchmarks.beans_next.learned_detection import auc, curves, episode_f1, pair_scores, s_norm, same_source_threshold
 
@@ -126,6 +127,41 @@ def test_project_rule_explains_scores_that_only_know_the_project(tmp_path):
     assert out[recipe]["passing"] == {
         shortcuts.RULE: dict(right=1.0, right_from_project=1.0, wrong_from_project=1.0, other_projects=0.0)}
     assert out[recipe]["auc_within_project"] == out[recipe]["wins_within_query"] == [0.5, 0.5, 0.5]
+
+
+def matching_examples():
+    """Two unseen-species queries: the right reference shares the session of the first one only, and is never the nearest in the second."""
+    names = [["XC500-a.wav", "XC900000-b.wav", "inat_505.wav", "XC300000-c.wav", "XC510-q.wav"],
+             ["XC800000-a.wav", "XC20-b.wav", "XC700000-c.wav", "inat_7.wav", "XC7-q.wav"]]
+    return pd.DataFrame(dict(answer=["A", "C"], source_file_paths=names))
+
+
+def test_matching_is_split_by_the_session_of_the_right_reference(tmp_path):
+    for name, bits in (("a", "10"), ("b", "11")):
+        (tmp_path / f"{name}.json").write_text(json.dumps({"tasks": {"unseen-species-4way": {"m": {"n": 2, "correct": bits}}}}))
+    a, b = (f"{tmp_path}/{name}.json::m" for name in "ab")
+    out = shortcuts.matching(matching_examples(), "unseen-species-4way", [a, b], n_boot=50)
+    assert out["rule"]["accuracy"] == 0.5  # the nearest archive number is right in the first query, wrong in the second
+    assert out["rule"]["same session"]["right"] == 0.5 and out["rule"]["archive numbers within 100"]["right"] == 0.5
+    np.testing.assert_allclose(out["rule"]["same session"]["wrong"], 1 / 6)  # XC20 and XC7
+    groups = ("all", "right one: same session", "right one: not same session", "only wrong ones: same session")
+    assert [out[a][g]["value"][0] for g in groups] == [0.5, 1.0, 0.0, 0.0] and "none: same session" not in out[a]
+    assert out[b]["only wrong ones: same session"] == dict(n=1, value=[1.0, 1.0, 1.0], vs_first=[1.0, 1.0, 1.0])
+
+
+def test_crow_recordings_are_grouped_by_bird_and_year():
+    name = "calltype_12__00062931__2018_{}_normed.wav".format
+    d = pd.DataFrame(dict(answer=["B"], source_file_paths=[[name(x) for x in ("BC_Rosa", "N1_Azul", "BC_Azul", "N1_Rosa", "N1_Azul")]]))
+    shared, closeness = shortcuts.conditions(d, "crow-4way")
+    np.testing.assert_array_equal(shared["same bird and year"], [[False, True, False, False]])
+    np.testing.assert_array_equal(closeness, [[0, 1, 0, 0]])
+
+
+def test_a_recording_is_recognised_by_its_id_or_its_file_name():
+    example = lambda sid, f: pd.DataFrame([dict(source_datasets=["inaturalist"], source_audio_ids=[sid], source_file_paths=[f])])
+    with_id, without, other = (source_ids(example(*x)) for x in (("sound:3", "inat_7.wav"), (None, "inat_7.mp3"), ("sound:4", None)))
+    assert with_id & without == {"inaturalist:inat_7"}
+    assert other == {"inaturalist:sound:4"} and not other & with_id
 
 
 def test_wins_compare_references_of_one_query_and_project():

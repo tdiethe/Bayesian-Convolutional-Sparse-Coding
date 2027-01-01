@@ -158,7 +158,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", type=Path, default=None, help="BCSC dictionary (omit for log-mel features only)")
     ap.add_argument("--clips", type=Path, default=Path("results/same_source_clips.txt"),
-                    help="unlabelled recordings to learn from (no recording of an evaluated task or the dev set)")
+                    help="unlabelled recordings to learn from (default: the stored list)")
     ap.add_argument("--make-clips", type=Path, default=None, metavar="CORPUS_LIST",
                     help="write --clips from this corpus list (one clip per recording, none in the dev set), then stop")
     ap.add_argument("--shrink", type=float, default=0.3)

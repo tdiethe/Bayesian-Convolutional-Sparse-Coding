@@ -1,7 +1,8 @@
-"""Do the scores recognise the sounds, or the conditions they were recorded in?  Two checks on stored results.
+"""Do the scores recognise the sounds, or the conditions they were recorded in?  Three checks on stored results.
 
     python -m benchmarks.beans_next.shortcuts "results/learned_tasks/cosine_k64_*.json::both" \
-        "results/learned_tasks/same_source_k64_*.json::both+corr" --out results/learned_tasks/shortcuts.json
+        "results/learned_tasks/same_source_k64_*.json::both+corr" --matching "results/beans_next_cosine_k64_*.json::both" \
+        "results/beans_next_same_source_k64_*.json::both+corr" --out results/learned_tasks/shortcuts.json
 
 Recipes are written as for ``paired.py`` (``FILES::METHOD``); the first one is the reference of the differences.
 
@@ -15,6 +16,10 @@ Recipes are written as for ``paired.py`` (``FILES::METHOD``); the first one is t
   recipe has intervals over examples and over the recordings of the queries.
 * Presence.  The label depends on the archive of the clip (Xeno-canto or iNaturalist).  For each recipe we report the AUC
   over all pairs of a positive and a negative clip, and over the pairs from one archive.
+* 4-way matching (``--matching``).  The right reference may have been recorded together with the query: in one session for
+  unseen species (archive numbers within ``devset.other_session``'s gap, or a narrower one), from one bird in one year for
+  crow.  We report how often right and wrong references share these conditions, the expected accuracy of a *rule* that
+  knows only them, and the accuracy of every recipe by which references share them: the right one, only wrong ones, none.
 """
 
 from __future__ import annotations
@@ -27,12 +32,14 @@ from pathlib import Path
 import numpy as np
 
 from benchmarks.beans_next.data import load_metadata
+from benchmarks.beans_next.devset import other_session
 from benchmarks.beans_next.evaluate import LETTERS, PRESENCE_TASKS, _letters
-from benchmarks.beans_next.paired import (auc_within, bootstrap_weights, interval, load_runs, predictions, weighted_auc,
+from benchmarks.beans_next.paired import (auc_within, bootstrap_weights, interval, load_runs, predictions, scores, weighted_auc,
                                           weighted_macro_f1)
 
 DCASE = "dcase-fewshot-detection-balanced"
 RULE = "cv_threshold_macro"
+MATCHING = ("unseen-species-4way", "crow-4way")
 PROJECTS = {"_unit": "songbirds", "BUK": "BUK", "dcase_MK": "meerkats", "sp4f1": "jackdaws"}
 
 
@@ -107,14 +114,67 @@ def presence(d, task: str, recipes: list[str], n_boot: int = 2000) -> dict[str, 
     return out
 
 
+def by_reference(d, same) -> np.ndarray:
+    """(examples, 4): ``same(file name of a reference, file name of the query)``."""
+    return np.array([[same(f, fs[-1]) for f in fs[:-1]] for fs in d.source_file_paths])
+
+
+def archive_gap(a: str, b: str) -> float:
+    """Distance between the numbers of two archive recordings (XC123-title.wav, inat_456.wav); infinite across archives."""
+    (x, m), (y, n) = (re.match(r"(XC|inat_)(\d+)", f).groups() for f in (a, b))
+    return abs(int(m) - int(n)) if x == y else np.inf
+
+
+def bird(file_name: str) -> str:
+    """Year, group and ring colour of the recorded crow: calltype_12__00062931__2018_BC_Naranja_normed.wav."""
+    return re.search(r"__(\d{4}_\w+?)_normed", file_name).group(1)
+
+
+def conditions(d, task: str) -> tuple[dict[str, np.ndarray], np.ndarray]:
+    """Which references (examples, 4) share their recording conditions with the query, by definition of "the same", and how
+    close they are for a rule that picks the closest one."""
+    if task == "crow-4way":
+        same = by_reference(d, lambda a, b: bird(a) == bird(b))
+        return {"same bird and year": same}, same.astype(float)
+    gap, names = by_reference(d, archive_gap), [[re.match(r"(XC|inat_)\d+", f).group() for f in fs] for fs in d.source_file_paths]
+    session = np.array([~other_session(np.array(x))[-1, :-1] for x in names])
+    return {"same session": session, "archive numbers within 100": gap <= 100}, -gap
+
+
+def matching(d, task: str, recipes: list[str], n_boot: int = 2000) -> dict[str, dict]:
+    """Accuracy of every recipe, split by which references share the recording conditions of the query: the right one (perhaps
+    with wrong ones) or not, and in the latter case only wrong ones or none."""
+    right = np.array([[a.strip() == c for c in LETTERS[:4]] for a in d.answer])
+    shared, closeness = conditions(d, task)
+    best = closeness == closeness.max(axis=1, keepdims=True)
+    out = {"rule": dict(accuracy=float((best & right).sum(axis=1) @ (1 / best.sum(axis=1)) / len(d)))}
+    out["rule"] |= {k: dict(right=float(s[right].mean()), wrong=float(s[~right].mean())) for k, s in shared.items()}
+    groups = {"all": np.ones(len(d), bool)}
+    for k, s in shared.items():
+        groups |= {f"right one: {k}": s[right], f"right one: not {k}": ~s[right],
+                   f"only wrong ones: {k}": ~s[right] & s.any(axis=1), f"none: {k}": ~s.any(axis=1)}
+    groups, base = {g: m for g, m in groups.items() if m.any()}, None
+    for recipe in recipes:
+        runs, acc = load_runs(task, recipe)[0], {}
+        for g, m in groups.items():
+            w = bootstrap_weights(np.arange(int(m.sum())), n_boot)
+            kept = [dict(correct="".join(c for c, k in zip(r["correct"], m) if k)) for r in runs]
+            acc[g] = np.mean([scores(r, w)["accuracy"] for r in kept], axis=0)
+        base = base or acc
+        out[recipe] = {g: dict(n=int(groups[g].sum()), value=interval(v), vs_first=interval(v, base[g])) for g, v in acc.items()}
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("recipes", nargs="+", metavar="FILES::METHOD")
+    ap.add_argument("--matching", nargs="*", default=[], metavar="FILES::METHOD", help="recipes of the 4-way matching tasks")
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args()
     df = load_metadata()
     table = {DCASE: detection(df[df.task == DCASE], args.recipes)}
     table |= {t: presence(df[df.task == t], t, args.recipes) for t in PRESENCE_TASKS}
+    table |= {t: matching(df[df.task == t], t, args.matching) for t in MATCHING if args.matching}
     for task, rows in table.items():
         print(task)
         for name, row in rows.items():

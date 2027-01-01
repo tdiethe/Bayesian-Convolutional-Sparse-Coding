@@ -31,6 +31,13 @@ query with the prompt's background clips and works as well on plain log-mel. Its
 tailored to how that task is built. With n = 200 per task, the standard error of an accuracy near 0.5 is ±0.035, so the
 lead on unseen species is within noise. The spread is over 3 dictionary seeds.
 
+**Two of these tasks can be answered in part from recording conditions**, by any system that picks them up. On DCASE,
+answering with every reference from the query's recording project scores 0.453, so a score near 0.45 does not show
+that a system recognises the calls. In unseen species, the right reference often comes from the query's own recording
+session, and choosing the reference with the nearest archive number scores 0.549 without any audio. We score 0.781
+when the right reference comes from the same session and 0.570 when it does not. Details are in "Matching in a learned
+space" and "Presence and detection in the learned space".
+
 **What helped, measured against the K = 64, L = 32, 8.3 h dictionary, mean over 3 seeds unless noted:**
 
 | Change | Effect |
@@ -48,16 +55,19 @@ lead on unseen species is within noise. The spread is over 3 dictionary seeds.
 
 **What did not help (all within noise or worse):** temporal pooling (multi-scale, modulation and co-occurrence
 statistics), a learned second-layer CSC pooling, a slower-forgetting dictionary update, PCEN, a Student-t likelihood
-(lower insect AUC on every seed), longer training on the larger corpus, uniform 64-frame atoms (same matching gain as mixed
-lengths but lower insect AUC), training the atoms to tell recordings apart (no better than random moves of
-the atoms), and, for gibbon, reference-conditioned dictionaries, DTW over code sequences and call-type separation.
+(lower insect AUC on every seed), longer training on the larger corpus, uniform 64-frame atoms (same matching gain as
+mixed lengths but lower insect AUC), training the atoms to tell recordings apart (no better than random moves of the
+atoms), the learned matching space for presence (no change on mammals, insect AUC −0.029 [−0.049, −0.011]) and for
+detection (no change on gibbon; on DCASE it only recognises the recording project), and, for gibbon,
+reference-conditioned dictionaries, DTW over code sequences and call-type separation.
 
 **Lessons.** Seed-to-seed spread (about ±0.02–0.03) is as large as most effects, so every comparison above
 averages 3 dictionary seeds. The 4-way tasks are too small to choose between methods. The species dev set
 (`results/devset_species.csv`) resolves differences of about 0.015 and shares no recording with an evaluated task. How
 features are compared mattered more than any change to the dictionary. Training is deterministic for a given code
 version. The first detection results used a per-example set-F1, which made detection look unsolved. Under the
-benchmark's label-wise macro-F1, DCASE detection works. The default model remains `models/bcsc_k64_l32_median_v2.npz` (K = 64, L = 32,
+benchmark's label-wise macro-F1, DCASE detection is well above the trivial answers, but recognising the recording
+project alone does as well (0.453). The default model remains `models/bcsc_k64_l32_median_v2.npz` (K = 64, L = 32,
 8.3 h), with the matcher `models/same_source_k64_l32_median_v2.npz`. The larger, mixed-length and 39.6 h
 dictionaries have not been tried in the learned space yet.
 
@@ -356,8 +366,10 @@ grown to **39.6 h (4,763 clips)**, a strict superset of it. The additions come f
 1,400 more `t2-captioning` examples, the rest of `t3-structural-captioning` (soundscapes), plus `t2-behavior`
 (Xeno-canto), `amphibian-presence` (frogs, iNaturalist), `f0-mean-seen-taxa` (hummingbirds, canids, orangutans,
 owls, …), `t3-vocalization-presence-binary` (BirdVox night flight calls) and `t3-species-count-oe`
-(nocturnal migration / Powdermill soundscapes). As before, every example that shares a source recording with an
-evaluated task is dropped. A check confirms zero shared clips and zero shared source recordings. By source,
+(nocturnal migration / Powdermill soundscapes). As before, examples that share a source recording with an evaluated task
+are dropped. The filter compared recording ids only, and missed a few iNaturalist recordings that have no id here: 26 of
+the 4,763 clips (4 of the 800 in the 8.3 h corpus) come from recordings that mammal- or insect-presence also use. This
+changes no result noticeably; see "Limitations and next steps". By source,
 the corpus is 69% Xeno-canto and 15% iNaturalist focal recordings (the latter including 3.5 h of amphibians), 12% soundscapes
 (BirdEep, Powdermill, nocturnal migration), 3% BirdVox night flight calls and 0.3% F0-bioacoustic calls (0.1 h).
 The clip lists are `results/pretrain_clips_8h.txt` and `results/pretrain_clips_40h.txt`.
@@ -429,8 +441,7 @@ Raw numbers: `results/beans_next_k64_l32_median_{40h,40h_b300,40h_b300_seed1,8h_
 The one untried combination: the multi-scale dictionary (K = 64, 16 atoms each of 8, 16, 32, 64 frames) trained
 on the 39.6 h corpus. It uses 300 batches and seeds 0, 1, 2, the same compute as every other cell. A third seed
 (seed 2) of L = 32 on 39.6 h was also added, so all four cells of the 2×2 now have 3 seeds. The 39.6 h corpus was rebuilt
-from `results/pretrain_clips_40h.txt` (`data.py --from-list`, which fails if a listed clip shares a source recording
-with an evaluated task; it checked 11,406 examples). It gave the same 4,763 clips and 39.56 h. Mean ± standard deviation over 3 seeds
+from `results/pretrain_clips_40h.txt` (`data.py --from-list`). It gave the same 4,763 clips and 39.56 h. Mean ± standard deviation over 3 seeds
 (`benchmarks/beans_next/seed_table.py`). Held-out EV is the explained variance from `heldout_fit.py`, as above.
 
 *Posterior features alone:*
@@ -713,6 +724,7 @@ and the CV thresholds by less; see "Gibbon detection".)
 |---|---:|---:|
 | always `None` | 0.000 | 0.000 |
 | always all references | 0.227 | 0.269 |
+| every reference from the query's recording project (known from file names) | – | 0.453 |
 | AF-Next (ALM, zero-shot) | 0.007 | 0.119 |
 | Qwen3-Omni (ALM, zero-shot) | 0.175 | 0.327 |
 | NatureLM-audio v1.1 (ALM, zero-shot) | 0.176 | 0.048 |
@@ -721,6 +733,7 @@ and the CV thresholds by less; see "Gibbon detection".)
 | BCSC L=32, 8.3 h, CV threshold (3 seeds) | 0.235 ± 0.008 | 0.411 ± 0.026 |
 | BCSC multi-scale, 39.6 h, CV threshold (3 seeds) | 0.237 ± 0.003 | 0.429 ± 0.019 |
 | BCSC multi-scale, 39.6 h + log-mel, CV threshold (3 seeds) | 0.238 ± 0.003 | 0.437 ± 0.016 |
+| BCSC L=32, 8.3 h + log-mel + band correlations, learned space, CV threshold (3 seeds; a shortcut, see below) | 0.247 ± 0.007 | 0.458 ± 0.014 |
 | BCSC L=32, 8.3 h, top-1 reference (3 seeds, no labels) | 0.143 ± 0.021 | 0.410 ± 0.019 |
 | *Gibbon detection section (new scores, no labels):* | | |
 | log-mel contrast vs background, shared answer | **0.326** | 0.314 |
@@ -731,10 +744,14 @@ and the CV thresholds by less; see "Gibbon detection".)
   reference is present" score (0.227), and the CV thresholds do almost exactly that (exact-set accuracy 0.03). The
   best published number, NatureLM-audio T4 at 0.243, is also at that level. A label-free detector that contrasts
   the references with the prompt's background clips reaches 0.32–0.33; see "Gibbon detection" below.
-* **dcase detection works.** Similarity to the references reaches 0.41–0.44, well above the trivial 0.269 and
-  above every zero-shot ALM (best 0.327). It is within one or two standard errors of the fine-tuned
-  NatureLM-audio T4 (0.452). Even the label-free top-1 rule scores 0.410. Mixed-length atoms help a little here
-  (0.429–0.438 vs 0.411–0.418 for L = 32), consistently over seeds but within about one standard deviation.
+* **dcase detection beats the trivial answers, but a shortcut does as well.** Similarity to the references reaches
+  0.41–0.44, well above the trivial 0.269 and above every zero-shot ALM (best 0.327). It is within one or two standard
+  errors of the fine-tuned NatureLM-audio T4 (0.452). Even the label-free top-1 rule scores 0.410. Mixed-length atoms
+  help a little here (0.429–0.438 vs 0.411–0.418 for L = 32), consistently over seeds but within about one standard
+  deviation. However, answering with every reference from the query's recording project scores 0.453 [0.404, 0.496],
+  level with the fine-tuned model. The learned space does no better than that rule. Within a project, code + log-mel
+  similarity separates right from wrong references only partly (AUC 0.657 [0.603, 0.717]); see "Presence and detection
+  in the learned space".
 
 **4-way matching** (accuracy; our matching is label-free, like the ALMs'):
 
@@ -753,7 +770,8 @@ and the CV thresholds by less; see "Gibbon detection".)
 
 In the learned space (see "Matching in a learned space"), label-free matching is level with the fine-tuned
 NatureLM-audio T4 on unseen species (0.668 vs 0.650, within noise) and close to the best zero-shot ALM on crow (0.598 vs
-0.620). Otter clips are too short for it, so that row keeps cosine matching.
+0.620). Otter clips are too short for it, so that row keeps cosine matching. Every unseen-species score, published or ours,
+includes questions whose right reference was recorded together with the query. We can only split our own scores by this.
 
 Label-free cosine matching beats every zero-shot ALM on unseen species, ties Qwen3-Omni on giant otter (0.545 vs
 0.535 with log-mel; 0.485 alone), and trails Qwen3-Omni on crow. The crow task matches expert call-type descriptions, where a general audio-language model has an edge.
@@ -783,7 +801,8 @@ supervised NatureLM-audio T2, which was trained on a large labelled corpus.
 
 **Summary.** An unsupervised dictionary of 64 atoms, trained on 8–40 h of audio and encoding at ~100× real time on 4 CPU cores,
 matches or beats current zero-shot audio-language models on 4 of the 5 Tier 4 tasks (all except crow). It is level
-with a model fine-tuned for those tasks on unseen-species matching and close to it on dcase detection. On gibbon detection,
+with a model fine-tuned for those tasks on unseen-species matching and close to it on dcase detection, although
+recording conditions answer part of both tasks. On gibbon detection,
 a label-free contrast-with-background detector scores 0.32–0.33, the best result we know of on that task.
 It beats the fine-tuned NatureLM-audio T4 (0.243) and the trivial "all references" answer (0.227; bootstrap gain
 +0.099, 95% interval 0.071–0.132). That gain does not need the sparse code: log-mel contrast does as well as the
@@ -1231,9 +1250,10 @@ a call move together, which per-band means, deviations and maxima cannot.
 **A dev set that can resolve differences.** The 4-way tasks have 40–200 examples each, too few to choose between
 methods, and choosing on them would fit the test set. `results/devset_species.csv` lists 785 recordings of 288 species
 (birds, amphibians, insects; median 21 s) from BEANS-Next tasks we do not evaluate, sharing no recording with an
-evaluated task or with the matcher's training recordings. Every recording is a query, and its *expected* 4-way
-accuracy over all possible confusers has a closed form, so no trials are sampled. Confusers are other species of the
-same class or, harder, of the same genus. Chance is 0.25. Brackets are 95% bootstrap intervals over species, and rows
+evaluated task. (Nine of them turned out to be among the matcher's 2,794 unlabelled recordings under another id.
+Without them the gain below is the same, +0.153 [+0.130, +0.177].) Every recording is a query, and its *expected*
+4-way accuracy over all possible confusers has a closed form, so no trials are sampled. Confusers are other species of
+the same class or, harder, of the same genus. Chance is 0.25. Brackets are 95% bootstrap intervals over species, and rows
 with the code average 3 dictionary seeds (`v2`, `s1`, `s2`).
 
 The previous recipe is code + log-mel statistics under plain cosine, pooled over the whole clip (0.507).
@@ -1278,7 +1298,29 @@ ignores which crops share a recording.
 Here the code adds +0.033 [+0.011, +0.057] to the best log-mel features. Giant otter (0.520) and zebra (0.542) keep the
 previous recipe. No setting was chosen on these tasks, but this was not the first look at them. Two early prototypes and
 an earlier version without a dictionary (evenly spaced crops, more weight on the most stable directions; unseen species
-0.585, crow 0.570) were also run. Results: `results/beans_next_same_source_*.json`, with per-example outcomes.
+0.585, crow 0.570) were also run. Results: `results/beans_next_same_source_*.json` and, for the previous recipe,
+`results/beans_next_cosine_*.json`, with per-example outcomes.
+
+**Part of the unseen-species score comes from recording sessions; the gain apparently does not.** Recordings from one
+outing tend to be uploaded together and get neighbouring archive numbers. By the dev set's definition of a session
+(same archive, numbers at most 10,000 apart), 46% of the right references come from the query's session, but only 20%
+of the wrong ones. 32% of the right references are even within 100 numbers (1% of the wrong ones), and choosing the
+reference with the nearest number, without listening, scores 0.549. So scores on this task overstate how well a system
+recognises species.
+
+| References from the query's session | n | Previous recipe | All three, same-source | Gain |
+|---|---:|---:|---:|---:|
+| the right one | 93 | 0.695 | 0.781 | +0.086 [+0.007, +0.165] |
+| only wrong ones | 30 | 0.522 | 0.833 | +0.311 [+0.122, +0.489] |
+| none | 77 | 0.446 | 0.468 | +0.022 [−0.087, +0.139] |
+| *the last two rows together* | 107 | 0.467 | 0.570 | +0.103 [+0.003, +0.202] |
+
+A space that merely recognised sessions would lose where only wrong references share one, but it gains most there.
+Where no reference shares the session, these 77 queries are too few to show a gain. The dev set answers this more
+precisely: counting only partners from another session, the gain is +0.166 [+0.139, +0.193]. On crow, 5.5% of the
+right and 3.0% of the wrong references come from the query's bird in the same year. Without those 11 queries the gain
+is +0.122 [+0.046, +0.198]. The file names of otter and zebra clips do not tell. This split was made after the scores
+were known (`results/learned_tasks/shortcuts.json`).
 
 **Chosen on the dev set:** averaging the loudest crops instead of evenly spaced ones (+0.018 [+0.006, +0.031] for the
 log-mel features), larger floors inside the logs of the pooled code features (+0.020 [+0.013, +0.027] for the code alone),
@@ -1504,12 +1546,21 @@ log-mels; background removal is applied when loading):
 PYTHONPATH=. python -m benchmarks.beans_next.data crow-4way giant-otter-4way zebra-4way unseen-species-4way gibbon-fewshot-detection-balanced dcase-fewshot-detection-balanced mammal-presence insect-presence
 ```
 
-Build the pretraining corpus, excluding any recording used by an evaluated task:
+Fetch the pretraining corpus (8.3 h, 800 clips):
+
+```bash
+PYTHONPATH=. python -m benchmarks.beans_next.data --from-list results/pretrain_clips_8h.txt
+cp results/pretrain_clips_8h.txt ~/beans_next_data/pretrain_clips.txt
+```
+
+To draw a new corpus without any recording used by an evaluated task, sample from other tasks. The stored lists were drawn
+with these commands when the filter compared recording ids only. It now also compares file names, so the same commands
+give a slightly different sample:
 
 ```bash
 EVAL="crow-4way giant-otter-4way zebra-4way unseen-species-4way gibbon-fewshot-detection-balanced dcase-fewshot-detection-balanced mammal-presence insect-presence"
-PYTHONPATH=. python -m benchmarks.beans_next.data t2-captioning --max-examples 600 --exclude-tasks $EVAL --save-list ~/beans_next_data/pretrain_clips.txt
-PYTHONPATH=. python -m benchmarks.beans_next.data t3-structural-captioning --max-examples 200 --exclude-tasks $EVAL --save-list ~/beans_next_data/pretrain_clips.txt
+PYTHONPATH=. python -m benchmarks.beans_next.data t2-captioning --max-examples 600 --exclude-tasks $EVAL --save-list new_clips.txt
+PYTHONPATH=. python -m benchmarks.beans_next.data t3-structural-captioning --max-examples 200 --exclude-tasks $EVAL --save-list new_clips.txt
 ```
 
 Train (~8 min on 4 cores), evaluate (~25 min), and benchmark the E-step:
@@ -1536,24 +1587,27 @@ PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --mode
 PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --model models/bcsc_k64_ms8-64_median.npz --methods bcsc@8 bcsc@16 bcsc@32 bcsc@64 bcsc@8+16 bcsc@32+64 both@8+16 both@32+64 --out results/beans_next_k64_ms8-64_bylen.json
 ```
 
-The 39.6 h corpus: the same two commands, then grow a superset of the list with further non-evaluated tasks
-(`--skip-list` drops examples already in the list). Then train with the batches scaled by 4.8× and measure held-out fit:
+The 39.6 h corpus is a superset of the 8.3 h list: fetch it, train with the batches scaled by 4.8× and measure held-out fit.
 
 ```bash
-cp ~/beans_next_data/pretrain_clips.txt ~/beans_next_data/pretrain_clips_big.txt
+PYTHONPATH=. python -m benchmarks.beans_next.data --from-list results/pretrain_clips_40h.txt
+PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --clips results/pretrain_clips_40h.txt --batches 1430 --out models/bcsc_k64_l32_median_40h.npz
+PYTHONPATH=. python -m benchmarks.beans_next.heldout_fit models/bcsc_k64_l32_median_v2.npz models/bcsc_k64_l32_median_40h.npz --out results/heldout_fit.json
+```
+
+It was grown from the 8.3 h list with further non-evaluated tasks (`--skip-list` drops examples already in the list):
+
+```bash
+cp results/pretrain_clips_8h.txt ~/beans_next_data/pretrain_clips_big.txt
 for spec in "t2-captioning 1400" "t3-structural-captioning 800" "t2-behavior 500" "amphibian-presence 400" "f0-mean-seen-taxa 400" "t3-vocalization-presence-binary 300" "t3-species-count-oe 200"; do
   set -- $spec
   PYTHONPATH=. python -m benchmarks.beans_next.data $1 --max-examples $2 --exclude-tasks $EVAL --skip-list ~/beans_next_data/pretrain_clips_big.txt --save-list ~/beans_next_data/pretrain_clips_big.txt
 done
-PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --clips ~/beans_next_data/pretrain_clips_big.txt --batches 1430 --out models/bcsc_k64_l32_median_40h.npz
-PYTHONPATH=. python -m benchmarks.beans_next.heldout_fit models/bcsc_k64_l32_median_v2.npz models/bcsc_k64_l32_median_40h.npz --out results/heldout_fit.json
 ```
 
-Or fetch exactly the committed 39.6 h clip list (checked against the evaluated tasks' source recordings), then train
-the multi-scale dictionary on it with equal compute (seeds 0, 1, 2) and summarise over seeds:
+Train the multi-scale dictionary on the 39.6 h corpus with equal compute (seeds 0, 1, 2) and summarise over seeds:
 
 ```bash
-PYTHONPATH=. python -m benchmarks.beans_next.data --from-list results/pretrain_clips_40h.txt --exclude-tasks $EVAL
 for s in 0 1 2; do
   n=k64_ms8-64_median_40h_b300$([ $s = 0 ] || echo _seed$s)
   PYTHONPATH=. python -m benchmarks.beans_next.train_dictionary --background median --clips results/pretrain_clips_40h.txt --batches 300 --atom-lens 8 16 32 64 --seed $s --out models/bcsc_$n.npz
@@ -1661,7 +1715,7 @@ about 6 min with one), then score it on the dev set (about 5 min per dictionary)
 
 ```bash
 PYTHONPATH=. python -m benchmarks.beans_next.devset --fetch
-PYTHONPATH=. python -m benchmarks.beans_next.data --from-list results/same_source_clips.txt --exclude-tasks $EVAL
+PYTHONPATH=. python -m benchmarks.beans_next.data --from-list results/same_source_clips.txt
 PYTHONPATH=. python -m benchmarks.beans_next.matching --out models/same_source_logmel.npz
 PYTHONPATH=. python -m benchmarks.beans_next.devset --same-source models/same_source_logmel.npz --out results/devset/logmel.json
 for n in k64_l32_median_v2 k64_l32_median_s1 k64_l32_median_s2; do
@@ -1672,10 +1726,16 @@ done
 for t in 0.3 0.6 1 2 3 6; do
   PYTHONPATH=. python -m benchmarks.beans_next.devset --model models/bcsc_k64_l32_median_v2.npz --same-source models/same_source_k64_l32_median_v2.npz --seconds $t --out results/devset/k64_l32_median_v2_${t}s.json
 done
+# the previous recipe, and paired differences on a benchmark task (mean over the dictionaries)
+for n in k64_l32_median_v2 k64_l32_median_s1 k64_l32_median_s2; do
+  PYTHONPATH=. python -m benchmarks.beans_next.evaluate --background median --tasks crow-4way unseen-species-4way giant-otter-4way zebra-4way --methods logmel both --model models/bcsc_$n.npz --out results/beans_next_cosine_$n.json
+done
+PYTHONPATH=. python -m benchmarks.beans_next.paired unseen-species-4way "results/beans_next_cosine_k64_*.json::both" "results/beans_next_same_source_k64_*.json::logmel+corr" "results/beans_next_same_source_k64_*.json::both+corr"
 ```
 
 The averages over dictionary seeds and their intervals come from the per-recording scores in `results/devset/` and the
-per-example outcomes that `evaluate.py` writes. The comparisons behind the choices (weights, floors, crops), the dropped
+per-example outcomes that `evaluate.py` writes (bootstrap intervals differ by up to 0.005 between random draws). The split
+by recording session comes from `shortcuts.py`, see the commands below. The comparisons behind the choices (weights, floors, crops), the dropped
 ideas and the species-label check used exploratory scripts that are not in this repository.
 
 Presence and detection in the learned space: fetch the presence dev clips, run the two dev experiments (about 1 h for
@@ -1698,8 +1758,8 @@ PYTHONPATH=. python -m benchmarks.beans_next.paired mammal-presence "results/lea
 PYTHONPATH=. python -m benchmarks.beans_next.paired dcase-fewshot-detection-balanced "results/learned_tasks/cosine_k64_*.json::both::cv_threshold_macro" "results/learned_tasks/same_source_k64_*.json::both+corr::cv_threshold_macro" "results/learned_tasks/same_source_k64_*.json::both+corr::reference_null"
 # the "same source" threshold: same_source_thresholds in detection_dev.json, 0.218 for 1.96 s (DCASE) and 0.206 for 3.96 s (gibbon)
 PYTHONPATH=. python -m benchmarks.beans_next.paired dcase-fewshot-detection-balanced "results/learned_tasks/same_source_k64_*.json::both+corr::cv_threshold_macro" "results/learned_tasks/same_source_k64_*.json::both+corr::0.218"
-# does a recipe recognise the sounds, or the recording project (DCASE) and the archive (presence)?
-PYTHONPATH=. python -m benchmarks.beans_next.shortcuts "results/learned_tasks/cosine_k64_*.json::both" "results/learned_tasks/same_source_k64_*.json::both+corr" "results/learned_tasks/same_source_logmel.json::logmel+corr" "results/learned_tasks/cosine_logmel.json::logmel" "results/learned_tasks/cosine_k64_*.json::bcsc" --out results/learned_tasks/shortcuts.json
+# does a recipe recognise the sounds, or the recording project (DCASE), the archive (presence) and the session (matching)?
+PYTHONPATH=. python -m benchmarks.beans_next.shortcuts "results/learned_tasks/cosine_k64_*.json::both" "results/learned_tasks/same_source_k64_*.json::both+corr" "results/learned_tasks/same_source_logmel.json::logmel+corr" "results/learned_tasks/cosine_logmel.json::logmel" "results/learned_tasks/cosine_k64_*.json::bcsc" --matching "results/beans_next_cosine_k64_*.json::both" "results/beans_next_same_source_k64_*.json::logmel+corr" "results/beans_next_same_source_k64_*.json::both+corr" --out results/learned_tasks/shortcuts.json
 ```
 
 Training the dictionary to tell sources apart, with its controls (about 2 h in all; `network` needs PyTorch):
@@ -1747,7 +1807,7 @@ benchmarks/          BEANS-Next download/featurisation, training, evaluation, he
                      devset.py: species-matching dev set; matching.py: crop features and the same-source matcher;
                      presence.py, learned_detection.py: dev experiments for presence and detection in the learned space;
                      paired.py: paired comparison of recipes across dictionary seeds;
-                     shortcuts.py: do scores recognise the sounds, or the recording project and archive?
+                     shortcuts.py: do scores recognise the sounds, or the recording project, archive or session?
                      train_same_source.py: training the atoms on same-source pairs, with controls)
 tests/               operator/adjoint checks, ELBO monotonicity, noise & sparsity recovery, atom recovery
                      (single and mixed atom lengths)
@@ -1758,8 +1818,19 @@ models/, results/    trained dictionaries (unrectified and rectified front ends)
 
 * **The learned matching space needs about 1 s of audio, and its dev set has no mammals.** Otter and zebra matching
   therefore still use plain cosine, and the dev set cannot guide improvements there. The space has only been fitted
-  for the K = 64, L = 32, 8.3 h dictionaries. The larger, mixed-length and 39.6 h ones are untested in it, and
-  detection and presence do not use the band correlations yet.
+  for the K = 64, L = 32, 8.3 h dictionaries. The larger, mixed-length and 39.6 h ones are untested in it. It does not
+  help detection or presence (see "Presence and detection in the learned space").
+* **Two benchmark tasks can be answered in part from recording conditions.** Of the 125 right references of DCASE
+  detection, 123 come from the query's recording project. In unseen species, picking the nearest archive number scores
+  0.549. Scores on these tasks overstate how well a system recognises the sounds. The species dev set has a check for
+  recording sessions, but not for projects, so it is a poor guide for detection.
+* **A few unlabelled training recordings are also in the presence tasks.** Some iNaturalist clips have no recording id
+  in one task and one in another, and our filter compared ids only. By file name, which the audio confirms, 4 of the
+  800 clips of the 8.3 h corpus, 26 of the 4,763 of the 39.6 h corpus and 23 of the matcher's 2,794 recordings also
+  occur in mammal- or insect-presence. No labels were involved, and the matching and detection tasks are not affected.
+  Leaving the affected examples out changes little: with the 8.3 h dictionaries, code + log-mel accuracy goes from
+  0.766 to 0.766 on mammals and from 0.811 to 0.813 on insects. `data.py` now compares both, and the stored lists are
+  kept because the models were trained on them.
 * **Dictionary learning is non-convex.** On synthetic data (4 true atoms), an over-complete dictionary
   (6 atoms) with atoms longer than the truth and annealing recovers most true atoms at cosine ≥ 0.93.
   Across 5 seeds the worst-recovered atom scored 0.72–0.87. Split/merge moves or atom re-seeding from residuals would help.
