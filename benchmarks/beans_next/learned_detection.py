@@ -1,7 +1,7 @@
 """Dev experiment for few-shot detection in the learned space: one threshold decides whether a reference is present.
 
     python -m benchmarks.beans_next.learned_detection --model models/bcsc_k64_l32_median_v2.npz \
-        --same-source models/same_source_k64_l32_median_v2.npz --out results/detection_learned/dev_k64_l32_median_v2.json
+        --same-source models/same_source_k64_l32_median_v2.npz --out results/learned_tasks/detection_dev.json
 
 In 4-way matching only the ranking of the references of one query matters.  In detection one threshold serves all
 queries, so scores must also be comparable *across* queries.  All clips of a task have the same length (dcase 1.96 s,

@@ -2,7 +2,7 @@
 
     python -m benchmarks.beans_next.presence --fetch
     python -m benchmarks.beans_next.presence --model models/bcsc_k64_l32_median_v2.npz \
-        --same-source models/same_source_k64_l32_median_v2.npz --out results/presence_learned/dev_k64_l32_median_v2.json
+        --same-source models/same_source_k64_l32_median_v2.npz --out results/learned_tasks/presence_dev.json
 
 The probe is that of ``evaluate.py`` (L2 logistic regression, its strength chosen by nested cross-validation).  Only its
 input changes (``RECIPES``):
