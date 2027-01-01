@@ -87,7 +87,10 @@ def main(argv: list[str]) -> None:
         raise SystemExit(__doc__)
     species = load()["species"]
     if len(groups) == 1:
-        feature_table(seed_average(groups[0][1]), species)
+        rows = seed_average(groups[0][1])
+        if f"{PREVIOUS} / class" not in rows:
+            raise SystemExit("these files hold no whole-clip rows (written by devset.py): compare them with another group")
+        feature_table(rows, species)
     else:
         dictionary_table(groups, species)
 
