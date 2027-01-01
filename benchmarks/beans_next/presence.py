@@ -1,9 +1,8 @@
-"""Presence tasks with band correlations and the learned space: which clip features should the probe see?
+"""Dev experiment for the presence tasks: which clip features should the probe see?
 
     python -m benchmarks.beans_next.presence --fetch
     python -m benchmarks.beans_next.presence --model models/bcsc_k64_l32_median_v2.npz \
         --same-source models/same_source_k64_l32_median_v2.npz --out results/presence_learned/dev_k64_l32_median_v2.json
-    python -m benchmarks.beans_next.presence --tasks mammal-presence insect-presence --recipes clip crops ...
 
 The probe is that of ``evaluate.py`` (L2 logistic regression, its strength chosen by nested cross-validation).  Only its
 input changes (``RECIPES``):
@@ -14,10 +13,10 @@ input changes (``RECIPES``):
 * ``crops-max``   their maximum over those crops: presence asks whether the animal calls *anywhere* in the clip;
 * ``whitened``, ``same-source``  the clip embeddings of ``bcsc.compare``, fitted on unlabelled recordings.
 
-Recipes are compared on two dev tasks that ``evaluate.py`` does not score, bird- and amphibian-presence, without the
+The recipes are compared on two tasks that ``evaluate.py`` does not score, bird- and amphibian-presence, without the
 examples that share a recording with an evaluated task or with the corpora the dictionary and the matcher were
 trained on.  Extra features pay off or overfit depending on the number of labels, so the probe sees balanced random
-subsets of 448 and 636 examples, the sizes of mammal- and insect-presence.
+subsets of 448 and 636 examples, the sizes of mammal- and insect-presence.  Intervals resample species.
 """
 
 from __future__ import annotations
@@ -33,11 +32,11 @@ from bcsc.compare import SameSource
 from bcsc.features import Standardizer, band_correlations, encode, logmel_stats, pool
 from bcsc.model import BayesianCSC
 from benchmarks.beans_next.data import _row_sources, fetch_and_featurize, load_logmel, load_metadata, source_ids
-from benchmarks.beans_next.evaluate import DETECT_TASKS, MATCH_TASKS, PRESENCE_TASKS, probe
+from benchmarks.beans_next.evaluate import DETECT_TASKS, MATCH_TASKS, PRESENCE_TASKS, probe, rescale
 from benchmarks.beans_next.matching import CLIP_CROPS, N_CORR, columns, crop_features, loudest_crops, select
 from benchmarks.beans_next.paired import bootstrap_weights, interval, weighted_auc
 
-DEV_TASKS = ["bird-presence", "amphibian-presence"]
+TASKS = ("bird-presence", "amphibian-presence")
 CORPORA = [Path("results/pretrain_clips_8h.txt"), Path("results/same_source_clips.txt")]  # dictionary, matcher
 SIZES = (448, 636)  # examples in mammal-presence and insect-presence
 RECIPES = ("clip", "clip+corr", "crops", "crops-max", "whitened", "same-source")
@@ -45,18 +44,17 @@ SOURCES = ("logmel", "both")
 
 
 # ---------------------------------------------------------------------------------------------- examples
-def examples(tasks: list[str]) -> dict[str, dict[str, np.ndarray]]:
-    """Clips, labels (1 = present) and species of each task; dev tasks without recordings used elsewhere."""
+def examples() -> dict[str, dict[str, np.ndarray]]:
+    """Clips, labels (1 = present) and species of each dev task, without recordings that are used elsewhere."""
     df = load_metadata()
     used = source_ids(df[df.task.isin(MATCH_TASKS + DETECT_TASKS + PRESENCE_TASKS)])
     for f in CORPORA:
         want = set(f.read_text().split())
         used |= source_ids(df[df.audio_paths.map(lambda ps: any(p in want for p in ps))])
     out = {}
-    for t in tasks:
+    for t in TASKS:
         d = df[df.task == t]
-        if t in DEV_TASKS:
-            d = d[~d.apply(lambda r: bool(_row_sources(r) & used), axis=1)]
+        d = d[~d.apply(lambda r: bool(_row_sources(r) & used), axis=1)]
         out[t] = dict(clip=np.array([ps[0] for ps in d.audio_paths]),
                       y=d.answer.str.lower().str.startswith("yes").to_numpy().astype(int),
                       species=np.array([str(m.get("species")) for m in d.meta]))
@@ -133,9 +131,7 @@ def probe_input(recipe: str, source: str, raw: dict[str, np.ndarray], space=None
     n = len(raw["whole"]) if recipe.startswith("clip") else int(raw["clip"].max()) + 1
     if space is not None:
         F = raw["crops"][:, columns(f"{source}+corr", raw["crops"].shape[1])]
-        X = space.clip_embeddings(F, raw["clip"], n)
-        X = X - X.mean(axis=0)
-        return X * np.sqrt(X.shape[1] / X.var(axis=0).sum())
+        return rescale(space.clip_embeddings(F, raw["clip"], n))
     F = raw["whole"] if recipe.startswith("clip") else over_crops(
         raw["crops"], raw["clip"], n, "max" if recipe == "crops-max" else "mean")
     blocks = [F[:, columns(s, F.shape[1])] for s in (("bcsc",) if source == "both" else ()) + ("logmel",)]
@@ -154,26 +150,64 @@ def learned_space(recipe: str, source: str, comparer: SameSource | None, raw: di
 
 
 # ---------------------------------------------------------------------------------------------- scoring
-def summarise(runs: list[tuple[np.ndarray, np.ndarray]], y: np.ndarray, groups: np.ndarray) -> dict[str, np.ndarray]:
-    """Mean accuracy and AUC over runs (example indices, probabilities): first the estimate, then bootstrap
-    replicates that resample ``groups`` of examples."""
-    w = bootstrap_weights(groups, 1000)
-    acc = [(w[:, i] @ ((p > 0.5) == y[i])) / w[:, i].sum(axis=1) for i, p in runs]
-    return dict(accuracy=np.mean(acc, axis=0), auc=np.mean([weighted_auc(p, y[i], w[:, i]) for i, p in runs], axis=0))
+def probabilities(data: dict, clips: list[str], raw: dict, comparer: SameSource | None, recipes, sources,
+                  partitions: int = 4) -> dict[str, list]:
+    """Out-of-fold probabilities of every recipe: {"task size / source / recipe": [[examples, probabilities], ...]}."""
+    at, out = {p: i for i, p in enumerate(clips)}, {}
+    for t, d in data.items():
+        rows = np.array([at[p] for p in d["clip"]])
+        for n in SIZES:
+            parts = subsets(d["y"], n, partitions)
+            for source in sources:
+                for recipe in recipes:
+                    space = learned_space(recipe, source, comparer, raw)
+                    p = [probe(probe_input(recipe, source, take(raw, rows[i]), space), d["y"][i])[0] for i in parts]
+                    out[key := f"{t} {n} / {source} / {recipe}"] = [[i.tolist(), np.round(q, 6).tolist()] for i, q in zip(parts, p)]
+                    print(f"{key:55s} accuracy {np.mean([((q > 0.5) == d['y'][i]).mean() for i, q in zip(parts, p)]):.3f}", flush=True)
+    return out
+
+
+def tabulate(data: dict, probs: dict[str, list]) -> dict[str, dict]:
+    """Accuracy and AUC, averaged over subsets, with 95% intervals; "mean" averages the tasks and sizes.
+
+    ``vs_first`` is the paired difference to the first recipe, ``vs_logmel`` to the same recipe without the code.
+    """
+    size = np.cumsum([len(d["y"]) for d in data.values()])[:-1]
+    W = dict(zip(data, np.split(bootstrap_weights(np.concatenate([d["species"] for d in data.values()]), 1000), size, axis=1)))
+    cells: dict = {}
+    for key, runs in probs.items():
+        (cell, name), t = key.split(" / ", 1), key.split()[0]
+        y, acc, area = data[t]["y"], [], []
+        for i, p in runs:
+            p, w = np.array(p), W[t][:, i]
+            acc.append(w @ ((p > 0.5) == y[i]) / w.sum(axis=1))
+            area.append(weighted_auc(p, y[i], w))
+        cells.setdefault(cell, {})[name] = dict(accuracy=np.mean(acc, axis=0), auc=np.mean(area, axis=0))
+    names = [n for n in next(iter(cells.values())) if all(n in c for c in cells.values())]
+    cells["mean"] = {n: {k: np.mean([c[n][k] for c in cells.values()], axis=0) for k in ("accuracy", "auc")} for n in names}
+    out = {}
+    for cell, table in cells.items():
+        first = next(iter(table))
+        for name, s in table.items():
+            row = out[f"{cell} / {name}"] = {k: dict(value=interval(v), vs_first=interval(v, table[first][k])) for k, v in s.items()}
+            twin = name.replace("both", "logmel", 1)
+            if twin != name and twin in table:
+                for k, v in s.items():
+                    row[k]["vs_logmel"] = interval(v, table[twin][k])
+    return out
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fetch", action="store_true", help="download and featurise the clips, then stop")
-    ap.add_argument("--tasks", nargs="*", default=DEV_TASKS)
     ap.add_argument("--model", type=Path, default=None, help="BCSC dictionary (omit for log-mel features only)")
     ap.add_argument("--same-source", type=Path, default=None, help="comparison model from benchmarks.beans_next.matching")
     ap.add_argument("--recipes", nargs="*", default=list(RECIPES), choices=RECIPES)
     ap.add_argument("--sources", nargs="*", default=None, choices=SOURCES)
-    ap.add_argument("--partitions", type=int, default=4, help="random partitions of a dev task into subsets")
+    ap.add_argument("--partitions", type=int, default=4, help="random partitions of a task into subsets")
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args()
-    data = examples(args.tasks)
+    data = examples()
     clips = sorted({p for d in data.values() for p in d["clip"]})
     if args.fetch:
         fetch_and_featurize(clips)
@@ -183,32 +217,16 @@ def main() -> None:
     raw = raw_features(clips, model, any(r.startswith("clip") for r in args.recipes),
                        any(not r.startswith("clip") for r in args.recipes))
     print(f"features of {len(clips)} clips in {time.time() - t0:.0f} s", flush=True)
-    res = run(data, clips, raw, comparer, args.recipes, args.sources or (SOURCES if model else ("logmel",)), args.partitions)
+    probs = probabilities(data, clips, raw, comparer, args.recipes, args.sources or (SOURCES if model else ("logmel",)),
+                          args.partitions)
+    table = tabulate(data, probs)
+    for key, s in table.items():
+        print(f"{key:55s}" + "".join("  {} {:.3f} [{:.3f}, {:.3f}]  {:+.3f} [{:+.3f}, {:+.3f}]".format(
+            k, *v["value"], *v["vs_first"]) for k, v in s.items()))
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps(dict(model=str(args.model), same_source=str(args.same_source), **res)))
+        args.out.write_text(json.dumps(dict(model=str(args.model), same_source=str(args.same_source), table=table), indent=1))
         print(f"wrote {args.out}")
-
-
-def run(data: dict, clips: list[str], raw: dict, comparer: SameSource | None, recipes, sources, partitions: int = 4) -> dict:
-    """Probe every recipe on every task; returns the table and the per-example probabilities."""
-    at = {p: i for i, p in enumerate(clips)}
-    res: dict = dict(table={}, probabilities={})
-    for t, d in data.items():
-        rows, dev = np.array([at[p] for p in d["clip"]]), t in DEV_TASKS
-        for n in SIZES if dev else (len(rows),):
-            base, parts = None, subsets(d["y"], n, partitions) if dev else [np.arange(len(rows))]
-            for source in sources:
-                for recipe in recipes:
-                    key, space = f"{t} {n} / {source} / {recipe}", learned_space(recipe, source, comparer, raw)
-                    runs = [(i, probe(probe_input(recipe, source, take(raw, rows[i]), space), d["y"][i])[0]) for i in parts]
-                    s = summarise(runs, d["y"], d["species"] if dev else np.arange(len(rows)))
-                    base = base or s
-                    res["table"][key] = {k: dict(value=interval(v), vs_first=interval(v, base[k])) for k, v in s.items()}
-                    res["probabilities"][key] = [[i.tolist() if dev else None, np.round(p, 4).tolist()] for i, p in runs]
-                    print(f"{key:55s}" + "".join("  {} {:.3f} [{:.3f}, {:.3f}]  {:+.3f} [{:+.3f}, {:+.3f}]".format(
-                        k, *interval(v), *interval(v, base[k])) for k, v in s.items()), flush=True)
-    return res
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ from sklearn.metrics import roc_auc_score
 from bcsc.compare import SameSource
 from benchmarks.beans_next import matching, paired, presence
 from benchmarks.beans_next.evaluate import label_macro_f1, window_starts
-from benchmarks.beans_next.learned_detection import auc, curves, episode_f1, pair_scores, s_norm
+from benchmarks.beans_next.learned_detection import auc, curves, episode_f1, pair_scores, s_norm, same_source_threshold
 
 
 def raw_clips(n=30, seed=0):
@@ -107,6 +107,13 @@ def test_s_norm_standardises_by_both_clips():
     Z = s_norm(S, A, B)
     np.testing.assert_allclose(Z[2, 4], ((S[2, 4] - A[2].mean()) / A[2].std() + (S[2, 4] - B[4].mean()) / B[4].std()) / 2)
     np.testing.assert_allclose(s_norm(3 + 2 * S, 3 + 2 * A, 3 + 2 * B), Z)  # free of the scale of the scores
+
+
+def test_same_source_threshold_is_where_the_posterior_is_one_half():
+    rng, g = np.random.default_rng(0), np.repeat(np.arange(400), 2)
+    S = (g[:, None] == g) + 0.5 * rng.standard_normal((800, 800))  # log likelihood ratio 4 x - 2
+    for prior in (0.5, 0.2):
+        np.testing.assert_allclose(same_source_threshold(S, g, prior), 0.5 + np.log((1 - prior) / prior) / 4, atol=0.05)
 
 
 def test_cosine_scores_are_clip_embedding_products():

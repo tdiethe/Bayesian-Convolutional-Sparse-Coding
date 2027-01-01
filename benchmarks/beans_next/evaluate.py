@@ -195,9 +195,14 @@ def _bits(correct) -> str:
     return "".join("01"[bool(c)] for c in correct)
 
 
+def _learned(embedder: ClipEmbedder | None, paths: list[str], root: Path) -> bool:
+    """Whether to compare these clips in the learned space, which needs about a second of audio."""
+    return embedder is not None and np.median([load_logmel(p, root).shape[1] for p in paths]) >= MIN_SECONDS * FPS
+
+
 def eval_matching(df, fz: Featurizer, embedder: ClipEmbedder | None = None, source: str | None = None) -> dict:
     allp = list(dict.fromkeys(p for ps in df.audio_paths for p in ps))
-    if embedder is not None and np.median([load_logmel(p, fz.root).shape[1] for p in allp]) >= MIN_SECONDS * FPS:
+    if _learned(embedder, allp, fz.root):
         E = dict(zip(allp, embedder.embed(allp, source or fz.src)))
         correct = [LETTERS[int(np.argmax([E[p] @ E[ps[-1]] for p in ps[:-1]]))] == ans.strip()
                    for ps, ans in zip(df.audio_paths, df.answer)]
@@ -228,8 +233,7 @@ def window_starts(frames: int, n: int) -> range:
 
 def eval_detection(df, fz: Featurizer, seed: int = 0, embedder: ClipEmbedder | None = None, source: str | None = None) -> dict:
     allp = list(dict.fromkeys(p for ps in df.audio_paths for p in ps))
-    frames = {p: load_logmel(p, fz.root).shape[1] for p in allp}
-    learned = embedder is not None and np.median(list(frames.values())) >= MIN_SECONDS * FPS
+    frames, learned = {p: load_logmel(p, fz.root).shape[1] for p in allp}, _learned(embedder, allp, fz.root)
     # the clip before the query is a background clip ("Here is the background environment") when
     # has_background is set; it is not a reference (earlier versions scored it as one, which only
     # affected the top-1 rule)
@@ -313,15 +317,27 @@ def probe(X: np.ndarray, y: np.ndarray, seed: int = 0) -> tuple[np.ndarray, list
     return proba, alphas
 
 
-def eval_presence(df, fz: Featurizer, seed: int = 0) -> dict:
+def rescale(X: np.ndarray) -> np.ndarray:
+    """Centred features with a total variance of one per column, as after standardising: keeps the probe's L2 strengths on
+    one scale without giving every column the same weight."""
+    X = X - X.mean(axis=0)
+    return X * np.sqrt(X.shape[1] / X.var(axis=0).sum())
+
+
+def eval_presence(df, fz: Featurizer, seed: int = 0, embedder: ClipEmbedder | None = None, source: str | None = None) -> dict:
     paths = [ps[0] for ps in df.audio_paths]
-    fz.prepare(paths)
-    X = np.stack([fz.clip(p) for p in paths])
-    X = Standardizer().fit(X)(X) * fz.weights  # label-free, as for the other protocols
+    learned = _learned(embedder, paths, fz.root)
+    if learned:
+        X = rescale(embedder.embed(paths, source or fz.src))
+    else:
+        fz.prepare(paths)
+        X = np.stack([fz.clip(p) for p in paths])
+        X = Standardizer().fit(X)(X) * fz.weights  # label-free, as for the other protocols
     y = (df.answer.str.lower().str.startswith("yes")).to_numpy().astype(int)
     proba, alphas = probe(X, y, seed)
     return {"accuracy": float(np.mean((proba > 0.5) == y)), "auc": float(roc_auc_score(y, proba)), "n": len(y),
-            "alpha": alphas, "labels": _bits(y), "probabilities": np.round(proba, 4).tolist()}
+            "alpha": alphas, "labels": _bits(y), "probabilities": np.round(proba, 6).tolist(),
+            **({"matcher": "same-source"} if learned else {})}
 
 
 def main() -> None:
@@ -342,9 +358,10 @@ def main() -> None:
     ap.add_argument("--baseline-background", default=None, choices=["median", "median_rect", "pcen", "none"],
                     help="front end of the log-mel statistics baseline (default: same as --background)")
     ap.add_argument("--same-source", type=Path, default=None,
-                    help="comparison model from benchmarks.beans_next.matching: match clips in its label-free "
-                         "same-source space (tasks with clips of 1 s or more). Adds the methods logmel+corr and "
-                         "both+corr (with band correlations; shorter clips and other tasks use logmel and both)")
+                    help="comparison model from benchmarks.beans_next.matching: match clips, detect references and "
+                         "probe for presence in its label-free same-source space (tasks with clips of 1 s or more). "
+                         "Adds the methods logmel+corr and both+corr (with band correlations; tasks with shorter "
+                         "clips use logmel and both)")
     args = ap.parse_args()
     if args.same_source and not set(args.methods) <= set(SOURCES):
         ap.error(f"--same-source supports the methods {', '.join(SOURCES)}")
@@ -375,10 +392,8 @@ def main() -> None:
         for t in args.tasks:
             sub = df[df.task == t]
             print(f"[{method}] {t} ({len(sub)} examples)", flush=True)
-            if t in MATCH_TASKS:
-                r = eval_matching(sub, fz, embedder, method)
-            else:
-                r = eval_detection(sub, fz, embedder=embedder, source=method) if t in DETECT_TASKS else eval_presence(sub, fz)
+            score = eval_matching if t in MATCH_TASKS else eval_detection if t in DETECT_TASKS else eval_presence
+            r = score(sub, fz, embedder=embedder, source=method)
             results["tasks"].setdefault(t, {})[method] = r
             print("   ", json.dumps(_brief(r)), flush=True)
         if fz.audio_seconds > 0:
