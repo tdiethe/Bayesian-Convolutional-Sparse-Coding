@@ -9,7 +9,7 @@ feature sets and matching methods, and the differences between them.  Several gr
 same-source space, each with the first group.
 
 Some dev recordings also occur in the corpora the dictionaries were trained on (``results/devset_shared_rows.json``, by
-corpus list).  ``--without=pretrain_clips_40h`` as the first argument leaves the recordings of that list out as queries;
+corpus list, written by ``devset.py --shared-rows``).  ``--without=pretrain_clips_40h`` as the first argument leaves the recordings of that list out as queries;
 it contains those of the other two lists.
 
 Scores are first averaged over the seeds of a group, recording by recording.  Brackets are 95% bootstrap intervals over

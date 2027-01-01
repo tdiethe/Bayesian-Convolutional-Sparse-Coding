@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 import pytest
 from scipy.stats import multivariate_normal
@@ -5,7 +7,8 @@ from scipy.stats import multivariate_normal
 from bcsc.compare import SameSource, Whitening, scatter
 from bcsc.features import band_correlations
 from bcsc.model import BayesianCSC
-from benchmarks.beans_next.devset import bootstrap, expected_nway, other_session
+from benchmarks.beans_next.devset import bootstrap, expected_nway, other_session, shared_rows
+from benchmarks.beans_next.devset_table import SHARED, seed_average
 from benchmarks.beans_next.matching import columns, crop_features, cut, loudest_crops, select
 
 
@@ -170,3 +173,20 @@ def test_crop_features_layout_and_model_selection():
     np.testing.assert_allclose(a.log_bayes_factor(lm, lm), b.log_bayes_factor(lm, lm), rtol=1e-5, atol=1e-4)
     with pytest.raises(ValueError):
         select(without, "both", F1)
+
+
+def test_dev_table_averages_seeds_and_can_leave_recordings_out(tmp_path):
+    files = [tmp_path / "0.json", tmp_path / "1.json"]
+    files[0].write_text(json.dumps({"per_query": {"row": [0.2, 0.4, None], "only one seed": [1, 1, 1]}}))
+    files[1].write_text(json.dumps({"per_query": {"row": [0.4, 0.8, None]}}))
+    mean = seed_average([str(f) for f in files])
+    assert set(mean) == {"row"}
+    np.testing.assert_allclose(mean["row"], [0.3, 0.6, np.nan])
+    np.testing.assert_allclose(seed_average([str(f) for f in files], skip=[1])["row"], [0.3, np.nan, np.nan])
+
+
+def test_shared_rows_go_by_recording():
+    sources = {"a": {"x:1"}, "b": {"x:2", "x:file_2"}, "c": {"x:file_2"}, "d": {"y:1"}}
+    assert shared_rows(np.array(["a", "b"]), {"one": ["c", "d"], "two": ["d"]}, sources) == {"one": [1], "two": []}
+    stored = {k: set(v) for k, v in json.loads(SHARED.read_text()).items()}
+    assert all(v <= stored["pretrain_clips_40h"] for v in stored.values())  # devset_table.py --without relies on it

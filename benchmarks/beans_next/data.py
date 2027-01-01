@@ -145,6 +145,15 @@ def _row_sources(r) -> set:
             for key in (sid, Path(f).stem if f else None) if key is not None}
 
 
+def clip_sources(df: pd.DataFrame) -> dict[str, set]:
+    """Source recordings of every clip (as in ``_row_sources``, which pools the clips of an example)."""
+    out: dict[str, set] = {}
+    for r in df.itertuples():
+        for p, ds, sid, f in zip(r.audio_paths, r.source_datasets, r.source_audio_ids, r.source_file_paths):
+            out.setdefault(p, set()).update(f"{ds}:{k}" for k in (sid, Path(f).stem if f else None) if k is not None)
+    return out
+
+
 def source_ids(df: pd.DataFrame) -> set:
     """Source-recording identifiers ("dataset:id" and "dataset:file name") used by the given examples."""
     return set().union(*df.apply(_row_sources, axis=1)) if len(df) else set()
