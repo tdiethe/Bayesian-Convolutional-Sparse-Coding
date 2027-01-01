@@ -7,7 +7,7 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 from bcsc.compare import SameSource
-from benchmarks.beans_next import evaluate, learned_detection, matching, paired, presence
+from benchmarks.beans_next import evaluate, learned_detection, matching, paired, presence, shortcuts
 from benchmarks.beans_next.evaluate import label_macro_f1, window_starts
 from benchmarks.beans_next.learned_detection import auc, curves, episode_f1, pair_scores, s_norm, same_source_threshold
 
@@ -54,6 +54,29 @@ def test_weighted_auc_matches_sklearn():
     np.testing.assert_allclose(paired.weighted_auc(p, y, w), [roc_auc_score(y, p, sample_weight=v) for v in w])
 
 
+def test_auc_within_counts_only_pairs_of_one_stratum():
+    rng = np.random.default_rng(0)
+    y, g, p, w = rng.integers(0, 2, 80), rng.integers(0, 3, 80), rng.random(80), rng.integers(0, 3, (2, 80)).astype(float)
+    w[1, (g == 1) & (y == 1)] = 0  # a stratum without positives drops out
+    pos, neg = np.flatnonzero(y == 1), np.flatnonzero(y == 0)
+    for v, a in zip(w, paired.auc_within(p, y, w, g)):
+        pairs = v[pos][:, None] * v[neg] * (g[pos][:, None] == g[neg])
+        np.testing.assert_allclose(a, (pairs * (p[pos][:, None] > p[neg])).sum() / pairs.sum())
+
+
+def test_presence_table_separates_an_archive_shortcut():
+    rng, n = np.random.default_rng(0), 400
+    archive = rng.integers(0, 2, n)
+    y = (rng.random(n) < np.where(archive == 1, 0.8, 0.2)).astype(int)  # the archive predicts the label
+    data = {"t": dict(y=y, archive=archive.astype(str), species=np.arange(n).astype(str))}
+    shortcut, sound = archive + 0.01 * rng.random(n), y + 2 * rng.random(n)
+    rows = list(range(n))
+    table = presence.tabulate(data, {"t 400 / logmel / a": [[rows, shortcut]], "t 400 / logmel / b": [[rows, sound]]})
+    at = lambda name, k: table[f"mean / logmel / {name}"][k]["value"][0]
+    assert at("a", "auc") > 0.75 and abs(at("a", "auc_within_archive") - 0.5) < 0.1
+    assert at("b", "auc_within_archive") > 0.75
+
+
 def test_weighted_macro_f1_matches_resampled_examples():
     rng = np.random.default_rng(0)
     answers = lambda: [frozenset(np.array(list("ABC"))[rng.random(3) < q].tolist()) for q in rng.choice([0.0, 0.4], 50)]
@@ -77,12 +100,40 @@ def test_compare_averages_runs_and_pairs_examples(tmp_path):
     assert lo < d < hi and lo > 0
 
 
+def detection_examples(n=60, seed=0):
+    """Metadata and one result file's entry: scores that only know the recording project of a clip."""
+    rng = np.random.default_rng(seed)
+    names = ["2015-09-04_08-04-59_unit03.1_2.wav", "BUK4_20161011_000804.3_4.wav", "h1.5_6.wav", "dcase_MK2.7_8.wav"]
+    rows, scores = [], []
+    for i in range(n):
+        q, background = rng.integers(4), bool(i % 2)
+        rows.append(dict(task=shortcuts.DCASE, answer="ABCD"[q] if rng.random() < 0.7 else "None",
+                         audio_paths=["clip"] * (5 + background), meta=dict(has_background=background),
+                         source_audio_ids=names + [names[q]] * (1 + background)))
+        scores.append([float(j == q) for j in range(4)])
+    answers = ["".join(sorted(evaluate._letters(r["answer"]))) for r in rows]
+    run = dict(n=n, answers=answers, scores=scores)
+    return pd.DataFrame(rows), run | {shortcuts.RULE: {"predictions": paired.predictions(run, "0.5")}}
+
+
+def test_project_rule_explains_scores_that_only_know_the_project(tmp_path):
+    d, run = detection_examples()
+    assert run[shortcuts.RULE]["predictions"] == ["ABCD"[int(np.argmax(s))] for s in run["scores"]]
+    (tmp_path / "a.json").write_text(json.dumps({"tasks": {shortcuts.DCASE: {"m": run}}}))
+    out = shortcuts.detection(d, [recipe := f"{tmp_path}/a.json::m"], n_boot=50)
+    assert out["project rule"]["references"] == 240 and out["project rule"]["right"] == out["project rule"]["right_from_project"]
+    assert out[recipe]["vs_rule"] == [0.0, 0.0, 0.0] and out[recipe]["agreement"] == 1.0
+    assert out[recipe]["passing"] == dict(right_from_project=1.0, wrong_from_project=1.0, other_projects=0.0)
+    assert out[recipe]["auc_within_project"] == [0.5, 0.5, 0.5]
+
+
 def test_detection_curves_match_pairwise_counts():
     rng = np.random.default_rng(0)
     species, pool = np.repeat(np.arange(12), 3), np.repeat([0, 1], 18)
     X = rng.standard_normal((12, 4))[species] + rng.standard_normal((36, 4))
     S = X @ X.T
-    thr, tpr, fpr = curves(S, species, pool)
+    queries, thr, tpr, fpr = curves(S, species, pool)
+    np.testing.assert_array_equal(queries, np.arange(36))
     same = (species[:, None] == species) & ~np.eye(36, dtype=bool)
     other = (pool[:, None] == pool) & (species[:, None] != species)
     for k in (0, len(thr) // 2, len(thr) - 1):
@@ -90,6 +141,11 @@ def test_detection_curves_match_pairwise_counts():
         np.testing.assert_allclose(fpr[5, k], (S[5][other[5]] > thr[k]).mean())
     pos, neg = S[same], S[other]
     np.testing.assert_allclose(auc(tpr.mean(axis=0), fpr.mean(axis=0)), (pos[:, None] > neg[None]).mean(), atol=2e-3)
+    partners = np.ones((36, 36), bool)
+    partners[3], partners[7, same[7]] = False, [True, False]  # recording 3 has no match left, 7 only one
+    queries, thr, tpr, _ = curves(S, species, pool, partners)
+    np.testing.assert_array_equal(queries, np.delete(np.arange(36), 3))
+    np.testing.assert_array_equal(tpr[6], S[7, np.flatnonzero(same[7])[0]] > thr)
 
 
 def test_episode_f1_matches_simulated_episodes():
@@ -133,7 +189,7 @@ def test_detection_dev_table_covers_every_score():
     f = dict(plain=clip + rng.standard_normal(clip.shape), clip=clip + rng.standard_normal(clip.shape),
              cohort=cohort + rng.standard_normal(cohort.shape), group=group)
     comparer = SameSource().fit(f["cohort"], group)
-    cells = {c: {name: learned_detection.dev_metrics(S, species, pool, k, thr)
+    cells = {c: {name: learned_detection.dev_metrics(S, species, pool, k, thr, ~np.eye(len(S), dtype=bool))
                  for name, S, thr in learned_detection.dev_scores(f, comparer, 1 / (k + 1))} for c, k in (("2 s", 4), ("4 s", 3))}
     table = learned_detection.tabulate(cells)
     assert len(table) == 3 * 5  # two lengths and their mean; plain cosine, and two scores with and without s-norm
@@ -143,6 +199,7 @@ def test_detection_dev_table_covers_every_score():
     np.testing.assert_allclose(row["vs_current"][0], row["value"][0] - table["mean / logmel / cosine"]["best_f1"]["value"][0])
     assert "vs_simplest" not in row and "vs_simplest" in table[f"mean / {best}, s-norm"]["best_f1"]
     assert all(m["null_f1"]["value"][0] <= m["best_f1"]["value"][0] + 1e-12 for m in table.values())
+    assert all(m["best_f1_other_session"] == m["best_f1"] for m in table.values())  # here every match is from another one
 
 
 def test_embedder_accepts_windows(monkeypatch):

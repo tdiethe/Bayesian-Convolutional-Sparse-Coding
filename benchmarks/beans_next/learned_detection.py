@@ -20,7 +20,9 @@ Metrics: the pooled AUC, and the F1 of episodes shaped like the tasks, with K re
 of the episodes.  Its expectation is a closed form in the true- and false-positive rates, so nothing is sampled.  It is
 reported at the best threshold and at two label-free ones: ``NULL_FALSE_ALARMS`` of the wrong references pass (on a real
 task, the references of one prompt show how high wrong references score), and "same source is more likely than not",
-calibrated on pairs of crops from the same and from different unlabelled recordings.
+calibrated on pairs of crops from the same and from different unlabelled recordings.  ``best_f1_other_session`` counts
+only matches from another recording session (``devset.other_session``), which a score cannot find by the recording
+conditions alone.
 """
 
 from __future__ import annotations
@@ -68,18 +70,21 @@ def pair_scores(comparer, X: np.ndarray, Y: np.ndarray, kind: str) -> np.ndarray
 
 
 # ---------------------------------------------------------------------------------------------- dev metrics
-def curves(S: np.ndarray, species: np.ndarray, pool: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """(thresholds, TPR, FPR): per query, the share of matching and of confusing recordings that score above each
-    threshold.  Confusers are the other species of the query's ``pool``."""
+def curves(S: np.ndarray, species: np.ndarray, pool: np.ndarray, partners: np.ndarray | None = None) -> tuple[np.ndarray, ...]:
+    """(queries, thresholds, TPR, FPR): per query, the share of matching and of confusing recordings that score above each
+    threshold.  Matches are recordings of the query's species, if given only its ``partners`` (n, n); queries without a
+    match are left out.  Confusers are the other species of the query's ``pool``."""
     same = species[:, None] == species[None, :]
     neg = (pool[:, None] == pool[None, :]) & ~same
     np.fill_diagonal(same, False)
-    assert same.any(axis=1).all(), "every recording needs a partner"
+    if partners is not None:
+        same &= partners
+    queries = np.flatnonzero(same.any(axis=1))
     v = np.concatenate([np.sort(S[same]), np.sort(S[neg])[:: max(1, int(neg.sum()) // 100000)]])
     grid = np.unique(np.quantile(v[: same.sum()], np.linspace(0, 1, GRID // 2)).tolist()
                      + np.quantile(v[same.sum() :], 1 - np.geomspace(1e-4, 1, GRID // 2)).tolist())
     above = lambda s: 1 - np.searchsorted(np.sort(s), grid, side="right") / len(s)
-    return grid, np.stack([above(S[q][same[q]]) for q in range(len(S))]), np.stack([above(S[q][neg[q]]) for q in range(len(S))])
+    return queries, grid, np.stack([above(S[q][same[q]]) for q in queries]), np.stack([above(S[q][neg[q]]) for q in queries])
 
 
 def episode_f1(tpr: np.ndarray, fpr: np.ndarray, k: int, hit: float = 0.5) -> np.ndarray:
@@ -150,15 +155,21 @@ def dev_scores(f: dict[str, np.ndarray], comparer: SameSource, prior: float):
                 yield f"{source} / {kind}, fitted on {length}, s-norm", s_norm(S, A), None
 
 
-def dev_metrics(S: np.ndarray, species: np.ndarray, pool: np.ndarray, k: int, threshold: float | None) -> dict[str, np.ndarray]:
+def dev_metrics(S: np.ndarray, species: np.ndarray, pool: np.ndarray, k: int, threshold: float | None,
+                other_session: np.ndarray) -> dict[str, np.ndarray]:
     """Metrics of a score: the estimate, then bootstrap replicates that resample species (the same ones in every call)."""
-    thr, tpr, fpr = curves(S, species, pool)
     W = bootstrap_weights(species, 1000)
-    W /= W.sum(axis=1, keepdims=True)
-    tpr, fpr = W @ tpr, W @ fpr
+
+    def rates(partners=None):
+        queries, thr, tpr, fpr = curves(S, species, pool, partners)
+        w = W[:, queries] / W[:, queries].sum(axis=1, keepdims=True)
+        return thr, w @ tpr, w @ fpr
+
+    thr, tpr, fpr = rates()
     f1 = episode_f1(tpr, fpr, k)
     out = {"auc": auc(tpr, fpr), "best_f1": f1.max(axis=1),
-           "null_f1": f1[np.arange(len(W)), np.abs(fpr - NULL_FALSE_ALARMS).argmin(axis=1)]}
+           "null_f1": f1[np.arange(len(W)), np.abs(fpr - NULL_FALSE_ALARMS).argmin(axis=1)],
+           "best_f1_other_session": episode_f1(*rates(other_session)[1:], k).max(axis=1)}
     return out if threshold is None else out | {"posterior_f1": f1[:, min(np.searchsorted(thr, threshold), len(thr) - 1)]}
 
 
@@ -194,17 +205,21 @@ def main() -> None:
     args = ap.parse_args()
     d, model = devset.load(), BayesianCSC.load(args.model) if args.model else None
     clips, corpus = [load_logmel(p) for p in d["clip"]], [load_logmel(p) for p in args.corpus.read_text().split()]
-    comparer, cells = SameSource.load(args.same_source), {}
+    comparer, other, cells, thresholds = SameSource.load(args.same_source), devset.other_session(d["recording"]), {}, {}
     for seconds, k in TASKS.items():
         f = dev_features(model, clips, corpus, int(round(seconds * FPS)), args.own_length)
-        cells[f"{seconds} s"] = {name: dev_metrics(S, d["species"], d["class"], k, thr)
-                                 for name, S, thr in dev_scores(f, comparer, 1 / (k + 1))}
+        cell = cells[f"{seconds} s"] = {}
+        for name, S, thr in dev_scores(f, comparer, 1 / (k + 1)):
+            cell[name] = dev_metrics(S, d["species"], d["class"], k, thr, other)
+            if thr is not None:
+                thresholds[f"{seconds} s / {name}"] = thr
     table = tabulate(cells)
     for name, m in table.items():
         print(f"{name:75s}" + "  ".join("{} {:.3f} [{:.3f}, {:.3f}]".format(k, *v["value"]) for k, v in m.items()))
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps(dict(model=str(args.model), same_source=str(args.same_source), table=table), indent=1))
+        args.out.write_text(json.dumps(dict(model=str(args.model), same_source=str(args.same_source),
+                                            same_source_thresholds=thresholds, table=table), indent=1))
         print(f"wrote {args.out}")
 
 

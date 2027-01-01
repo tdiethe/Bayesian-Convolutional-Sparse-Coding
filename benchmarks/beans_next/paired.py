@@ -1,11 +1,12 @@
 """Compare recipes on one benchmark task: mean over dictionary seeds, 95% bootstrap intervals over examples, paired.
 
     python -m benchmarks.beans_next.paired dcase-fewshot-detection-balanced \
-        "results/detection_learned/cosine_k64_*.json::both::cv_threshold_macro" \
-        "results/detection_learned/same_source_k64_*.json::both+corr::reference_null"
+        "results/learned_tasks/cosine_k64_*.json::both::cv_threshold_macro" \
+        "results/learned_tasks/same_source_k64_*.json::both+corr::reference_null"
 
 A recipe is ``FILES::METHOD`` or, for detection, ``FILES::METHOD::THRESHOLD RULE``, where FILES is a glob over result files of
-``evaluate.py``, one per dictionary.  The first recipe is the reference of the differences.  Every replicate resamples the
+``evaluate.py``, one per dictionary, and the rule is one of theirs or a number, which is applied to the stored scores as
+a fixed threshold.  The first recipe is the reference of the differences.  Every replicate resamples the
 examples of the task and averages the score over the dictionaries, so an interval covers the choice of examples, not
 that of the dictionary (the standard deviation over the dictionaries is printed next to it).  Predictions are kept as
 they are: thresholds and probes are not fitted again on a resample.
@@ -16,6 +17,7 @@ from __future__ import annotations
 import argparse
 import glob
 import json
+from string import ascii_uppercase
 
 import numpy as np
 
@@ -29,6 +31,18 @@ def weighted_auc(p: np.ndarray, y: np.ndarray, w: np.ndarray) -> np.ndarray:
         pos[b], neg[b] = (np.bincount(rank, w[b] * (y == c), minlength=rank.max() + 1) for c in (1, 0))
     below = np.cumsum(neg, axis=1) - 0.5 * neg
     return (pos * below).sum(axis=1) / (pos.sum(axis=1) * neg.sum(axis=1))
+
+
+def auc_within(p: np.ndarray, y: np.ndarray, w: np.ndarray, strata: np.ndarray) -> np.ndarray:
+    """``weighted_auc`` over the pairs of a positive and a negative example that share a stratum."""
+    won, pairs = np.zeros((2, len(w)))
+    for g in np.unique(strata):
+        m = strata == g
+        n = (w[:, m] @ (y[m] == 1)) * (w[:, m] @ (y[m] == 0))
+        ok = n > 0
+        won[ok] += weighted_auc(p[m], y[m], w[ok][:, m]) * n[ok]
+        pairs += n
+    return won / pairs
 
 
 def weighted_macro_f1(truths: list, preds: list, w: np.ndarray) -> np.ndarray:
@@ -48,7 +62,23 @@ def scores(run: dict, w: np.ndarray, rule: str | None = None) -> dict[str, np.nd
     if "probabilities" in run:  # presence
         p, y = np.array(run["probabilities"]), np.array([int(c) for c in run["labels"]])
         return {"accuracy": mean((p > 0.5) == y), "auc": weighted_auc(p, y, w)}
-    return {"macro_f1": weighted_macro_f1(run["answers"], run[rule]["predictions"], w)}
+    return {"macro_f1": weighted_macro_f1(run["answers"], predictions(run, rule), w)}
+
+
+def predictions(run: dict, rule: str) -> list[str]:
+    """Answers of a detection run under one of its threshold rules, or under a fixed threshold given as a number."""
+    if rule in run:
+        return run[rule]["predictions"]
+    return ["".join(c for c, x in zip(ascii_uppercase, s) if x > float(rule)) for s in run["scores"]]
+
+
+def load_runs(task: str, recipe: str) -> tuple[list[dict], list[str]]:
+    """The results of a recipe on one task, one per file, and its threshold rule as a list (empty if it has none)."""
+    files, method, *rule = recipe.split("::")
+    runs = [json.loads(open(f).read())["tasks"][task][method] for f in sorted(glob.glob(files))]
+    if not runs:
+        raise FileNotFoundError(files)
+    return runs, rule
 
 
 # ---------------------------------------------------------------------------------------------- bootstrap
@@ -72,10 +102,7 @@ def compare(task: str, recipes: list[str], n_boot: int = 2000) -> dict[str, dict
     """Table of recipes (``FILES::METHOD[::RULE]``): value, standard deviation over runs and difference to the first."""
     out, base, size = {}, None, None
     for recipe in recipes:
-        files, method, *rule = recipe.split("::")
-        runs = [json.loads(open(f).read())["tasks"][task][method] for f in sorted(glob.glob(files))]
-        if not runs:
-            raise FileNotFoundError(files)
+        runs, rule = load_runs(task, recipe)
         size = size or runs[0]["n"]
         if any(r["n"] != size for r in runs):
             raise ValueError("the runs do not cover the same examples")
@@ -97,7 +124,7 @@ def main() -> None:
     for recipe, metrics in compare(args.task, args.recipes).items():
         print(recipe)
         for k, m in metrics.items():
-            print("    {:9s} {:.3f} ± {:.3f} [{:.3f}, {:.3f}]   {:+.3f} [{:+.3f}, {:+.3f}]   ({} runs)".format(
+            print("    {:9s} {:.3f} ± {:.3f} [{:.3f}, {:.3f}]   {:+.3f} [{:+.3f}, {:+.3f}]   (runs: {})".format(
                 k, m["value"][0], m["sd"], *m["value"][1:], *m["vs_first"], m["runs"]))
 
 

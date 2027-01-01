@@ -5,13 +5,17 @@
   Scored as accuracy, exactly as the benchmark scores letters.  With ``--same-source`` the comparison is made
   in the label-free same-source space of benchmarks.beans_next.matching instead (tasks with clips of 1 s or more).
 * Tier 4 few-shot detection (gibbon / dcase): a reference is "present" when its similarity to the best
-  matching window of the query exceeds a threshold.  We report the label-free top-1 rule and a
+  matching window of the query exceeds a threshold.  We report the label-free top-1 rule, a label-free threshold
+  taken from the similarities between the references of one prompt (``reference_null``), and a
   threshold chosen by 5-fold cross-validation over examples (which uses labels of the other folds).
-  Scored with the benchmark's per-example set F1 (empty vs empty = 1) and exact-set accuracy.
+  Scored with the benchmark's label-wise macro-F1, per-example set F1 (empty vs empty = 1) and exact-set accuracy.
 * Tier 2 presence (mammal / insect): L2 logistic-regression probe on clip features, 5-fold stratified
   cross-validation (uses labels; audio-language models are evaluated zero-shot on these).  The L2 strength
   alpha is chosen inside each outer training fold by an inner 5-fold CV (AUC) over PROBE_ALPHAS, so the test
   fold never influences it (``--probe-alpha 10`` restores the earlier fixed setting).
+
+``--same-source`` also scores detection and presence in the learned space.  Neither gets better at its task: see
+"Presence and detection in the learned space" in the README.
 
 Every protocol is run with the CSC posterior features and with a non-learned baseline (per-band
 mean/std/max of the same log-mel input), so the table isolates what the sparse code adds.

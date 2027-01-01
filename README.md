@@ -1293,6 +1293,68 @@ that rarely co-occur), and the statistics of the model's denoised reconstruction
 (−0.004), matching over small pitch shifts (no change), an exact multi-crop Bayes factor instead of averaged embeddings
 (−0.031), and whitening the log-mel noise before coding (−0.011 [−0.022, −0.000]).
 
+### Presence and detection in the learned space
+
+Do band correlations and the same-source space also help the other two task families? `evaluate.py --same-source` now
+covers them, with the matcher fitted above for matching and none of its settings changed.
+
+* **Presence** (is there a mammal, or an insect, in the clip?). The logistic probe gets the clip embedding that the matcher
+  uses, the average of the loudest 3 s crops in same-source coordinates, instead of standardised statistics of the whole
+  clip. The probe itself is unchanged: 5-fold CV on the task's labels, L2 strength by nested CV.
+* **Few-shot detection** (which of 3–4 reference sounds are in the query?). A reference is scored by its cosine to the query
+  in the same-source space instead of the cosine of standardised features.
+
+**Choosing the presence recipe.** The dev data are bird-presence and amphibian-presence, two tasks of the same kind that
+we do not evaluate, without the examples that share a recording with an evaluated task or with the audio behind the
+dictionary and the matcher (1,393 and 1,401 examples are left). How much extra features help a probe depends on the
+number of labels, so it was trained on balanced subsets of 448 and 636 examples, the sizes of mammal- and
+insect-presence. The table gives accuracy / AUC averaged over both tasks and both sizes, with 95% intervals over species
+(first dictionary seed).
+
+| Probe input | Log-mel only | With the code | vs current recipe, accuracy | vs current recipe, AUC |
+|---|---:|---:|---:|---:|
+| Whole clip: code + log-mel statistics (current recipe) | 0.745 / 0.810 | 0.779 / 0.850 | | |
+| Whole clip, with band correlations | 0.770 / 0.837 | 0.783 / 0.854 | +0.004 [−0.002, +0.009] | +0.004 [−0.000, +0.009] |
+| The same features, mean over the loudest 3 s crops | 0.772 / 0.842 | 0.775 / 0.853 | −0.005 [−0.016, +0.004] | +0.003 [−0.006, +0.012] |
+| The same features, maximum over those crops | 0.746 / 0.819 | 0.772 / 0.843 | −0.007 [−0.017, +0.002] | −0.007 [−0.016, +0.003] |
+| Loudest crops, whitened | 0.791 / 0.868 | 0.790 / 0.875 | +0.011 [−0.004, +0.022] | +0.025 [+0.009, +0.038] |
+| **Loudest crops, same-source** | 0.789 / 0.867 | **0.796 / 0.879** | **+0.017 [+0.003, +0.029]** | **+0.029 [+0.014, +0.040]** |
+
+* **It is the space that helps.** Next to the code, neither band correlations nor the loudest crops change anything. The
+  same crop features in same-source coordinates gain +0.022 [+0.012, +0.031] over their standardised average.
+* **Log-mel features gain most.** Without a dictionary the learned space lifts the probe from 0.745 to 0.789, level with the
+  current recipe with the code (+0.009 [−0.003, +0.021]). The code is worth +0.035 [+0.021, +0.048] in the current
+  recipe but only +0.007 [−0.004, +0.018] in the learned space.
+
+**Choosing the detection recipe.** Matching only ranks the references of one query. In detection one threshold serves all
+queries, so scores must also be comparable between queries. The dev data are the 785 recordings of the species dev set,
+cut to their loudest 1.96 s (the length of every DCASE clip) or 3.96 s (gibbon). Two recordings of one species are a
+match, recordings of two species of one class are not. The simulated prompts have 4 (or 3) references, one of which
+matches in half of the cases. Their expected F1 has a closed form, so nothing is sampled. Means over both lengths (first
+dictionary seed):
+
+| Score | AUC | F1, best threshold | vs current recipe | F1, prompt-based threshold | F1, "same source" threshold |
+|---|---:|---:|---:|---:|---:|
+| Cosine of code + log-mel statistics (current recipe) | 0.682 | 0.346 | | 0.330 | |
+| **Same-source cosine** | 0.741 | **0.440** | **+0.094 [+0.071, +0.117]** | **0.434** | 0.373 |
+| … without the code | 0.736 | 0.433 | +0.086 [+0.060, +0.109] | 0.427 | 0.349 |
+| … matcher fitted on crops of the clips' own length | 0.747 | 0.446 | +0.100 [+0.074, +0.120] | 0.439 | 0.371 |
+| … score-normalised | 0.742 | 0.439 | +0.093 [+0.072, +0.117] | 0.435 | |
+| Log Bayes factor | 0.718 | 0.396 | +0.050 [+0.026, +0.071] | 0.386 | 0.301 |
+| … score-normalised | 0.746 | 0.445 | +0.098 [+0.075, +0.119] | 0.438 | |
+
+* **The log Bayes factor loses here too**, by 0.044 [0.028, 0.066] to the cosine, although one threshold for all queries is
+  what it is built for. Normalising each score by both clips' scores against 1,000 unlabelled recordings repairs it. The
+  cosine does not need that. The four best scores differ by at most 0.006, every interval of their differences includes
+  zero, and we kept the simplest, the matcher's own cosine.
+* **Two thresholds need no labels.** *Prompt-based*: the references of one prompt are different sounds, so their
+  similarities to each other show how high a wrong reference scores. Letting 10% of those pairs pass costs 0.006 against the best
+  threshold. *"Same source"*: the score at which two clips more likely than not share a source, calibrated on pairs of crops from the same and from
+  different unlabelled recordings. It is far too strict, because two crops of one recording are much more alike
+  (median similarity 0.41–0.46) than two recordings of one species (0.10–0.11): only a quarter of the true matches pass.
+
+@@TEST@@
+
 ### Training the dictionary to tell sources apart
 
 The dictionary is trained to reconstruct spectrograms, which is not what matching needs. This experiment trains the
@@ -1566,6 +1628,26 @@ The averages over dictionary seeds and their intervals come from the per-recordi
 per-example outcomes that `evaluate.py` writes. The comparisons behind the choices (weights, floors, crops), the dropped
 ideas and the species-label check used exploratory scripts that are not in this repository.
 
+Presence and detection in the learned space: fetch the presence dev clips, run the two dev experiments (about 1 h and
+25 min with a dictionary on 2 cores), then the test tasks with the matchers from above (@@ min per dictionary):
+
+```bash
+PYTHONPATH=. python -m benchmarks.beans_next.presence --fetch
+M="--model models/bcsc_k64_l32_median_v2.npz --same-source models/same_source_k64_l32_median_v2.npz"
+PYTHONPATH=. python -m benchmarks.beans_next.presence $M --out results/learned_tasks/presence_dev.json
+PYTHONPATH=. python -m benchmarks.beans_next.learned_detection $M --own-length --out results/learned_tasks/detection_dev.json
+E="python -m benchmarks.beans_next.evaluate --background median --tasks mammal-presence insect-presence gibbon-fewshot-detection-balanced dcase-fewshot-detection-balanced"
+PYTHONPATH=. $E --methods logmel --out results/learned_tasks/cosine_logmel.json
+PYTHONPATH=. $E --methods logmel+corr --same-source models/same_source_logmel.npz --out results/learned_tasks/same_source_logmel.json
+for n in k64_l32_median_v2 k64_l32_median_s1 k64_l32_median_s2; do
+  PYTHONPATH=. $E --methods bcsc both --model models/bcsc_$n.npz --out results/learned_tasks/cosine_$n.json
+  PYTHONPATH=. $E --methods both+corr --model models/bcsc_$n.npz --same-source models/same_source_$n.npz --out results/learned_tasks/same_source_$n.json
+done
+# mean over the dictionaries, and paired differences to the first recipe; for detection add the threshold rule
+PYTHONPATH=. python -m benchmarks.beans_next.paired mammal-presence "results/learned_tasks/cosine_k64_*.json::both" "results/learned_tasks/same_source_k64_*.json::both+corr" "results/learned_tasks/same_source_logmel.json::logmel+corr"
+PYTHONPATH=. python -m benchmarks.beans_next.paired dcase-fewshot-detection-balanced "results/learned_tasks/cosine_k64_*.json::both::cv_threshold_macro" "results/learned_tasks/same_source_k64_*.json::both+corr::reference_null"
+```
+
 Training the dictionary to tell sources apart, with its controls (about 2 h in all; `network` needs PyTorch):
 
 ```bash
@@ -1609,6 +1691,8 @@ benchmarks/          BEANS-Next download/featurisation, training, evaluation, he
                      nested-CV presence table, efficiency benchmark
                      (contrast_detection.py: gibbon/dcase detection against the prompt's background clips;
                      devset.py: species-matching dev set; matching.py: crop features and the same-source matcher;
+                     presence.py, learned_detection.py: dev experiments for presence and detection in the learned space;
+                     paired.py: paired comparison of recipes across dictionary seeds;
                      train_same_source.py: training the atoms on same-source pairs, with controls)
 tests/               operator/adjoint checks, ELBO monotonicity, noise & sparsity recovery, atom recovery
                      (single and mixed atom lengths)

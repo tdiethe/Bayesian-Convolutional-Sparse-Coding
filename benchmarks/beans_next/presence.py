@@ -34,7 +34,7 @@ from bcsc.model import BayesianCSC
 from benchmarks.beans_next.data import _row_sources, fetch_and_featurize, load_logmel, load_metadata, source_ids
 from benchmarks.beans_next.evaluate import DETECT_TASKS, MATCH_TASKS, PRESENCE_TASKS, probe, rescale
 from benchmarks.beans_next.matching import CLIP_CROPS, N_CORR, columns, crop_features, loudest_crops, select
-from benchmarks.beans_next.paired import bootstrap_weights, interval, weighted_auc
+from benchmarks.beans_next.paired import auc_within, bootstrap_weights, interval, weighted_auc
 
 TASKS = ("bird-presence", "amphibian-presence")
 CORPORA = [Path("results/pretrain_clips_8h.txt"), Path("results/same_source_clips.txt")]  # dictionary, matcher
@@ -45,7 +45,7 @@ SOURCES = ("both", "logmel")  # with and without the code
 
 # ---------------------------------------------------------------------------------------------- examples
 def examples() -> dict[str, dict[str, np.ndarray]]:
-    """Clips, labels (1 = present) and species of each dev task, without recordings that are used elsewhere."""
+    """Clips, labels (1 = present), species and archive of each dev task, without recordings that are used elsewhere."""
     df = load_metadata()
     used = source_ids(df[df.task.isin(MATCH_TASKS + DETECT_TASKS + PRESENCE_TASKS)])
     for f in CORPORA:
@@ -57,7 +57,8 @@ def examples() -> dict[str, dict[str, np.ndarray]]:
         d = d[~d.apply(lambda r: bool(_row_sources(r) & used), axis=1)]
         out[t] = dict(clip=np.array([ps[0] for ps in d.audio_paths]),
                       y=d.answer.str.lower().str.startswith("yes").to_numpy().astype(int),
-                      species=np.array([str(m.get("species")) for m in d.meta]))
+                      species=np.array([str(m.get("species")) for m in d.meta]),
+                      archive=np.array([str(s[0]) for s in d.source_datasets]))
     return out
 
 
@@ -168,7 +169,8 @@ def probabilities(data: dict, clips: list[str], raw: dict, comparer: SameSource 
 
 
 def tabulate(data: dict, probs: dict[str, list]) -> dict[str, dict]:
-    """Accuracy and AUC, averaged over subsets, with 95% intervals; "mean" averages the tasks and sizes.
+    """Accuracy, AUC and AUC over pairs of clips from one archive (labels depend on the archive, so it is a shortcut),
+    averaged over subsets, with 95% intervals; "mean" averages the tasks and sizes.
 
     ``vs_first`` is the paired difference to the first recipe, ``vs_logmel`` to the same recipe without the code.
     """
@@ -177,14 +179,14 @@ def tabulate(data: dict, probs: dict[str, list]) -> dict[str, dict]:
     cells: dict = {}
     for key, runs in probs.items():
         (cell, name), t = key.split(" / ", 1), key.split()[0]
-        y, acc, area = data[t]["y"], [], []
+        y, archive, each = data[t]["y"], data[t]["archive"], []
         for i, p in runs:
             p, w = np.array(p), W[t][:, i]
-            acc.append(w @ ((p > 0.5) == y[i]) / w.sum(axis=1))
-            area.append(weighted_auc(p, y[i], w))
-        cells.setdefault(cell, {})[name] = dict(accuracy=np.mean(acc, axis=0), auc=np.mean(area, axis=0))
+            each.append(dict(accuracy=w @ ((p > 0.5) == y[i]) / w.sum(axis=1), auc=weighted_auc(p, y[i], w),
+                             auc_within_archive=auc_within(p, y[i], w, archive[i])))
+        cells.setdefault(cell, {})[name] = {k: np.mean([e[k] for e in each], axis=0) for k in each[0]}
     names = [n for n in next(iter(cells.values())) if all(n in c for c in cells.values())]
-    cells["mean"] = {n: {k: np.mean([c[n][k] for c in cells.values()], axis=0) for k in ("accuracy", "auc")} for n in names}
+    cells["mean"] = {n: {k: np.mean([c[n][k] for c in cells.values()], axis=0) for k in cells[cell][n]} for n in names}
     out = {}
     for cell, table in cells.items():
         first = next(iter(table))
